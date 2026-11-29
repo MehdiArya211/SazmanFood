@@ -9,6 +9,7 @@
     ViewData["Title"] = "ثبت برنامه غذایی";
     Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
     var Admin = Context.Session.GetUser();
+    var isFaceLogin = Context.Session.Get<string>("VerifiedFaceLogin") == "true";
     var reservationUserName = ViewBag.ReservationUserName as string ?? Admin?.FullName ?? Admin?.Username ?? string.Empty;
     var allowedSlots =
         ViewBag.AllowedReservationSlots as HashSet<string> ??
@@ -1134,7 +1135,7 @@
                                     </td>
                                     }
                                 </tr>
-                                @if (isDailyReservation && savedDetail != null && day.Code == selectedDay)
+                                @if (isFaceLogin && isDailyReservation && savedDetail != null && day.Code == selectedDay)
                                 {
                                     var canPrintDetail = printableDetailIds.Contains(savedDetail.Id);
                                     var printLimitReached = savedDetail.PrintCount >= maxPrintCount;
@@ -1167,7 +1168,7 @@
             <div class="reserve-sticky">
                 <div class="reserve-sticky-inner">
                     <div class="reserve-sticky-text">
-                        @(isDailyReservation && !kioskHasEditableMeal && selectedDayReservations > 0
+                        @(isFaceLogin && isDailyReservation && !kioskHasEditableMeal && selectedDayReservations > 0
                             ? "ژتون هر وعده را از بخش چاپ همان وعده دریافت کنید."
                             : "انتخاب‌ها را بررسی کنید و سپس غذا را ثبت کنید.")
                         <span class="reserve-selection-count">
@@ -1199,7 +1200,7 @@
     </div>
     </div>
 </form>
-@if (isDailyReservation)
+@if (isFaceLogin && isDailyReservation)
 {
     <form id="kiosk-print-form" method="post" target="food-print-window"
           action="@Url.Action("PrintPreview", "ShowReserve", new { area = "ShowReserveManagment" })" hidden>
