@@ -502,17 +502,19 @@ var foodPlan = {
                     return;
                 }
                 var typeId = Number(food.foodTypesId || food.FoodTypesId);
+                var foodId = food.id || food.Id;
+                var foodTitle = food.title || food.Title;
                 var selector = typeId === 3 ? "#FoodId" : typeId === 2 ? "#FoodDesserId" : "#FoodDorchinId";
                 var $select = $(selector);
                 var optionExists = $select.find("option").filter(function () {
-                    return String($(this).val()) === String(food.id);
+                    return String($(this).val()) === String(foodId);
                 }).length > 0;
 
                 if (!optionExists)
-                    $select.append(new Option(food.title, food.id, true, true));
+                    $select.append(new Option(foodTitle, foodId, true, true));
 
                 $select.selectpicker("refresh");
-                $select.selectpicker("val", String(food.id));
+                $select.selectpicker("val", String(foodId));
                 $form.find(".quick-food-message").css("color", "#168c78").text(
                     foodPlan.helpers.getMessage(res) || "غذا تعریف شد و انتخاب گردید."
                 );
