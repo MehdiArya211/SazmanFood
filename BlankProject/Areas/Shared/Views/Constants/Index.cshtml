@@ -2,8 +2,9 @@
 @model IEnumerable<Constant>
 
 @{
-    ViewData["Title"] = "Index";
+    ViewData["Title"] = "تنظیمات";
     Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
+    var logoutFaceUserAfterPrint = ViewBag.LogoutFaceUserAfterPrint is bool logoutAfterPrint && logoutAfterPrint;
 }
 
 
@@ -18,7 +19,7 @@
                 @Html.AntiForgeryToken()
                 <label for="logoutFaceUserAfterPrint" style="display:flex;align-items:center;gap:10px;cursor:pointer;font-weight:700">
                     <input id="logoutFaceUserAfterPrint" type="checkbox"
-                           checked="@((ViewBag.LogoutFaceUserAfterPrint as bool?) == true)"
+                           checked="@logoutFaceUserAfterPrint"
                            style="width:20px;height:20px;margin:0" />
                     پس از چاپ ژتون، کاربرِ واردشده با چهره از سامانه خارج شود
                 </label>
