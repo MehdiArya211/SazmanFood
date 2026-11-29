@@ -347,6 +347,9 @@ namespace BLL.ReserveManagment
 
             try
             {
+                var strategy = _db.Database.CreateExecutionStrategy();
+                return strategy.Execute(() =>
+                {
                 using var transaction = _db.Database.BeginTransaction(IsolationLevel.Serializable);
                 var counts = new Dictionary<long, int>();
                 foreach (var id in ids)
@@ -405,6 +408,7 @@ SELECT @@ROWCOUNT;";
                 transaction.Commit();
                 _db.ChangeTracker.Clear();
                 return new BaseResult(true, "درخواست چاپ ثبت شد.", counts);
+                });
             }
             catch (Exception ex)
             {
