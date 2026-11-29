@@ -4,136 +4,160 @@
     ViewData["Title"] = Model.Title;
     Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
     var actionName = Model.Kind == "daily" ? "Daily" : Model.Kind == "calendar" ? "Calendar" : "ByFood";
+    var reportIcon = Model.Kind == "daily" ? "today" : Model.Kind == "calendar" ? "calendar_month" : "lunch_dining";
+    var firstDate = Model.FromDate.ToPersianDateTime().ToString().Split(' ')[0];
+    var lastDate = Model.ToDate.ToPersianDateTime().ToString().Split(' ')[0];
 }
 
-<div class="col-md-12 reservation-reports" dir="rtl">
-    <div class="card">
-        <div class="card-header card-header-icon" data-background-color="purple">
-            <i class="material-icons">assessment</i>
-        </div>
-        <div class="card-content">
-            <div class="report-top">
-                <div>
-                    <h4 class="card-title">@Model.Title</h4>
-                    <p class="text-muted">تعداد وعده‌های رزروشده برای تاریخ مصرف غذا؛ بدون محاسبه چاپ مجدد ژتون</p>
-                </div>
-                <button type="button" class="btn btn-default no-print" onclick="window.print()"><i class="material-icons">print</i> چاپ گزارش</button>
+<div class="reservation-reports" dir="rtl">
+    <section class="rr-hero">
+        <div class="rr-hero-main">
+            <div class="rr-icon"><span class="material-icons">@reportIcon</span></div>
+            <div>
+                <div class="rr-eyebrow">گزارش‌های تحلیلی رزرو غذا</div>
+                <h1>@Model.Title</h1>
+                <p>تعداد وعده‌های رزروشده بر اساس تاریخ مصرف؛ چاپ مجدد ژتون در شمار رزروها محاسبه نمی‌شود.</p>
             </div>
+        </div>
+        <div class="rr-hero-actions">
+            <div class="rr-date-badge">
+                <span class="material-icons">event</span>
+                <div><small>بازهٔ انتخاب‌شده</small><strong>از @firstDate تا @lastDate</strong></div>
+            </div>
+            <button type="button" class="rr-print no-print" onclick="window.print()">
+                <span class="material-icons">print</span> چاپ گزارش
+            </button>
+        </div>
+    </section>
 
-            <nav class="report-tabs no-print" aria-label="گزارش‌های رزرو">
-                <a class="@(Model.Kind == "daily" ? "active" : "")" href="@Url.Action("Daily", "ReservationReports", new { area = "FoodPlan" })">روزانه و نوع پرسنل</a>
-                <a class="@(Model.Kind == "calendar" ? "active" : "")" href="@Url.Action("Calendar", "ReservationReports", new { area = "FoodPlan" })">روز هفته و ماه</a>
-                <a class="@(Model.Kind == "food" ? "active" : "")" href="@Url.Action("ByFood", "ReservationReports", new { area = "FoodPlan" })">به تفکیک غذا</a>
-            </nav>
+    <nav class="rr-tabs no-print" aria-label="گزارش‌های رزرو غذا">
+        <a class="@(Model.Kind == "daily" ? "active" : "")" href="@Url.Action("Daily", "ReservationReports", new { area = "FoodPlan" })">
+            <span class="material-icons">today</span><span><b>رزرو روزانه</b><small>تفکیک تاریخ و نوع پرسنل</small></span>
+        </a>
+        <a class="@(Model.Kind == "calendar" ? "active" : "")" href="@Url.Action("Calendar", "ReservationReports", new { area = "FoodPlan" })">
+            <span class="material-icons">calendar_month</span><span><b>روزهای هفته و ماه</b><small>مقایسه الگوی رزرو تقویمی</small></span>
+        </a>
+        <a class="@(Model.Kind == "food" ? "active" : "")" href="@Url.Action("ByFood", "ReservationReports", new { area = "FoodPlan" })">
+            <span class="material-icons">restaurant_menu</span><span><b>تحلیل بر اساس غذا</b><small>روزانه، هفتگی یا ماهانه</small></span>
+        </a>
+    </nav>
 
-            <form method="get" action="@Url.Action(actionName, "ReservationReports", new { area = "FoodPlan" })" class="row report-filters no-print">
-                <div class="col-md-2 col-sm-6 form-group">
-                    <label>از تاریخ</label>
-                    <div id="VueReportFromDate" data-date="@Model.FromDate.ToPersianDateTime().ToString().Split(' ')[0]">
-                        <date-picker v-model="date" type="date" editable="true" auto-submit="true"
-                                     input-class="form-control" alt-format="YYYY-MM-DD HH:mm:ss" alt-name="fromDate"></date-picker>
-                    </div>
+    <section class="rr-filter">
+        <div class="rr-filter-heading">
+            <span class="material-icons">tune</span>
+            <div><strong>تنظیم فیلتر گزارش</strong><small>تاریخ‌ها با تقویم شمسی انتخاب می‌شوند.</small></div>
+        </div>
+        <form method="get" action="@Url.Action(actionName, "ReservationReports", new { area = "FoodPlan" })" class="rr-filter-form report-filters">
+            <label class="rr-field">
+                <span>از تاریخ</span>
+                <div id="VueReportFromDate" data-date="@firstDate">
+                    <date-picker v-model="date" type="date" editable="true" auto-submit="true"
+                                 input-class="form-control" alt-format="YYYY-MM-DD HH:mm:ss" alt-name="fromDate"></date-picker>
                 </div>
-                <div class="col-md-2 col-sm-6 form-group">
-                    <label>تا تاریخ</label>
-                    <div id="VueReportToDate" data-date="@Model.ToDate.ToPersianDateTime().ToString().Split(' ')[0]">
-                        <date-picker v-model="date" type="date" editable="true" auto-submit="true"
-                                     input-class="form-control" alt-format="YYYY-MM-DD HH:mm:ss" alt-name="toDate"></date-picker>
-                    </div>
+            </label>
+            <label class="rr-field">
+                <span>تا تاریخ</span>
+                <div id="VueReportToDate" data-date="@lastDate">
+                    <date-picker v-model="date" type="date" editable="true" auto-submit="true"
+                                 input-class="form-control" alt-format="YYYY-MM-DD HH:mm:ss" alt-name="toDate"></date-picker>
                 </div>
-                <div class="col-md-2 col-sm-6 form-group">
-                    <label for="reportMeal">وعده</label>
-                    <select name="mealId" id="reportMeal" class="form-control">
-                        <option value="">همه وعده‌ها</option>
-                        @foreach (var option in Model.Meals)
+            </label>
+            <label class="rr-field">
+                <span>وعده</span>
+                <select name="mealId" id="reportMeal" class="form-control">
+                    <option value="">همه وعده‌ها</option>
+                    @foreach (var option in Model.Meals)
+                    {
+                        <option value="@option.Id" selected="@(Model.MealId == option.Id ? "selected" : null)">@option.Title</option>
+                    }
+                </select>
+            </label>
+            @if (Model.Kind == "food")
+            {
+                <label class="rr-field">
+                    <span>غذای اصلی</span>
+                    <select name="foodId" id="reportFood" class="form-control">
+                        <option value="">همه غذاها</option>
+                        @foreach (var option in Model.Foods)
                         {
-                            <option value="@option.Id" selected="@(Model.MealId == option.Id ? "selected" : null)">@option.Title</option>
+                            <option value="@option.Id" selected="@(Model.FoodId == option.Id ? "selected" : null)">@option.Title</option>
                         }
                     </select>
-                </div>
-                @if (Model.Kind == "food")
-                {
-                    <div class="col-md-2 col-sm-6 form-group">
-                        <label for="reportFood">غذای اصلی</label>
-                        <select name="foodId" id="reportFood" class="form-control">
-                            <option value="">همه غذاها</option>
-                            @foreach (var option in Model.Foods)
-                            {
-                                <option value="@option.Id" selected="@(Model.FoodId == option.Id ? "selected" : null)">@option.Title</option>
-                            }
-                        </select>
-                    </div>
-                    <div class="col-md-2 col-sm-6 form-group">
-                        <label for="reportGroup">گروه‌بندی</label>
-                        <select name="groupBy" id="reportGroup" class="form-control">
-                            <option value="daily" selected="@(Model.GroupBy == "daily" ? "selected" : null)">روزانه</option>
-                            <option value="weekly" selected="@(Model.GroupBy == "weekly" ? "selected" : null)">هفتگی</option>
-                            <option value="monthly" selected="@(Model.GroupBy == "monthly" ? "selected" : null)">ماهانه</option>
-                        </select>
-                    </div>
-                }
-                <div class="col-md-2 col-sm-6 form-group filter-submit">
-                    <button type="submit" class="btn btn-info btn-block"><i class="material-icons">search</i> نمایش</button>
-                </div>
-            </form>
-
-            @if (!ViewData.ModelState.IsValid)
-            {
-                <div class="alert alert-warning">@Html.ValidationSummary()</div>
+                </label>
+                <label class="rr-field">
+                    <span>گروه‌بندی زمانی</span>
+                    <select name="groupBy" id="reportGroup" class="form-control">
+                        <option value="daily" selected="@(Model.GroupBy == "daily" ? "selected" : null)">روزانه</option>
+                        <option value="weekly" selected="@(Model.GroupBy == "weekly" ? "selected" : null)">هفتگی</option>
+                        <option value="monthly" selected="@(Model.GroupBy == "monthly" ? "selected" : null)">ماهانه</option>
+                    </select>
+                </label>
             }
+            <button type="submit" class="rr-submit"><span class="material-icons">search</span> نمایش گزارش</button>
+        </form>
+    </section>
 
-            <div class="row report-totals">
-                <div class="col-sm-3 col-xs-6"><div class="total-card all"><span>مجموع رزرو</span><strong>@Model.Total.ToString("N0")</strong></div></div>
-                <div class="col-sm-3 col-xs-6"><div class="total-card cadre"><span>کادر</span><strong>@Model.Official.ToString("N0")</strong></div></div>
-                <div class="col-sm-3 col-xs-6"><div class="total-card duty"><span>وظیفه</span><strong>@Model.Duty.ToString("N0")</strong></div></div>
-                <div class="col-sm-3 col-xs-6"><div class="total-card unknown"><span>نوع نامشخص / سایر</span><strong>@Model.Unknown.ToString("N0")</strong></div></div>
-            </div>
+    @if (!ViewData.ModelState.IsValid)
+    {
+        <div class="rr-validation">@Html.ValidationSummary()</div>
+    }
 
-            @if (Model.Kind == "calendar")
-            {
-                <p class="report-hint">هر سطر، مجموع همان روز هفته در ماه شمسی انتخاب‌شده است؛ برای مثال همه شنبه‌های یک ماه.</p>
-            }
+    <section class="rr-summary" aria-label="خلاصه گزارش">
+        <article class="rr-stat stat-total"><div class="rr-stat-icon"><span class="material-icons">receipt_long</span></div><div><small>مجموع رزرو</small><strong>@Model.Total.ToString("N0")</strong><span>وعده ثبت‌شده</span></div></article>
+        <article class="rr-stat stat-official"><div class="rr-stat-icon"><span class="material-icons">groups</span></div><div><small>کادر</small><strong>@Model.Official.ToString("N0")</strong><span>پرسنل رسمی</span></div></article>
+        <article class="rr-stat stat-duty"><div class="rr-stat-icon"><span class="material-icons">military_tech</span></div><div><small>وظیفه</small><strong>@Model.Duty.ToString("N0")</strong><span>پرسنل وظیفه</span></div></article>
+        <article class="rr-stat stat-unknown"><div class="rr-stat-icon"><span class="material-icons">person_search</span></div><div><small>نامشخص / سایر</small><strong>@Model.Unknown.ToString("N0")</strong><span>نیازمند تکمیل اطلاعات</span></div></article>
+    </section>
 
-            <div class="table-responsive">
-                <table class="table table-striped table-hover report-grid">
-                    <thead>
-                        <tr>
-                            <th>@(Model.Kind == "daily" ? "تاریخ" : Model.Kind == "calendar" ? "ماه / روز هفته" : "بازه")</th>
-                            @if (Model.Kind == "food") { <th>غذای اصلی</th> }
-                            <th>وعده</th><th>کادر</th><th>وظیفه</th><th>نامشخص / سایر</th><th>مجموع</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @if (Model.Rows.Count == 0)
-                        {
-                            <tr><td colspan="@(Model.Kind == "food" ? 7 : 6)" class="empty-report">در بازه انتخاب‌شده رزروی پیدا نشد.</td></tr>
-                        }
-                        else
-                        {
-                            foreach (var row in Model.Rows)
-                            {
-                                <tr>
-                                    <td>@row.Period</td>
-                                    @if (Model.Kind == "food") { <td>@row.Food</td> }
-                                    <td>@row.Meal</td>
-                                    <td>@row.Official.ToString("N0")</td>
-                                    <td>@row.Duty.ToString("N0")</td>
-                                    <td>@row.Unknown.ToString("N0")</td>
-                                    <td><strong>@row.Total.ToString("N0")</strong></td>
-                                </tr>
-                            }
-                        }
-                    </tbody>
-                    @if (Model.Rows.Count > 0)
-                    {
-                        <tfoot><tr><th>جمع کل</th>@if (Model.Kind == "food") { <th></th> }<th></th>
-                            <th>@Model.Official.ToString("N0")</th><th>@Model.Duty.ToString("N0")</th>
-                            <th>@Model.Unknown.ToString("N0")</th><th>@Model.Total.ToString("N0")</th></tr></tfoot>
-                    }
-                </table>
-            </div>
+    @if (Model.Kind == "calendar")
+    {
+        <div class="rr-hint"><span class="material-icons">info</span><span>هر ردیف، مجموع رزروهای همان روز هفته در ماه شمسی را نشان می‌دهد؛ برای نمونه، همهٔ شنبه‌های یک ماه.</span></div>
+    }
+
+    <section class="rr-table-panel">
+        <div class="rr-table-heading">
+            <div><h2><span class="material-icons">table_view</span> جزئیات گزارش</h2><p>نتایج بر اساس فیلترهای انتخاب‌شده مرتب شده‌اند.</p></div>
+            <span class="rr-row-count">@Model.Rows.Count.ToString("N0") ردیف</span>
         </div>
-    </div>
+        <div class="table-responsive">
+            <table class="rr-grid">
+                <thead>
+                    <tr>
+                        <th>@(Model.Kind == "daily" ? "تاریخ شمسی" : Model.Kind == "calendar" ? "ماه / روز هفته" : "بازهٔ شمسی")</th>
+                        @if (Model.Kind == "food") { <th>غذای اصلی</th> }
+                        <th>وعده</th><th>کادر</th><th>وظیفه</th><th>نامشخص / سایر</th><th>مجموع</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model.Rows.Count == 0)
+                    {
+                        <tr><td colspan="@(Model.Kind == "food" ? 7 : 6)" class="rr-empty"><span class="material-icons">search_off</span><b>نتیجه‌ای پیدا نشد</b><small>فیلتر تاریخ یا وعده را تغییر دهید و دوباره جستجو کنید.</small></td></tr>
+                    }
+                    else
+                    {
+                        foreach (var row in Model.Rows)
+                        {
+                            <tr>
+                                <td><span class="rr-date-cell">@row.Period</span></td>
+                                @if (Model.Kind == "food") { <td><span class="rr-food-cell">@row.Food</span></td> }
+                                <td>@row.Meal</td>
+                                <td>@row.Official.ToString("N0")</td>
+                                <td>@row.Duty.ToString("N0")</td>
+                                <td>@row.Unknown.ToString("N0")</td>
+                                <td><strong class="rr-total-cell">@row.Total.ToString("N0")</strong></td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+                @if (Model.Rows.Count > 0)
+                {
+                    <tfoot><tr><th>جمع کل</th>@if (Model.Kind == "food") { <th></th> }<th></th>
+                        <th>@Model.Official.ToString("N0")</th><th>@Model.Duty.ToString("N0")</th>
+                        <th>@Model.Unknown.ToString("N0")</th><th>@Model.Total.ToString("N0")</th></tr></tfoot>
+                }
+            </table>
+        </div>
+    </section>
 </div>
 
 @section Scripts {
@@ -167,25 +191,83 @@
 
 @section styles {
 <style>
-.reservation-reports .report-top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}
-.reservation-reports .report-top p{margin:6px 0 0}
-.reservation-reports .report-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
-.reservation-reports .report-tabs a{padding:10px 14px;border-radius:8px;background:#f3f4f8;color:#43475b}
-.reservation-reports .report-tabs a.active{background:#5e35b1;color:white}
-.reservation-reports .report-filters{background:#f7f8fa;border-radius:10px;padding:12px 8px;margin:0 0 18px}
-.reservation-reports .report-filters label{font-size:12px;color:#555}
-.reservation-reports .filter-submit{padding-top:18px}
-.reservation-reports .total-card{padding:12px 15px;border:1px solid #e8e8ef;border-right:4px solid #888;border-radius:9px;margin-bottom:12px;background:white}
-.reservation-reports .total-card span{display:block;font-size:12px;color:#666}
-.reservation-reports .total-card strong{display:block;font-size:23px;margin-top:6px}
-.reservation-reports .total-card.all{border-right-color:#673ab7}
-.reservation-reports .total-card.cadre{border-right-color:#2196f3}
-.reservation-reports .total-card.duty{border-right-color:#4caf50}
-.reservation-reports .total-card.unknown{border-right-color:#ff9800}
-.reservation-reports .report-grid th{white-space:nowrap}
-.reservation-reports .report-grid td,.reservation-reports .report-grid th{text-align:right}
-.reservation-reports .empty-report{text-align:center!important;padding:36px!important;color:#777}
-.reservation-reports .report-hint{color:#666;font-size:13px}
-@@media print{.no-print,.sidebar,.navbar{display:none!important}.main-panel{width:100%!important}.card{box-shadow:none!important}.content{margin:0!important;padding:0!important}}
+    .reservation-reports{--rr-ink:#293b46;--rr-muted:#7b8a93;--rr-line:#e6ecef;--rr-bg:#f5f8f8;display:flex;flex-direction:column;gap:16px;margin:10px 12px 28px;color:var(--rr-ink)}
+    .reservation-reports .card{border:1px solid var(--rr-line);border-radius:18px;box-shadow:0 8px 24px rgba(31,52,67,.06)}
+    .rr-hero{display:flex;justify-content:space-between;align-items:center;gap:18px;flex-wrap:wrap;padding:24px 26px;border:1px solid #e3eceb;border-radius:17px;background:linear-gradient(110deg,#f4faf8,#fff 58%,#f8f7fb)}
+    .rr-hero-main,.rr-hero-actions{display:flex;align-items:center;gap:13px;flex-wrap:wrap}
+    .rr-icon{display:grid;place-items:center;width:52px;height:52px;border-radius:15px;background:#e7f1ee;color:#5d897d}
+    .rr-icon .material-icons{font-size:25px}
+    .rr-eyebrow{font-size:11px;font-weight:700;color:#66877e}
+    .rr-hero h1{font-size:22px;font-weight:800;color:#2b4145;margin:6px 0}
+    .rr-hero p{font-size:12px;color:var(--rr-muted);margin:0}
+    .rr-date-badge{display:flex;align-items:center;gap:9px;padding:10px 13px;border:1px solid #dfe9e7;border-radius:11px;background:rgba(255,255,255,.8)}
+    .rr-date-badge>.material-icons{font-size:21px;color:#658f84}
+    .rr-date-badge small,.rr-date-badge strong{display:block}
+    .rr-date-badge small{font-size:10px;color:var(--rr-muted);margin-bottom:3px}
+    .rr-date-badge strong{font-size:11px;color:#405c56}
+    .rr-print{display:inline-flex;align-items:center;gap:6px;border:0;border-radius:9px;padding:10px 13px;background:#edf3f2;color:#496f67;font-size:12px;font-weight:700}
+    .rr-print:hover{background:#e2ece9}
+    .rr-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+    .rr-tabs a{display:flex;align-items:center;gap:10px;padding:13px 15px;border:1px solid var(--rr-line);border-radius:13px;background:#fff;color:#596b75;text-decoration:none;transition:.15s ease}
+    .rr-tabs a:hover{border-color:#d6e6e1;background:#fbfdfc}
+    .rr-tabs a.active{border-color:#d4e6e0;background:#edf5f2;box-shadow:inset 0 0 0 1px #e1eee9;color:#3e6d62}
+    .rr-tabs a>.material-icons{display:grid;place-items:center;width:36px;height:36px;border-radius:10px;background:#f0f4f4;color:#718b84;font-size:20px}
+    .rr-tabs a.active>.material-icons{background:#dcebe6;color:#548275}
+    .rr-tabs b,.rr-tabs small{display:block}
+    .rr-tabs b{font-size:12px}
+    .rr-tabs small{font-size:10px;color:#89969d;margin-top:3px}
+    .rr-filter{padding:16px 18px;border:1px solid var(--rr-line);border-radius:15px;background:#fbfcfd}
+    .rr-filter-heading{display:flex;align-items:center;gap:9px;margin-bottom:12px}
+    .rr-filter-heading>.material-icons{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:#eef4f2;color:#648b80}
+    .rr-filter-heading strong,.rr-filter-heading small{display:block}
+    .rr-filter-heading strong{font-size:12px}
+    .rr-filter-heading small{font-size:10px;color:var(--rr-muted);margin-top:3px}
+    .rr-filter-form{display:grid;grid-template-columns:repeat(4,minmax(135px,1fr)) auto;align-items:end;gap:11px}
+    .rr-field{display:block;margin:0;color:#71808a;font-size:11px}
+    .rr-field>span{display:block;margin:0 0 6px 2px}
+    .rr-field .form-control{height:40px;border:1px solid #e1e8eb;border-radius:9px;background:#fff;box-shadow:none;color:#3a4f59;font-size:12px}
+    .rr-field .form-control:focus{border-color:#91b8ac}
+    .rr-submit{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:40px;padding:0 17px;border:0;border-radius:9px;background:#5d9b89;color:#fff;font-size:12px;font-weight:700;white-space:nowrap}
+    .rr-submit:hover{background:#4f897a}
+    .rr-submit .material-icons{font-size:17px}
+    .rr-validation{padding:11px 14px;border:1px solid #f0dfc7;border-radius:10px;background:#fff9f0;color:#8a704b}
+    .rr-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:11px}
+    .rr-stat{display:flex;align-items:center;gap:12px;min-height:96px;padding:15px;border:1px solid var(--rr-line);border-radius:14px;background:#fff;box-shadow:0 4px 14px rgba(37,58,69,.03)}
+    .rr-stat-icon{display:grid;place-items:center;flex:0 0 42px;width:42px;height:42px;border-radius:13px}
+    .rr-stat-icon .material-icons{font-size:21px}
+    .rr-stat small,.rr-stat strong,.rr-stat span{display:block}
+    .rr-stat small{font-size:11px;color:#73838b}
+    .rr-stat strong{font-size:23px;line-height:1.2;margin:3px 0;color:#2e414a}
+    .rr-stat span{font-size:9px;color:#99a4a9}
+    .stat-total .rr-stat-icon{background:#e9f2f0;color:#618b80}
+    .stat-official .rr-stat-icon{background:#edf2f6;color:#6d91a7}
+    .stat-duty .rr-stat-icon{background:#eef4ee;color:#719477}
+    .stat-unknown .rr-stat-icon{background:#f4f1e9;color:#a18c62}
+    .rr-hint{display:flex;align-items:center;gap:8px;padding:11px 14px;border:1px solid #e7ecef;border-radius:10px;background:#f8fafb;color:#74828a;font-size:11px}
+    .rr-hint .material-icons{color:#7c9a91;font-size:17px}
+    .rr-table-panel{overflow:hidden;border:1px solid var(--rr-line);border-radius:15px;background:#fff}
+    .rr-table-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px 18px;border-bottom:1px solid var(--rr-line)}
+    .rr-table-heading h2{display:flex;align-items:center;gap:8px;margin:0;font-size:14px;color:#344951;font-weight:800}
+    .rr-table-heading h2 .material-icons{font-size:19px;color:#78978e}
+    .rr-table-heading p{margin:5px 0 0;color:#89969c;font-size:10px}
+    .rr-row-count{padding:6px 10px;border-radius:20px;background:#f0f4f4;color:#71818a;font-size:10px;white-space:nowrap}
+    .rr-grid{width:100%;border-collapse:collapse}
+    .rr-grid th{padding:12px 14px;background:#f7f9fa;border-bottom:1px solid var(--rr-line);text-align:right;color:#72818a;font-size:10px;font-weight:700;white-space:nowrap}
+    .rr-grid td{padding:12px 14px;border-bottom:1px solid #edf1f2;text-align:right;color:#495b64;font-size:11px}
+    .rr-grid tbody tr:hover{background:#fafcfb}
+    .rr-grid tbody tr:last-child td{border-bottom:0}
+    .rr-grid tfoot th{padding:13px 14px;background:#f4f7f7;color:#3e555d;font-size:11px;text-align:right}
+    .rr-date-cell{display:inline-block;padding:5px 8px;border:1px solid #e7edef;border-radius:7px;background:#f9fbfb;color:#526d6b;white-space:nowrap}
+    .rr-food-cell{font-weight:700;color:#49675f}
+    .rr-total-cell{display:inline-block;padding:5px 10px;border-radius:7px;background:#edf5f2;color:#3e6d62}
+    .rr-empty{text-align:center!important;padding:30px 12px!important;color:#98a3a8!important}
+    .rr-empty .material-icons,.rr-empty b,.rr-empty small{display:block}
+    .rr-empty .material-icons{font-size:26px;color:#a7b6b5;margin-bottom:7px}
+    .rr-empty b{font-size:12px;color:#66767d}
+    .rr-empty small{font-size:10px;margin-top:4px}
+    @@media(max-width:980px){.rr-filter-form{grid-template-columns:repeat(3,minmax(120px,1fr))}.rr-submit{grid-column:auto}}
+    @@media(max-width:700px){.reservation-reports{margin:4px 0 18px;gap:12px}.rr-hero{padding:18px 15px}.rr-hero h1{font-size:19px}.rr-tabs{grid-template-columns:1fr}.rr-filter-form{grid-template-columns:1fr 1fr}.rr-submit{grid-column:1/-1}.rr-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.rr-stat{padding:12px;min-height:84px}.rr-stat strong{font-size:20px}.rr-date-badge{width:100%}.rr-hero-actions{width:100%}}
+    @@media(max-width:420px){.rr-summary{grid-template-columns:1fr 1fr}.rr-stat-icon{flex-basis:34px;width:34px;height:34px}.rr-grid th,.rr-grid td{padding:9px 8px;font-size:10px}}
+    @@media print{.no-print,.sidebar,.navbar{display:none!important}.main-panel{width:100%!important}.content{margin:0!important;padding:0!important}.rr-hero{background:#fff}.rr-table-panel,.rr-stat{box-shadow:none!important}}
 </style>
 }
