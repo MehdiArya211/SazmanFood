@@ -1,9 +1,11 @@
 ﻿using BLL.Interface;
+using Domain.Constants;
 using Domain.Enums;
 using FajrLog.Enum;
 using Filters;
 using Microsoft.AspNetCore.Mvc;
 using Services.RedisService;
+using Services.SessionServices;
 using Utilities.Extentions;
 
 namespace Food.Areas.Shared.Controllers
@@ -29,6 +31,9 @@ namespace Food.Areas.Shared.Controllers
         #region نمایش همه
         public IActionResult Index()
         {
+            var user = HttpContext.Session.GetUser();
+            ViewBag.CanManageFacePrintSettings = user?.RoleId == RoleConstant.Admin && user.IsEnabled;
+            ViewBag.LogoutFaceUserAfterPrint = constantManager.GetFoodTimingPolicy().LogoutFaceUserAfterPrint;
             return View();
         }
 
