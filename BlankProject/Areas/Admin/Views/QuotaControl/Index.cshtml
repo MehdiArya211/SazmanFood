@@ -502,19 +502,7 @@
                            class="timing-time-input" value="@timing.MaxPrintCount" required />
                     <p class="timing-help">هر بار درخواست چاپ، یک نوبت ثبت می‌شود؛ پس از رسیدن به سقف، چاپ دوباره مجاز نیست. غذای ژتون چاپ‌شده نیز قفل می‌شود.</p>
                 </section>
-
-                <section class="timing-section">
-                    <h4>رفتار ورود با چهره</h4>
-                    <label class="timing-help" style="display:flex;align-items:center;gap:10px;margin:12px 0">
-                        <input id="logoutFaceUserAfterPrint" type="checkbox"
-                               checked="@timing.LogoutFaceUserAfterPrint" />
-                        پس از چاپ ژتون در ورود با چهره، کاربر از سامانه خارج شود
-                    </label>
-                    <button class="btn btn-info" type="button" id="face-login-options-save">ذخیره تنظیمات ورود چهره</button>
-                    <div id="face-login-options-notice" class="timing-notice" role="status"></div>
-                </section>
-
-                <section class="timing-section">
+<section class="timing-section">
                     <div class="timing-section-heading">
                         <input type="checkbox" id="reservationDeadlineEnabled"
                                name="ReservationDeadlineEnabled" value="true"
@@ -792,28 +780,6 @@
             });
 
             const timingForm = document.getElementById('food-timing-form');
-            const faceOptionsSave = document.getElementById('face-login-options-save');
-            faceOptionsSave.addEventListener('click', async function () {
-                faceOptionsSave.disabled = true;
-                const notice = document.getElementById('face-login-options-notice');
-                const data = new FormData();
-                data.append('__RequestVerificationToken',
-                    timingForm.querySelector('input[name="__RequestVerificationToken"]').value);
-                data.append('logoutFaceUserAfterPrint',
-                    document.getElementById('logoutFaceUserAfterPrint').checked ? 'true' : 'false');
-                try {
-                    const response = await fetch('@Url.Action("SaveFaceLoginOptions", "QuotaControl", new { area = "Admin" })',
-                        { method: 'POST', credentials: 'same-origin', body: data });
-                    const result = await response.json();
-                    if (!response.ok || !(result.status === true || result.Status === true))
-                        throw new Error(result.message || result.Message || 'ذخیره تنظیمات انجام نشد.');
-                    notice.className = 'timing-notice success';
-                    notice.textContent = result.message || result.Message;
-                } catch (error) {
-                    notice.className = 'timing-notice error';
-                    notice.textContent = error.message || 'ارتباط با سرور برقرار نشد.';
-                } finally { faceOptionsSave.disabled = false; }
-            });
             document.querySelectorAll('.login-message-form').forEach(messageForm => {
                 const preview = messageForm.querySelector('.wizard-preview');
                 const refresh = () => {
