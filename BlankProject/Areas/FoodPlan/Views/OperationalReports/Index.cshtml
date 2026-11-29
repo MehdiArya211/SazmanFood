@@ -35,17 +35,35 @@
             </div>
         </section>
 
-        <nav class="op-nav no-print" aria-label="گزارش‌های سامانه">
-            <a class="selected" href="@Url.Action("Dashboard", "OperationalReports", new { area = "FoodPlan" })"><span class="material-icons">dashboard</span> داشبورد رزرو و چاپ</a>
-            <a href="@Url.Action("Prints", "OperationalReports", new { area = "FoodPlan" })"><span class="material-icons">confirmation_number</span> ژتون و چاپ</a>
-            <a href="@Url.Action("Quality", "OperationalReports", new { area = "FoodPlan" })"><span class="material-icons">fact_check</span> کیفیت اطلاعات</a>
-            <a href="@Url.Action("Errors", "OperationalReports", new { area = "FoodPlan" })"><span class="material-icons">error_outline</span> خطاهای سامانه</a>
-            <a href="@Url.Action("Deliveries", "OperationalReports", new { area = "FoodPlan" })"><span class="material-icons">lunch_dining</span> تحویل ژتون سهمیه‌ای</a>
+        <nav class="op-primary-nav no-print" aria-label="گزارش‌های مدیریتی">
+            <a class="selected" href="@Url.Action("Dashboard", "OperationalReports", new { area = "FoodPlan" })">
+                <span class="op-nav-icon"><span class="material-icons">dashboard</span></span>
+                <span class="op-nav-copy"><b>نمای کلی</b><small>رزرو و وضعیت روز</small></span>
+            </a>
+            <a href="@Url.Action("Prints", "OperationalReports", new { area = "FoodPlan" })">
+                <span class="op-nav-icon"><span class="material-icons">confirmation_number</span></span>
+                <span class="op-nav-copy"><b>ژتون و چاپ</b><small>چاپ اول و مجدد</small></span>
+            </a>
+            <a href="@Url.Action("Quality", "OperationalReports", new { area = "FoodPlan" })">
+                <span class="op-nav-icon"><span class="material-icons">fact_check</span></span>
+                <span class="op-nav-copy"><b>کیفیت اطلاعات</b><small>موارد ناقص</small></span>
+            </a>
+            <a href="@Url.Action("Errors", "OperationalReports", new { area = "FoodPlan" })">
+                <span class="op-nav-icon"><span class="material-icons">error_outline</span></span>
+                <span class="op-nav-copy"><b>خطاهای سامانه</b><small>رخدادهای خطا</small></span>
+            </a>
+            <a href="@Url.Action("Deliveries", "OperationalReports", new { area = "FoodPlan" })">
+                <span class="op-nav-icon"><span class="material-icons">lunch_dining</span></span>
+                <span class="op-nav-copy"><b>تحویل ژتون</b><small>ژتون‌های سهمیه‌ای</small></span>
+            </a>
+        </nav>
+        <section class="op-shortcuts no-print" aria-label="دسترسی سریع به گزارش‌ها">
+            <span class="op-shortcuts-title">دسترسی سریع</span>
             <a href="@Url.Action("Daily", "ReservationReports", new { area = "FoodPlan" })"><span class="material-icons">date_range</span> گزارش تفصیلی رزرو</a>
             <a href="@Url.Action("Index", "LoginLogs", new { area = "LogSystem" })"><span class="material-icons">login</span> ورود کاربران</a>
             <a href="@Url.Action("Index", "ActionLogs", new { area = "LogSystem" })"><span class="material-icons">manage_search</span> فعالیت کاربران</a>
-            <a href="@Url.Action("Diagnostics", "SeriLog", new { area = "LogSystem" })"><span class="material-icons">troubleshoot</span> خطایابی</a>
-        </nav>
+            <a href="@Url.Action("Diagnostics", "SeriLog", new { area = "LogSystem" })"><span class="material-icons">troubleshoot</span> جزئیات خطاها</a>
+        </section>
 
         @if (!ViewData.ModelState.IsValid)
         {
@@ -378,5 +396,82 @@ else
     @@media(max-width:950px){.op-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.op-filter{align-items:stretch}.op-filter-form{justify-content:flex-start}}
     @@media(max-width:600px){.op-report{margin:4px 0 18px}.op-hero{padding:20px 16px}.op-hero h1{font-size:21px}.op-kpis{grid-template-columns:1fr}.op-kpi{min-height:90px}.op-filter-title{align-items:flex-start}.op-filter-form{width:100%;display:grid;grid-template-columns:1fr 1fr}.op-date-input{max-width:none;min-width:0}.op-apply{grid-column:1/-1}.op-date-badge{width:100%}.op-nav a{flex:1 1 auto}.op-table th,.op-table td{padding:10px;font-size:11px}}
     @@media print{.no-print,.op-nav,.op-filter,.op-print-button{display:none!important}.op-report{margin:0}.op-panel,.op-kpi{box-shadow:none}.op-hero{background:#fff}}
+    /* Dashboard refinements: clear hierarchy, balanced navigation, readable type */
+    .op-report.dashboard-page{max-width:1500px;margin:18px auto 34px;padding:0 20px;gap:18px}
+    .dashboard-page .op-hero{min-height:142px;padding:28px 32px;background:linear-gradient(112deg,#f1f8f6 0%,#fff 58%,#f6f5fa 100%)}
+    .dashboard-page .op-eyebrow{font-size:13px;letter-spacing:.1px}
+    .dashboard-page .op-hero h1{font-size:30px;margin:12px 0 8px;letter-spacing:-.3px}
+    .dashboard-page .op-hero p{font-size:14px;line-height:1.8}
+    .dashboard-page .op-date-badge{padding:13px 16px;border-radius:13px}
+    .dashboard-page .op-date-badge small{font-size:12px}
+    .dashboard-page .op-date-badge strong{font-size:14px}
+    .dashboard-page .op-print-button{font-size:13px;padding:13px 17px}
+    .op-primary-nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+    .op-primary-nav a{display:flex;align-items:center;gap:11px;min-height:76px;padding:12px 14px;border:1px solid #e5ebee;border-radius:14px;background:#fff;color:#435761;text-decoration:none;transition:transform .16s ease,box-shadow .16s ease,border-color .16s ease}
+    .op-primary-nav a:hover{transform:translateY(-2px);border-color:#d4e5df;box-shadow:0 8px 18px rgba(42,72,65,.07)}
+    .op-primary-nav a.selected{border-color:#cde1da;background:#edf5f2;box-shadow:inset 0 0 0 1px #e6f0ec}
+    .op-nav-icon{display:grid;place-items:center;flex:0 0 42px;width:42px;height:42px;border-radius:13px;background:#f0f4f4;color:#6c8b83}
+    .op-primary-nav a.selected .op-nav-icon{background:#dcece6;color:#4b8173}
+    .op-nav-icon .material-icons{font-size:22px}
+    .op-nav-copy b,.op-nav-copy small{display:block}
+    .op-nav-copy b{font-size:14px;color:#344a53}
+    .op-nav-copy small{margin-top:4px;font-size:11px;color:#85939a;line-height:1.5}
+    .op-shortcuts{display:flex;align-items:center;gap:9px;flex-wrap:wrap;padding:2px 1px}
+    .op-shortcuts-title{margin-left:3px;color:#7c8b93;font-size:12px;font-weight:700}
+    .op-shortcuts a{display:inline-flex;align-items:center;gap:6px;padding:8px 11px;border:1px solid #e8edef;border-radius:9px;background:#fafcfc;color:#62747c;text-decoration:none;font-size:12px}
+    .op-shortcuts a:hover{border-color:#d9e7e2;background:#f1f7f4;color:#426d62}
+    .op-shortcuts a .material-icons{font-size:16px;color:#77958b}
+    .dashboard-page .op-filter{display:block;padding:19px 22px}
+    .dashboard-page .op-filter-title{margin-bottom:15px}
+    .dashboard-page .op-filter-title strong{font-size:15px}
+    .dashboard-page .op-filter-title small{font-size:12px}
+    .dashboard-page .op-filter-form{display:grid;grid-template-columns:minmax(210px,1fr) minmax(210px,1fr) auto;align-items:end;gap:14px}
+    .dashboard-page .op-date-input{max-width:none;min-width:0;font-size:12px}
+    .dashboard-page .op-date-input>span{margin-bottom:7px}
+    .dashboard-page .op-date-input .form-control{height:46px;font-size:14px}
+    .dashboard-page .op-apply{height:46px;padding:0 22px;font-size:14px}
+    .dashboard-page .op-kpis{gap:15px}
+    .dashboard-page .op-kpi{min-height:128px;padding:20px 21px;border-radius:17px;gap:15px}
+    .dashboard-page .op-kpi-icon{flex-basis:54px;width:54px;height:54px;border-radius:16px}
+    .dashboard-page .op-kpi-icon .material-icons{font-size:26px}
+    .dashboard-page .op-kpi-label{font-size:14px;color:#5f7078}
+    .dashboard-page .op-kpi strong{font-size:31px;margin:5px 0}
+    .dashboard-page .op-kpi small{font-size:12px}
+    .dashboard-page .op-panel{border-radius:17px}
+    .dashboard-page .op-panel-heading{padding:20px 22px}
+    .dashboard-page .op-panel-heading h2{font-size:17px}
+    .dashboard-page .op-panel-heading p{font-size:12px}
+    .dashboard-page .op-record-count{font-size:12px}
+    .dashboard-page .op-table th{padding:15px 18px;font-size:12px}
+    .dashboard-page .op-table td{padding:16px 18px;font-size:14px}
+    .dashboard-page .op-date-cell{padding:6px 10px;font-size:13px}
+    .dashboard-page .op-count{font-size:16px}
+    .dashboard-page .op-bar{height:9px;min-width:110px}
+    .dashboard-page .op-footnote{font-size:12px;margin:16px 20px;padding:12px 14px}
+    @@media(max-width:1100px){.op-primary-nav{grid-template-columns:repeat(3,minmax(0,1fr))}}
+    @@media(max-width:700px){
+        .op-report.dashboard-page{padding:0 10px;margin:10px auto 24px;gap:13px}
+        .dashboard-page .op-hero{padding:20px 18px;min-height:0}
+        .dashboard-page .op-hero h1{font-size:24px}
+        .dashboard-page .op-hero p{font-size:12px}
+        .op-primary-nav{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+        .op-primary-nav a{min-height:70px;padding:10px}
+        .op-nav-copy b{font-size:12px}
+        .op-nav-copy small{font-size:10px}
+        .op-shortcuts{gap:7px}
+        .op-shortcuts-title{width:100%}
+        .dashboard-page .op-filter-form{grid-template-columns:1fr 1fr}
+        .dashboard-page .op-apply{grid-column:1/-1}
+        .dashboard-page .op-kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+        .dashboard-page .op-kpi{min-height:106px;padding:13px;gap:10px}
+        .dashboard-page .op-kpi-icon{flex-basis:42px;width:42px;height:42px}
+        .dashboard-page .op-kpi-label{font-size:12px}
+        .dashboard-page .op-kpi strong{font-size:25px}
+        .dashboard-page .op-kpi small{font-size:10px}
+        .dashboard-page .op-panel-heading{padding:15px}
+        .dashboard-page .op-table th,.dashboard-page .op-table td{padding:11px 9px;font-size:11px}
+    }
+    @@media(max-width:420px){.op-primary-nav a{gap:7px}.op-nav-icon{flex-basis:34px;width:34px;height:34px}.op-nav-icon .material-icons{font-size:19px}.dashboard-page .op-kpis{grid-template-columns:1fr}}
+
 </style>
 }
