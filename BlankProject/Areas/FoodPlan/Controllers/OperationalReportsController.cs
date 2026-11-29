@@ -123,7 +123,7 @@ namespace Food.Areas.FoodPlan.Controllers
                 UnprintedDetails = dated.Count(x => x.PrintCount == 0),
                 Reprints = dated.Sum(x => Math.Max(0, x.PrintCount - 1)),
                 Errors = logsQuery.Count(),
-                MissingPersonCodes = _db.Users.AsNoTracking().Count(x => x.IsEnabled && (x.PersonCode == null || x.PersonCode == 0)),
+                MissingPersonCodes = dated.Count(x => !x.PersonCode.HasValue || x.PersonCode == 0),
                 InvalidDayCodes = details.Count(x => x.DayCode < 1 || x.DayCode > 7)
             };
 
