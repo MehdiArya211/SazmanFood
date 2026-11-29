@@ -634,7 +634,7 @@ namespace Infrastracture.Migrations
                         .HasColumnType("bigint");
 
                     b.Property<DateTime?>("TicketDate")
-                        .HasColumnType("datetime2");
+                        .HasColumnType("date");
 
                     b.Property<long?>("TicketNumber")
                         .HasColumnType("bigint");
@@ -652,6 +652,10 @@ namespace Infrastracture.Migrations
                     b.HasIndex("MealId");
 
                     b.HasIndex("SideDishId");
+
+                    b.HasIndex("TicketDate", "MealId", "TicketNumber")
+                        .IsUnique()
+                        .HasFilter("[TicketNumber] IS NOT NULL AND [TicketDate] IS NOT NULL");
 
                     b.ToTable("FoodReserveDetails");
                 });
