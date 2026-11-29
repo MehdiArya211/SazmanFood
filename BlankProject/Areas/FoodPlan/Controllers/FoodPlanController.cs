@@ -1,6 +1,8 @@
 ﻿using BLL;
 using BLL.Interface;
+using BLL.FoodManag.FoodBL;
 using DTO.Entities;
+using DTO.Entities.FoodMang;
 using Filters;
 using ITOWebApiClient;
 using Microsoft.AspNetCore.Mvc;
@@ -19,6 +21,7 @@ namespace Food.Areas.FoodPlan.Controllers
     {
         private readonly IFoodPlanManager foodPlanManager;
         private readonly IFoodPlanDayManager foodPlanDayManager;
+        private readonly IFoodManager foodManager;
         private readonly ISession Session;
         private readonly IHttpContextAccessor httpContextAccessor;
         private readonly IDataTableManager dataTableManager;
@@ -33,6 +36,7 @@ namespace Food.Areas.FoodPlan.Controllers
             IHttpContextAccessor _httpContextAccessor,
             IFoodPlanDayManager _FoodPlanDayManager,
             IFoodPlanManager _FoodPlanManager,
+            IFoodManager _FoodManager,
             IDataTableManager _dataTableManager,
             ApiTokenCacheClient _apiTokenClient,
             IWebApiManager _webApiManager)
@@ -43,6 +47,7 @@ namespace Food.Areas.FoodPlan.Controllers
 
             foodPlanManager = _FoodPlanManager;
             foodPlanDayManager = _FoodPlanDayManager;
+            foodManager = _FoodManager;
             dataTableManager = _dataTableManager;
             apiTokenClient = _apiTokenClient;
             webApiManager = _webApiManager;
@@ -267,6 +272,90 @@ namespace Food.Areas.FoodPlan.Controllers
             var model = foodPlanDayManager.GetFoodPlanDayDataTableDTO(searchModel, id);
 
             return Json(model);
+        }
+        [HttpGet]
+        public IActionResult GetMealPlanOverview(long id)
+        {
+            if (id <= 0)
+                return BadRequest(new { Status = false, Message = "شناسه برنامه نامعتبر است." });
+
+            var rows = foodPlanDayManager.GetFoodPlanDayListForPlan(id);
+            var groups = rows
+                .GroupBy(x => new { x.DayId, x.DayName, x.MealId, x.MealName })
+                .OrderBy(x => x.Key.DayId)
+                .ThenBy(x => x.Key.MealId)
+                .Select(group => new
+                {
+                    dayId = group.Key.DayId,
+                    dayName = group.Key.DayName,
+                    mealId = group.Key.MealId,
+                    mealName = group.Key.MealName,
+                    count = group.Count(),
+                    foods = group.OrderBy(x => x.FoodTitle).Select(x => new
+                    {
+                        id = x.Id,
+                        foodTitle = x.FoodTitle,
+                        dessertTitle = x.FoodDesserTitle,
+                        sideDishTitle = x.FoodDorchinTitle,
+                        count = x.Count
+                    })
+                });
+
+            return Json(groups);
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public IActionResult QuickCreateFood(FoodsCreateDTO model)
+        {
+            if (!ModelState.IsValid)
+                return Json(new { Status = false, Message = "نام غذا را وارد کنید." });
+
+            model.Title = model.Title?.Trim();
+            if (string.IsNullOrWhiteSpace(model.Title) ||
+                model.FoodTypesId is not (1 or 2 or 3))
+            {
+                return Json(new
+                {
+                    Status = false,
+                    Message = "نام و گروه معتبر غذا را انتخاب کنید."
+                });
+            }
+
+            var existing = foodManager.GetAllFood()
+                .FirstOrDefault(x => x.FoodTypesId == model.FoodTypesId &&
+                    string.Equals(x.Title?.Trim(), model.Title, StringComparison.OrdinalIgnoreCase));
+            if (existing != null)
+                return Json(new
+                {
+                    Status = true,
+                    Message = "این غذا از قبل تعریف شده و به فهرست انتخاب اضافه شد.",
+                    Food = new { id = existing.Id, title = existing.Title, foodTypesId = existing.FoodTypesId }
+                });
+
+            var result = foodManager.CreateFoods(model);
+            if (!result.Status)
+                return Json(new { Status = false, Message = result.Message ?? "تعریف غذا انجام نشد." });
+
+            var created = foodManager.GetAllFood()
+                .Where(x => x.FoodTypesId == model.FoodTypesId)
+                .OrderByDescending(x => x.Id)
+                .FirstOrDefault(x => string.Equals(
+                    x.Title?.Trim(), model.Title, StringComparison.OrdinalIgnoreCase));
+
+            if (created == null)
+                return Json(new
+                {
+                    Status = false,
+                    Message = "غذا ذخیره شد، اما برای انتخاب دوباره فهرست غذاها را بارگذاری کنید."
+                });
+
+            return Json(new
+            {
+                Status = true,
+                Message = "غذا تعریف شد و آماده افزودن به برنامه است.",
+                Food = new { id = created.Id, title = created.Title, foodTypesId = created.FoodTypesId }
+            });
         }
 
         public IActionResult LoadCreateFormAddFood(long foodPlanId)
