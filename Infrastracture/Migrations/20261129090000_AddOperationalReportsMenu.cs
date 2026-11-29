@@ -50,7 +50,7 @@ namespace Infrastracture.Migrations
                 VALUES
                     (N'گزارش ورود و خروج کاربران', N'LogSystem', N'LoginLogs', N'index', 4),
                     (N'گزارش فعالیت کاربران', N'LogSystem', N'ActionLogs', N'index', 5),
-                    (N'گزارش خطاهای سامانه', N'LogSystem', N'SeriLog', N'Diagnostics', 6);
+                    (N'گزارش خطاهای سامانه', N'LogSystem', N'SeriLog', N'diagnostics', 6);
 
                 INSERT INTO [dbo].[Menus]
                     ([Title], [ParentId], [Area], [Controller], [Action], [Sort],
