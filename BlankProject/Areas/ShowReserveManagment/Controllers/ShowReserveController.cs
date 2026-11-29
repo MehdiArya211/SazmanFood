@@ -139,6 +139,9 @@ namespace Food.Areas.ShowReserveManagment.Controllers
             if (user == null)
                 return Unauthorized("نشست کاربری منقضی شده است.");
             var faceLogin = HttpContext.Session.GetString("VerifiedFaceLogin") == "true";
+            if (!faceLogin)
+                return StatusCode(StatusCodes.Status403Forbidden, "چاپ ژتون فقط پس از ورود با چهره مجاز است.");
+
             var facePolicy = _constantManager.GetFoodTimingPolicy();
 
             var ids = (foodReserveDetaileIds ?? string.Empty)
@@ -289,6 +292,10 @@ namespace Food.Areas.ShowReserveManagment.Controllers
             try
             {
                 var faceLogin = HttpContext.Session.GetString("VerifiedFaceLogin") == "true";
+                if (!faceLogin)
+                    return StatusCode(StatusCodes.Status403Forbidden,
+                        new { Status = false, Message = "چاپ ژتون فقط پس از ورود با چهره مجاز است." });
+
                 var reservations =
                     await _foodReserveManager.GetFoodReservesForPrint(user.Id, ids);
                 var owned = reservations
