@@ -219,8 +219,8 @@
                     <p class="ticket-caption">لطفاً این رسید را تا زمان دریافت غذا نگه دارید</p>
                 </header>
                 <div class="ticket-number">
-                    <span class="label">شماره رزرو</span>
-                    <span class="value">@item.FoodReserveDetaileId</span>
+                    <span class="label">شماره ژتون</span>
+                    <span class="value">@(item.TicketNumber?.ToString() ?? "-")</span>
                 </div>
                 <div class="ticket-number">نوبت چاپ این ژتون: <strong>@item.PrintCount</strong></div>
                 <dl class="ticket-meta">
