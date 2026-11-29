@@ -26,6 +26,12 @@ namespace Infrastructure.Data
             modelBuilder.ApplyConfigurationsFromAssembly(
                 Assembly.GetExecutingAssembly());
 
+            // ایندکس شماره نوبت باید در مدل زمان اجرا و migration snapshot یکسان باشد.
+            modelBuilder.Entity<FoodReserveDetail>()
+                .HasIndex(x => new { x.TicketDate, x.MealId, x.TicketNumber })
+                .IsUnique()
+                .HasFilter("[TicketNumber] IS NOT NULL AND [TicketDate] IS NOT NULL");
+
             #endregion
 
             #region رفتار پیش‌فرض حذف
