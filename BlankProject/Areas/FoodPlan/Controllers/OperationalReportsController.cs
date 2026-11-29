@@ -46,6 +46,8 @@ namespace Food.Areas.FoodPlan.Controllers
             public int UnprintedDetails { get; init; }
             public int Reprints { get; init; }
             public int Errors { get; init; }
+            public int Delivered { get; init; }
+            public int NotDelivered { get; init; }
             public int MissingPersonCodes { get; init; }
             public int InvalidDayCodes { get; init; }
             public List<ReportRow> Rows { get; init; } = new();
@@ -70,6 +72,11 @@ namespace Food.Areas.FoodPlan.Controllers
         [UserAuthorize(Area: "FoodPlan", Controller: "OperationalReports", Action: "Errors")]
         public IActionResult Errors(DateTime? fromDate, DateTime? toDate)
             => Build("errors", "گزارش خطاهای سامانه", fromDate, toDate);
+
+        [HttpGet]
+        [UserAuthorize(Area: "FoodPlan", Controller: "OperationalReports", Action: "Deliveries")]
+        public IActionResult Deliveries(DateTime? fromDate, DateTime? toDate)
+            => Build("deliveries", "گزارش تحویل ژتون‌های سهمیه‌ای", fromDate, toDate);
 
         private IActionResult Build(string kind, string title, DateTime? fromDate, DateTime? toDate)
         {
@@ -117,9 +124,30 @@ namespace Food.Areas.FoodPlan.Controllers
             var logsQuery = _db.SeriLog.AsNoTracking()
                 .Where(x => x.TimeStamp >= fromUtc && x.TimeStamp < toUtc &&
                             (x.Level == "Error" || x.Level == "Fatal"));
+            var deliveryRows = (
+                from token in _db.QoutaPersons.AsNoTracking()
+                join allocation in _db.QoutaAllocations.AsNoTracking()
+                    on token.QoutaAllocationId equals allocation.Id
+                where token.IsDeleted == false &&
+                      allocation.QoutaAllocationDate >= from &&
+                      allocation.QoutaAllocationDate < to.AddDays(1)
+                select new
+                {
+                    allocation.QoutaAllocationDate,
+                    allocation.MealTitle,
+                    token.FName,
+                    token.LName,
+                    token.PersonalCode,
+                    token.MainFood.Title,
+                    token.IsDelivered,
+                    token.DeliveredDate
+                }).ToList();
+
             var model = new ReportModel
             {
                 Kind = kind, Title = title, FromDate = from, ToDate = to,
+                Delivered = deliveryRows.Count(x => x.IsDelivered),
+                NotDelivered = deliveryRows.Count(x => !x.IsDelivered),
                 Reservations = dated.Count,
                 PrintedDetails = dated.Count(x => x.PrintCount > 0),
                 UnprintedDetails = dated.Count(x => x.PrintCount == 0),
@@ -147,6 +175,21 @@ namespace Food.Areas.FoodPlan.Controllers
                         Date = x.Date, Name = x.Name ?? "حساب کاربری پیدا نشد",
                         PersonCode = x.PersonCode?.ToString() ?? "ندارد", Meal = x.Meal ?? "نامشخص",
                         Food = x.Food ?? "بدون غذای اصلی"
+                    }).ToList());
+
+            if (kind == "deliveries")
+                model = CopyWithRows(model, deliveryRows
+                    .OrderByDescending(x => x.QoutaAllocationDate)
+                    .Select(x => new ReportRow
+                    {
+                        Date = x.QoutaAllocationDate,
+                        Name = (x.FName + " " + x.LName).Trim(),
+                        PersonCode = x.PersonalCode ?? "ندارد",
+                        Meal = x.MealTitle ?? "نامشخص",
+                        Food = x.Title ?? "بدون غذای اصلی",
+                        Message = x.IsDelivered
+                            ? "تحویل‌شده" + (x.DeliveredDate.HasValue ? " - " + x.DeliveredDate.Value.ToString("HH:mm") : "")
+                            : "تحویل‌نشده"
                     }).ToList());
 
             if (kind == "errors")
@@ -178,7 +221,8 @@ namespace Food.Areas.FoodPlan.Controllers
             Kind = m.Kind, Title = m.Title, FromDate = m.FromDate, ToDate = m.ToDate,
             Reservations = m.Reservations, PrintedDetails = m.PrintedDetails,
             UnprintedDetails = m.UnprintedDetails, Reprints = m.Reprints,
-            Errors = m.Errors, MissingPersonCodes = m.MissingPersonCodes,
+            Errors = m.Errors, Delivered = m.Delivered, NotDelivered = m.NotDelivered,
+            MissingPersonCodes = m.MissingPersonCodes,
             InvalidDayCodes = m.InvalidDayCodes, Rows = rows
         };
 
