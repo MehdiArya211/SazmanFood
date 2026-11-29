@@ -727,6 +727,86 @@
                 padding: 9px 10px !important;
             }
         }
+
+        /* کیوسک: صفحه رزرو در ارتفاع واقعی نمایشگر جا می‌گیرد و اسکرول صفحه حذف می‌شود. */
+        html:has(.reserve-page.kiosk-mode),
+        body:has(.reserve-page.kiosk-mode) {
+            height: 100dvh;
+            overflow: hidden !important;
+            overscroll-behavior: none;
+        }
+
+        .reserve-form:has(.reserve-page.kiosk-mode) {
+            height: calc(100dvh - 88px);
+            max-height: calc(100dvh - 88px);
+            overflow: hidden;
+            zoom: clamp(.58, calc((100dvh - 100px) / 760px), 1);
+        }
+
+        .kiosk-mode .reserve-container,
+        .kiosk-mode .reserve-card {
+            height: 100%;
+            max-height: 100%;
+        }
+
+        .kiosk-mode .reserve-card {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .kiosk-mode .reserve-head { flex: 0 0 auto; padding: 9px 16px; gap: 10px; }
+        .kiosk-mode .reserve-head-icon { width: 44px; height: 44px; flex-basis: 44px; }
+        .kiosk-mode .reserve-title { font-size: clamp(17px, 2.1vh, 23px); }
+        .kiosk-mode .reserve-hint { display: none; }
+        .kiosk-mode .kiosk-range-card { padding: 6px 9px; }
+        .kiosk-mode .kiosk-range-dates { font-size: 12px; }
+        .kiosk-mode .kiosk-day-navigation { flex: 0 0 auto; padding: 7px 12px; }
+        .kiosk-mode .kiosk-nav-button { min-height: 48px; min-width: 120px; font-size: 15px; }
+        .kiosk-mode .kiosk-current-day { font-size: 19px; }
+        .kiosk-mode .kiosk-current-day small { font-size: 12px; }
+        .kiosk-mode .reserve-content { flex: 1 1 auto; min-height: 0; overflow: hidden; padding: 7px 12px; display: flex; flex-direction: column; }
+        .kiosk-mode .reserve-table-wrap { flex: 1 1 auto; min-height: 0; overflow: hidden; }
+        .kiosk-mode .reserve-table tr.meal-row { margin-top: 5px; }
+        .kiosk-mode .reserve-table > tbody > tr.meal-row > td:first-child { flex-basis: 118px; width: 118px; padding: 8px 10px !important; }
+        .kiosk-mode .reserve-table > tbody > tr.meal-row > td:nth-child(2) { flex: 1 1 220px; padding: 7px 10px !important; }
+        .kiosk-mode .reserve-table > tbody > tr.meal-row > td:nth-child(n+3) { flex: 0 1 155px; padding: 7px 8px !important; }
+        .kiosk-mode .kiosk-food-heading { font-size: 11px; margin-bottom: 4px; }
+        .kiosk-mode .meal-badge { min-height: 34px; font-size: 13px; }
+        .kiosk-mode .chip { min-height: 40px; padding: 7px 10px; font-size: 13px; }
+        .kiosk-mode .chips { gap: 5px; }
+        .kiosk-mode .kiosk-print-row { margin-bottom: 5px !important; }
+        .kiosk-mode .kiosk-print-actions { min-height: 48px; padding: 5px 10px; gap: 8px; }
+        .kiosk-mode .kiosk-print-info { font-size: 12px; }
+        .kiosk-mode .kiosk-print-info .material-icons { font-size: 20px; }
+        .kiosk-mode .kiosk-print-button { min-height: 40px; min-width: 150px; padding: 5px 12px; font-size: 13px; }
+        .kiosk-mode .reserve-sticky { flex: 0 0 auto; position: static; margin-top: 6px; }
+        .kiosk-mode .reserve-sticky-inner { padding: 6px 9px; gap: 8px; }
+        .kiosk-mode .reserve-sticky-text { font-size: 11px; line-height: 1.4; }
+        .kiosk-mode .reserve-submit { min-height: 44px; min-width: 150px; font-size: 14px; }
+
+        @@media (max-height: 650px) {
+            .reserve-form:has(.reserve-page.kiosk-mode) { height: calc(100dvh - 72px); max-height: calc(100dvh - 72px); }
+            .kiosk-mode .reserve-head { padding: 5px 10px; }
+            .kiosk-mode .reserve-day-navigation { padding: 4px 8px; }
+            .kiosk-mode .reserve-content { padding: 4px 8px; }
+            .kiosk-mode .reserve-table tr.meal-row { margin-top: 2px; }
+            .kiosk-mode .reserve-table > tbody > tr.meal-row > td:first-child { padding: 5px 7px !important; }
+            .kiosk-mode .reserve-table > tbody > tr.meal-row > td:nth-child(2),
+            .kiosk-mode .reserve-table > tbody > tr.meal-row > td:nth-child(n+3) { padding: 4px 6px !important; }
+            .kiosk-mode .kiosk-print-actions { min-height: 38px; }
+            .kiosk-mode .reserve-sticky-inner { padding: 3px 7px; }
+        }
+
+        @@media (max-width: 767px) {
+            .kiosk-mode .reserve-head { flex-wrap: wrap; }
+            .kiosk-mode .reserve-head-main { min-width: 0; }
+            .kiosk-mode .reserve-head .kiosk-range-card { align-self: center; }
+            .kiosk-mode .reserve-table > tbody > tr.meal-row > td:first-child { flex-basis: 90px; width: 90px; }
+            .kiosk-mode .reserve-table > tbody > tr.meal-row > td:nth-child(2) { flex-basis: calc(100% - 90px); }
+            .kiosk-mode .reserve-table > tbody > tr.meal-row > td:nth-child(n+3) { flex-basis: 50%; }
+            .kiosk-mode .reserve-sticky-inner { flex-direction: row; align-items: center; }
+            .kiosk-mode .reserve-submit { min-width: 125px; }
+        }
     </style>
 }
 @if (reservationDeadlineEnabled)
