@@ -9,6 +9,27 @@
 
 
 <div class="col-md-12">
+    @if (ViewBag.CanManageFacePrintSettings == true)
+    {
+        <div class="card" id="face-print-settings" style="margin-bottom:20px">
+            <div class="card-content">
+                <h4 class="card-title">تنظیمات ورود با چهره</h4>
+                <p class="text-muted">مشخص کنید کاربر پس از چاپ ژتون در نشست ورود با چهره از سامانه خارج شود یا در سامانه بماند.</p>
+                @Html.AntiForgeryToken()
+                <label for="logoutFaceUserAfterPrint" style="display:flex;align-items:center;gap:10px;cursor:pointer;font-weight:700">
+                    <input id="logoutFaceUserAfterPrint" type="checkbox"
+                           checked="@((ViewBag.LogoutFaceUserAfterPrint as bool?) == true)"
+                           style="width:20px;height:20px;margin:0" />
+                    پس از چاپ ژتون، کاربرِ واردشده با چهره از سامانه خارج شود
+                </label>
+                <button class="btn btn-info" type="button" id="face-login-options-save" style="margin-top:15px">
+                    <i class="material-icons" aria-hidden="true">save</i>
+                    ذخیره تنظیمات
+                </button>
+                <div id="face-login-options-notice" role="status" aria-live="polite" style="display:none;margin-top:12px;padding:12px;border-radius:8px"></div>
+            </div>
+        </div>
+    }
     <div class="card">
         <div class="card-header card-header-icon" data-background-color="purple">
             <i class="material-icons">assignment</i>
@@ -71,6 +92,45 @@
     <script src="~/assets/js/jquery.datatables.js"></script>
 
     <script src="~/Areas/Shared/js/Constant.js" asp-append-version="true"></script>
+    <script>
+        (function () {
+            const saveButton = document.getElementById('face-login-options-save');
+            if (!saveButton) return;
+
+            saveButton.addEventListener('click', async function () {
+                const notice = document.getElementById('face-login-options-notice');
+                saveButton.disabled = true;
+                const data = new FormData();
+                data.append('__RequestVerificationToken',
+                    document.querySelector('#face-print-settings input[name="__RequestVerificationToken"]').value);
+                data.append('logoutFaceUserAfterPrint',
+                    document.getElementById('logoutFaceUserAfterPrint').checked ? 'true' : 'false');
+
+                try {
+                    const response = await fetch('@Url.Action("SaveFaceLoginOptions", "QuotaControl", new { area = "Admin" })', {
+                        method: 'POST',
+                        credentials: 'same-origin',
+                        body: data
+                    });
+                    const result = await response.json();
+                    if (!response.ok || !(result.status === true || result.Status === true))
+                        throw new Error(result.message || result.Message || 'ذخیره تنظیمات انجام نشد.');
+
+                    notice.style.display = 'block';
+                    notice.style.background = '#eaf7ef';
+                    notice.style.color = '#23643b';
+                    notice.textContent = result.message || result.Message || 'تنظیمات ذخیره شد.';
+                } catch (error) {
+                    notice.style.display = 'block';
+                    notice.style.background = '#fcecee';
+                    notice.style.color = '#ab2837';
+                    notice.textContent = error.message || 'ارتباط با سرور برقرار نشد.';
+                } finally {
+                    saveButton.disabled = false;
+                }
+            });
+        })();
+    </script>
 }
 
 
