@@ -320,7 +320,7 @@ namespace Food.Areas.FoodPlan.Controllers
 
             model.Title = model.Title?.Trim();
             if (string.IsNullOrWhiteSpace(model.Title) ||
-                model.FoodTypesId is not (1 or 2 or 3))
+                (model.FoodTypesId != 1 && model.FoodTypesId != 2 && model.FoodTypesId != 3))
             {
                 return Json(new
                 {
