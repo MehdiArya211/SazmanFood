@@ -361,7 +361,8 @@ namespace BLL.ReserveManagment
 UPDATE d SET d.TicketNumber = NEXT VALUE FOR [dbo].[FoodTicketNumberSequence]
 FROM [dbo].[FoodReserveDetails] AS d
 INNER JOIN [dbo].[FoodReserves] AS r ON r.Id = d.FoodReserveId
-WHERE d.Id = @detailId AND r.UserId = @userId AND d.TicketNumber IS NULL;
+WHERE d.Id = @detailId AND r.UserId = @userId
+  AND d.PrintCount < @maxPrintCount AND d.TicketNumber IS NULL;
 
 UPDATE d SET d.PrintCount = d.PrintCount + 1
 FROM [dbo].[FoodReserveDetails] AS d
@@ -852,8 +853,9 @@ SELECT @@ROWCOUNT;";
                         $"{detail.SideDish?.Title ?? "-"}";
 
                     var tokenNo =
-                        "شماره: " +
-                        detail.Id + " | نوبت چاپ: " + detail.PrintCount;
+                        "شماره ژتون: " +
+                        (detail.TicketNumber?.ToString() ?? "-") +
+                        " | نوبت چاپ: " + detail.PrintCount;
 
                     Action<object, PrintPageEventArgs>
                         printerPage =
