@@ -29,6 +29,14 @@ public class FoodPlanDayManager : Manager<FoodPlanDay, ApplicationContext>, IFoo
         return UOW.FoodPlanDay.GetFoodPlanDayDataTableDTO(searchData, FoodPlanId);
     }
 
+    public List<FoodPlanDayDataTableDTO> GetFoodPlanDayListForPlan(long foodPlanId)
+    {
+        return UOW.FoodPlanDay.GetDTO(
+            FoodPlanDayDataTableDTO.Selector,
+            x => x.FoodPlanId == foodPlanId && x.IsDeleted == false)
+            .ToList();
+    }
+
     public IList<SelectListDTO> GetSelectListDTO()
     {
         return UOW.Days.GetDTO<SelectListDTO>(SelectListDTO.DaySelector).ToList();
