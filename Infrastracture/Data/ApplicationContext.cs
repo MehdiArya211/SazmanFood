@@ -28,6 +28,10 @@ namespace Infrastructure.Data
 
             // ایندکس شماره نوبت باید در مدل زمان اجرا و migration snapshot یکسان باشد.
             modelBuilder.Entity<FoodReserveDetail>()
+                .Property(x => x.TicketDate)
+                .HasColumnType("date");
+
+            modelBuilder.Entity<FoodReserveDetail>()
                 .HasIndex(x => new { x.TicketDate, x.MealId, x.TicketNumber })
                 .IsUnique()
                 .HasFilter("[TicketNumber] IS NOT NULL AND [TicketDate] IS NOT NULL");
