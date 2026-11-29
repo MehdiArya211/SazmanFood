@@ -57,7 +57,7 @@
                 <div class="col-md-2 col-sm-4 col-xs-6"><div class="alert alert-warning"><b>چاپ‌نشده</b><br />@Model.UnprintedDetails.ToString("N0")</div></div>
                 <div class="col-md-2 col-sm-4 col-xs-6"><div class="alert alert-info"><b>چاپ مجدد</b><br />@Model.Reprints.ToString("N0")</div></div>
                 <div class="col-md-2 col-sm-4 col-xs-6"><div class="alert alert-danger"><b>خطاها</b><br />@Model.Errors.ToString("N0")</div></div>
-                <div class="col-md-2 col-sm-4 col-xs-6"><div class="alert alert-warning"><b>کد پرسنلی ناقص</b><br />@Model.MissingPersonCodes.ToString("N0")</div></div>
+                <div class="col-md-2 col-sm-4 col-xs-6"><div class="alert alert-warning"><b>رزرو با کد پرسنلی ناقص</b><br />@Model.MissingPersonCodes.ToString("N0")</div></div>
             </div>
             @if (Model.Kind == "quality")
             {
