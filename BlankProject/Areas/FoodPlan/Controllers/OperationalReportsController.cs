@@ -94,22 +94,33 @@ namespace Food.Areas.FoodPlan.Controllers
                 to = today;
             }
 
-            var details = (
-                from detail in _db.FoodReserveDetails.AsNoTracking()
-                join reserve in _db.FoodReserves.AsNoTracking() on detail.FoodReserveId equals reserve.Id
-                join account in _db.Users.AsNoTracking() on reserve.UserId equals account.Id into accounts
-                from account in accounts.DefaultIfEmpty()
-                where reserve.WeekStartDate < to.AddDays(1) && reserve.WeekEndDate >= from
-                select new
+            var details = _db.FoodReserveDetails.AsNoTracking()
+                .Join(
+                    _db.FoodReserves.AsNoTracking(),
+                    detail => detail.FoodReserveId,
+                    reserve => reserve.Id,
+                    (detail, reserve) => new { detail, reserve })
+                .GroupJoin(
+                    _db.Users.AsNoTracking(),
+                    item => item.reserve.UserId,
+                    account => account.Id,
+                    (item, accounts) => new { item.detail, item.reserve, accounts })
+                .SelectMany(
+                    item => item.accounts.DefaultIfEmpty(),
+                    (item, account) => new { item.detail, item.reserve, account })
+                .Where(item => item.reserve.WeekStartDate < to.AddDays(1) &&
+                               item.reserve.WeekEndDate >= from)
+                .Select(item => new
                 {
-                    reserve.WeekStartDate,
-                    DayCode = detail.Day.Code,
-                    detail.PrintCount,
-                    Meal = detail.Meal.Title,
-                    Food = detail.MainFood != null ? detail.MainFood.Title : null,
-                    Name = account != null ? account.Name : null,
-                    PersonCode = account != null ? account.PersonCode : null
-                }).ToList();
+                    item.reserve.WeekStartDate,
+                    DayCode = item.detail.Day.Code,
+                    item.detail.PrintCount,
+                    Meal = item.detail.Meal.Title,
+                    Food = item.detail.MainFood != null ? item.detail.MainFood.Title : null,
+                    Name = item.account != null ? item.account.Name : null,
+                    PersonCode = item.account != null ? item.account.PersonCode : null
+                })
+                .ToList();
 
             var dated = details.Select(x => new
             {
