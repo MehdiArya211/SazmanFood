@@ -8,6 +8,7 @@
         "prints" => "Prints",
         "quality" => "Quality",
         "errors" => "Errors",
+        "deliveries" => "Deliveries",
         _ => "Dashboard"
     };
 }
@@ -27,6 +28,7 @@
                 <a class="btn btn-info" href="@Url.Action("Prints", "OperationalReports", new { area = "FoodPlan" })">ژتون و چاپ</a>
                 <a class="btn btn-warning" href="@Url.Action("Quality", "OperationalReports", new { area = "FoodPlan" })">کیفیت اطلاعات</a>
                 <a class="btn btn-danger" href="@Url.Action("Errors", "OperationalReports", new { area = "FoodPlan" })">خطاهای سامانه</a>
+                <a class="btn btn-success" href="@Url.Action("Deliveries", "OperationalReports", new { area = "FoodPlan" })">تحویل ژتون سهمیه‌ای</a>
                 <a class="btn btn-default" href="@Url.Action("Daily", "ReservationReports", new { area = "FoodPlan" })">گزارش تفصیلی رزرو</a>
                 <a class="btn btn-default" href="@Url.Action("Index", "LoginLogs", new { area = "LogSystem" })">گزارش ورود کاربران</a>
                 <a class="btn btn-default" href="@Url.Action("Index", "ActionLogs", new { area = "LogSystem" })">گزارش فعالیت کاربران</a>
@@ -59,6 +61,11 @@
                 <div class="col-md-2 col-sm-4 col-xs-6"><div class="alert alert-info"><b>چاپ مجدد</b><br />@Model.Reprints.ToString("N0")</div></div>
                 <div class="col-md-2 col-sm-4 col-xs-6"><div class="alert alert-danger"><b>خطاها</b><br />@Model.Errors.ToString("N0")</div></div>
                 <div class="col-md-2 col-sm-4 col-xs-6"><div class="alert alert-warning"><b>رزرو با کد پرسنلی ناقص</b><br />@Model.MissingPersonCodes.ToString("N0")</div></div>
+                @if (Model.Kind == "deliveries")
+                {
+                    <div class="col-md-2 col-sm-4 col-xs-6"><div class="alert alert-success"><b>تحویل‌شده</b><br />@Model.Delivered.ToString("N0")</div></div>
+                    <div class="col-md-2 col-sm-4 col-xs-6"><div class="alert alert-warning"><b>تحویل‌نشده</b><br />@Model.NotDelivered.ToString("N0")</div></div>
+                }
             </div>
             @if (Model.Kind == "quality")
             {
@@ -70,7 +77,11 @@
             }
             @if (Model.Kind == "dashboard")
             {
-                <p class="text-muted">تعداد هر ردیف در جدول برابر رزرو آن وعده و غذاست. اطلاعات تحویل واقعی تا زمانی که ثبت تحویل در سامانه فعال نشده باشد قابل محاسبه نیست.</p>
+                <p class="text-muted">تعداد هر ردیف در جدول برابر رزرو آن وعده و غذاست. ثبت تحویل فعلی مربوط به ژتون‌های سهمیه‌ای است و در گزارش جداگانه نمایش داده می‌شود.</p>
+            }
+            @if (Model.Kind == "deliveries")
+            {
+                <div class="alert alert-info">این گزارش بر اساس ثبت تحویل کد ژتون در بخش سهمیه‌بندی تهیه شده است؛ تحویل‌های رزرو هفتگی از این جدول قابل استنتاج نیستند.</div>
             }
 
             <div class="table-responsive">
@@ -79,6 +90,10 @@
                         @if (Model.Kind == "errors")
                         {
                             <tr><th>تاریخ شمسی</th><th>شدت</th><th>شرح خطا</th></tr>
+                        }
+                        else if (Model.Kind == "deliveries")
+                        {
+                            <tr><th>تاریخ</th><th>نام</th><th>کد پرسنلی</th><th>وعده</th><th>غذا</th><th>وضعیت</th></tr>
                         }
                         else if (Model.Kind == "quality")
                         {
@@ -103,6 +118,10 @@
                             @if (Model.Kind == "errors")
                             {
                                 <tr><td>@OperationalReportsController.PersianDate(row.Date)</td><td>@row.Level</td><td style="direction:ltr;text-align:left;white-space:pre-wrap">@row.Message</td></tr>
+                            }
+                            else if (Model.Kind == "deliveries")
+                            {
+                                <tr><td>@OperationalReportsController.PersianDate(row.Date)</td><td>@row.Name</td><td>@row.PersonCode</td><td>@row.Meal</td><td>@row.Food</td><td>@row.Message</td></tr>
                             }
                             else if (Model.Kind == "quality")
                             {
