@@ -370,7 +370,7 @@ SELECT
     @ticketNumber = d.TicketNumber
 FROM [dbo].[FoodReserveDetails] AS d
 INNER JOIN [dbo].[FoodReserves] AS r ON r.Id = d.FoodReserveId
-INNER JOIN [dbo].[Days] AS day ON day.Id = d.DayId
+INNER JOIN [dbo].[Days] AS [day] ON [day].Id = d.DayId
 WHERE d.Id = @detailId AND r.UserId = @userId
   AND d.PrintCount < @maxPrintCount;
 
