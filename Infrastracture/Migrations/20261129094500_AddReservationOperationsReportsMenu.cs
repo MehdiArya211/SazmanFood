@@ -71,10 +71,10 @@ namespace Infrastracture.Migrations
                     INSERT INTO [dbo].[RoleMenus] ([RoleId], [MenuId])
                     SELECT 1, m.[Id]
                     FROM [dbo].[Menus] m
-                    WHERE m.[Id] = @ParentId OR
-                          (LOWER(ISNULL(m.[Area], N'')) = N'foodplan' AND
-                           LOWER(ISNULL(m.[Controller], N'')) = N'operationalreports' AND
-                           LOWER(ISNULL(m.[Action], N'')) IN (N'dashboard', N'prints', N'quality', N'errors'))
+                    WHERE (m.[Id] = @ParentId OR
+                           (LOWER(ISNULL(m.[Area], N'')) = N'foodplan' AND
+                            LOWER(ISNULL(m.[Controller], N'')) = N'operationalreports' AND
+                            LOWER(ISNULL(m.[Action], N'')) IN (N'dashboard', N'prints', N'quality', N'errors')))
                       AND NOT EXISTS
                       (
                           SELECT 1 FROM [dbo].[RoleMenus] rm
