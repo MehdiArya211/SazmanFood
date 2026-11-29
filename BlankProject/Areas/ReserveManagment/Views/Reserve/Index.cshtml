@@ -250,6 +250,35 @@
             font-weight: 700;
         }
 
+        .reserve-print-notice {
+            display: flex;
+            align-items: center;
+            gap: 11px;
+            margin: 0 0 14px;
+            padding: 13px 16px;
+            border: 1px solid #cfe3ec;
+            border-radius: 14px;
+            background: linear-gradient(110deg, #f2f9fc, #f7fbfd);
+            color: #315a6e;
+            font-size: 14px;
+            font-weight: 800;
+            line-height: 1.8;
+        }
+
+        .reserve-print-notice .material-icons {
+            flex: 0 0 auto;
+            color: #32879b;
+            font-size: 23px;
+        }
+
+        @@media (max-width: 600px) {
+            .reserve-print-notice {
+                align-items: flex-start;
+                padding: 10px 12px;
+                font-size: 12px;
+            }
+        }
+
         .reserve-table-wrap {
             border: 1px solid #e7ebf0;
             border-radius: 14px;
@@ -973,6 +1002,13 @@
             </div>
 
             <div class="reserve-content">
+            @if (!isFaceLogin)
+            {
+                <div class="reserve-print-notice" role="status">
+                    <i class="material-icons" aria-hidden="true">print_disabled</i>
+                    <span>چاپ ژتون فقط در سالن غذاخوری انجام می‌شود.</span>
+                </div>
+            }
             <div class="table-responsive reserve-table-wrap">
                 <table class="table table-bordered reserve-table">
                     <thead>
