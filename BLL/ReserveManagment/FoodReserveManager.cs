@@ -305,6 +305,7 @@ namespace BLL.ReserveManagment
                 DayTitle = d.Day?.Title ?? "-",
                 FoodReserveDetaileId = d.Id,
                 PrintCount = d.PrintCount,
+                TicketNumber = d.TicketNumber,
                 MealId = d.MealId,
                 MealTitle = d.Meal?.Title ?? "-",
                 MainFood = d.MainFood?.Title ?? "-",
@@ -356,6 +357,12 @@ namespace BLL.ReserveManagment
                     using var command = _db.Database.GetDbConnection().CreateCommand();
                     command.Transaction = transaction.GetDbTransaction();
                     command.CommandText = @"
+-- شماره ژتون فقط در نخستین چاپ تخصیص می‌یابد و در چاپ مجدد ثابت می‌ماند.
+UPDATE d SET d.TicketNumber = NEXT VALUE FOR [dbo].[FoodTicketNumberSequence]
+FROM [dbo].[FoodReserveDetails] AS d
+INNER JOIN [dbo].[FoodReserves] AS r ON r.Id = d.FoodReserveId
+WHERE d.Id = @detailId AND r.UserId = @userId AND d.TicketNumber IS NULL;
+
 UPDATE d SET d.PrintCount = d.PrintCount + 1
 FROM [dbo].[FoodReserveDetails] AS d
 INNER JOIN [dbo].[FoodReserves] AS r ON r.Id = d.FoodReserveId
