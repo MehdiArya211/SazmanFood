@@ -124,21 +124,18 @@ namespace Food.Areas.FoodPlan.Controllers
             var logsQuery = _db.SeriLog.AsNoTracking()
                 .Where(x => x.TimeStamp >= fromUtc && x.TimeStamp < toUtc &&
                             (x.Level == "Error" || x.Level == "Fatal"));
-            var deliveryRows = (
-                from token in _db.QoutaPersons.AsNoTracking()
-                join allocation in _db.QoutaAllocations.AsNoTracking()
-                    on token.QoutaAllocationId equals allocation.Id
-                where token.IsDeleted == false &&
-                      allocation.QoutaAllocationDate >= from &&
-                      allocation.QoutaAllocationDate < to.AddDays(1)
-                select new
+            var deliveryRows = _db.QoutaPersons.AsNoTracking()
+                .Where(token => token.IsDeleted == false &&
+                                token.QoutaAllocation.QoutaAllocationDate >= from &&
+                                token.QoutaAllocation.QoutaAllocationDate < to.AddDays(1))
+                .Select(token => new
                 {
-                    allocation.QoutaAllocationDate,
-                    allocation.MealTitle,
+                    QoutaAllocationDate = token.QoutaAllocation.QoutaAllocationDate,
+                    MealTitle = token.QoutaAllocation.MealTitle,
                     token.FName,
                     token.LName,
                     token.PersonalCode,
-                    token.MainFood.Title,
+                    FoodTitle = token.MainFood != null ? token.MainFood.Title : null,
                     token.IsDelivered,
                     token.DeliveredDate
                 }).ToList();
@@ -186,7 +183,7 @@ namespace Food.Areas.FoodPlan.Controllers
                         Name = (x.FName + " " + x.LName).Trim(),
                         PersonCode = x.PersonalCode ?? "ندارد",
                         Meal = x.MealTitle ?? "نامشخص",
-                        Food = x.Title ?? "بدون غذای اصلی",
+                        Food = x.FoodTitle ?? "بدون غذای اصلی",
                         Message = x.IsDelivered
                             ? "تحویل‌شده" + (x.DeliveredDate.HasValue ? " - " + x.DeliveredDate.Value.ToString("HH:mm") : "")
                             : "تحویل‌نشده"
