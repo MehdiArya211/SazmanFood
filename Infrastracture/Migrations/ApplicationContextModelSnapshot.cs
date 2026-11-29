@@ -17,7 +17,7 @@ namespace Infrastracture.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "7.0.0")
+                .HasAnnotation("ProductVersion", "10.0.12")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
@@ -630,13 +630,13 @@ namespace Infrastracture.Migrations
                     b.Property<int>("PrintCount")
                         .HasColumnType("int");
 
-                    b.Property<long?>("TicketNumber")
+                    b.Property<long?>("SideDishId")
                         .HasColumnType("bigint");
 
                     b.Property<DateTime?>("TicketDate")
-                        .HasColumnType("date");
+                        .HasColumnType("datetime2");
 
-                    b.Property<long?>("SideDishId")
+                    b.Property<long?>("TicketNumber")
                         .HasColumnType("bigint");
 
                     b.HasKey("Id");
@@ -652,10 +652,6 @@ namespace Infrastracture.Migrations
                     b.HasIndex("MealId");
 
                     b.HasIndex("SideDishId");
-
-                    b.HasIndex("TicketDate", "MealId", "TicketNumber")
-                        .IsUnique()
-                        .HasFilter("[TicketNumber] IS NOT NULL AND [TicketDate] IS NOT NULL");
 
                     b.ToTable("FoodReserveDetails");
                 });
@@ -2292,13 +2288,6 @@ namespace Infrastracture.Migrations
                     b.Property<int?>("GharargahId")
                         .HasColumnType("int");
 
-                    b.Property<string>("RegisteredIpAddress")
-                        .HasMaxLength(45)
-                        .HasColumnType("nvarchar(45)");
-
-                    b.Property<DateTime?>("RegisteredIpDate")
-                        .HasColumnType("datetime2");
-
                     b.Property<bool?>("IsDeleted")
                         .HasColumnType("bit");
 
@@ -2351,6 +2340,13 @@ namespace Infrastracture.Migrations
 
                     b.Property<long?>("RegUserId")
                         .HasColumnType("bigint");
+
+                    b.Property<string>("RegisteredIpAddress")
+                        .HasMaxLength(45)
+                        .HasColumnType("nvarchar(45)");
+
+                    b.Property<DateTime?>("RegisteredIpDate")
+                        .HasColumnType("datetime2");
 
                     b.Property<long>("RoleId")
                         .HasColumnType("bigint");
