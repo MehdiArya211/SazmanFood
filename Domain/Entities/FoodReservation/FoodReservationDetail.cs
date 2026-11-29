@@ -17,6 +17,7 @@ namespace Domain.Entities.FoodReservation
         public long? DessertId { get; set; }
         public long? SideDishId { get; set; }
         public int PrintCount { get; set; }
+        public long? TicketNumber { get; set; }
 
         public FoodReserve FoodReserve { get; set; }
         public Days Day { get; set; }
