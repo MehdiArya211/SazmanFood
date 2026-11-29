@@ -32,7 +32,7 @@ namespace Food.Areas.Shared.Controllers
         public IActionResult Index()
         {
             var user = HttpContext.Session.GetUser();
-            ViewBag.CanManageFacePrintSettings = user?.RoleId == RoleConstant.Admin && user.IsEnabled;
+            ViewBag.CanManageFacePrintSettings = user != null && user.RoleId == RoleConstant.Admin && user.IsEnabled;
             ViewBag.LogoutFaceUserAfterPrint = constantManager.GetFoodTimingPolicy().LogoutFaceUserAfterPrint;
             return View();
         }
