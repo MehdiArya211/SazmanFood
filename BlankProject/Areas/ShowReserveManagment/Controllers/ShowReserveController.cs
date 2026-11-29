@@ -207,8 +207,14 @@ namespace Food.Areas.ShowReserveManagment.Controllers
                 return StatusCode(StatusCodes.Status409Conflict, printAttempt.Message);
 
             var printCounts = printAttempt.Model as Dictionary<long, int>;
+            // بعد از تخصیص شماره، رسید را دوباره می‌خوانیم تا شماره دائمی ژتون نمایش داده شود.
+            var numberedItems = await _foodReserveManager.GetFoodReservesForPrint(user.Id, ids);
+            var numberedById = numberedItems.ToDictionary(x => x.FoodReserveDetaileId);
             foreach (var item in printableItems)
+            {
                 item.PrintCount = printCounts![item.FoodReserveDetaileId];
+                item.TicketNumber = numberedById[item.FoodReserveDetaileId].TicketNumber;
+            }
 
             ViewBag.PrintUserName = user.FullName;
             ViewBag.FaceLoginLogoutAfterPrint =
