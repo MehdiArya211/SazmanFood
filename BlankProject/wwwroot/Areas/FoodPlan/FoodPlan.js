@@ -64,8 +64,8 @@ var foodPlan = {
                         orderable: false,
                         render: function (data, type, row) {
                             return `
-                                <a onclick="foodPlan.foodPlanDay.loadForm(${row.id})" class="btn btn-simple btn-primary btn-icon" style="color:#f212cf" title="افزودن وعده غذایی" data-toggle="tooltip">
-                                    <i class="material-icons">add</i>
+                                <a onclick="foodPlan.foodPlanDay.loadForm(${row.id})" class="btn btn-sm btn-primary" title="مدیریت غذاهای روز و وعده" data-toggle="tooltip">
+                                    <i class="material-icons">restaurant_menu</i> مدیریت غذاها
                                 </a>
                                 <a onclick="foodPlan.edit.loadForm(${row.id})" class="btn btn-simple btn-info btn-icon" title="ویرایش" data-toggle="tooltip">
                                     <i class="material-icons">edit</i>
@@ -367,9 +367,10 @@ var foodPlan = {
 
             $("#quick-food-toggle").off("click").on("click", function () {
                 var $panel = $("#quick-food-form");
+                var willOpen = !$panel.is(":visible");
                 $panel.stop(true, true).slideToggle(160);
-                $(this).attr("aria-expanded", $panel.is(":visible") ? "false" : "true");
-                if (!$panel.is(":visible")) $("#QuickFoodTitle").trigger("focus");
+                $(this).attr("aria-expanded", willOpen ? "true" : "false");
+                if (willOpen) $("#QuickFoodTitle").trigger("focus");
             });
 
             $("#overview-day-filter, #overview-meal-filter").off("change").on("change", function () {
@@ -495,8 +496,12 @@ var foodPlan = {
                     return;
                 }
 
-                var food = res.food;
-                var typeId = Number(food.foodTypesId);
+                var food = res.food || res.Food;
+                if (!food) {
+                    $form.find(".quick-food-message").css("color", "#c0392b").text("غذا ذخیره شد، اما اطلاعات انتخاب آن برنگشت. برنامه را یک‌بار تازه‌سازی کن.");
+                    return;
+                }
+                var typeId = Number(food.foodTypesId || food.FoodTypesId);
                 var selector = typeId === 3 ? "#FoodId" : typeId === 2 ? "#FoodDesserId" : "#FoodDorchinId";
                 var $select = $(selector);
                 var optionExists = $select.find("option").filter(function () {
