@@ -112,8 +112,10 @@ namespace Food.Areas.FoodPlan.Controllers
                 x.DayCode, x.PrintCount, x.Meal, x.Food, x.Name, x.PersonCode
             }).Where(x => x.Date >= from && x.Date <= to).ToList();
 
+            var fromUtc = IranLocalToUtc(from);
+            var toUtc = IranLocalToUtc(to.AddDays(1));
             var logsQuery = _db.SeriLog.AsNoTracking()
-                .Where(x => x.TimeStamp >= from && x.TimeStamp < to.AddDays(1) &&
+                .Where(x => x.TimeStamp >= fromUtc && x.TimeStamp < toUtc &&
                             (x.Level == "Error" || x.Level == "Fatal"));
             var model = new ReportModel
             {
@@ -148,12 +150,16 @@ namespace Food.Areas.FoodPlan.Controllers
                     }).ToList());
 
             if (kind == "errors")
-                model = CopyWithRows(model, logsQuery.OrderByDescending(x => x.TimeStamp).Take(500)
+            {
+                var errorLogs = logsQuery.OrderByDescending(x => x.TimeStamp).Take(500).ToList()
                     .Select(x => new ReportRow
                     {
-                        Date = x.TimeStamp, Level = x.Level ?? "Error",
+                        Date = UtcToIranLocal(x.TimeStamp),
+                        Level = x.Level ?? "Error",
                         Message = x.Exception ?? x.Message ?? "شرحی ثبت نشده است"
-                    }).ToList());
+                    }).ToList();
+                model = CopyWithRows(model, errorLogs);
+            }
 
             if (kind == "dashboard")
                 model = CopyWithRows(model, dated.GroupBy(x => new { x.Date, x.Meal, x.Food })
@@ -175,6 +181,22 @@ namespace Food.Areas.FoodPlan.Controllers
             Errors = m.Errors, MissingPersonCodes = m.MissingPersonCodes,
             InvalidDayCodes = m.InvalidDayCodes, Rows = rows
         };
+
+        private static DateTime IranLocalToUtc(DateTime value)
+        {
+            var local = DateTime.SpecifyKind(value, DateTimeKind.Unspecified);
+            var zone = TimeZoneInfo.FindSystemTimeZoneById(
+                OperatingSystem.IsWindows() ? "Iran Standard Time" : "Asia/Tehran");
+            return TimeZoneInfo.ConvertTimeToUtc(local, zone);
+        }
+
+        private static DateTime UtcToIranLocal(DateTime value)
+        {
+            var utc = DateTime.SpecifyKind(value, DateTimeKind.Utc);
+            var zone = TimeZoneInfo.FindSystemTimeZoneById(
+                OperatingSystem.IsWindows() ? "Iran Standard Time" : "Asia/Tehran");
+            return TimeZoneInfo.ConvertTimeFromUtc(utc, zone);
+        }
 
         public static string PersianDate(DateTime? value)
         {
