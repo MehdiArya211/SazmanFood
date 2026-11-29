@@ -1,130 +1,181 @@
-﻿@model DTO.Entities.FoodPlanDayDataTableDTO
+@model DTO.Entities.FoodPlanDayDataTableDTO
+@using Microsoft.AspNetCore.Mvc.Rendering
 
-<div class="modal-header">
-    <button type="button" class="close" onclick="foodPlan.list.reload()" title="بستن پنجره" data-dismiss="modal" aria-label="Close">
-        <span aria-hidden="true">&times;</span>
-    </button>
-
-    <h4 class="modal-title" id="modal5-label">
-        افزودن / ویرایش وعده غذایی
-    </h4>
-
-    <div class="text-center">
-        پرکردن فیلدهای ستاره دار الزامی است.
-    </div>
+<div class="modal-header meal-plan-modal-header">
+    <button type="button" class="close" data-dismiss="modal" aria-label="بستن پنجره"><span aria-hidden="true">&times;</span></button>
+    <h4 class="modal-title">مدیریت غذاهای برنامه</h4>
+    <p>روز و وعده را انتخاب کن، غذا را اضافه کن و فهرست کامل هر وعده را همین‌جا ببین.</p>
 </div>
 
-<div class="modal-body row">
-    <div class="col-md-12">
-        <form asp-action="CreateAddFood" class="food-plan-day-form" onsubmit="return foodPlan.foodPlanDay.save(event)">
+<div class="modal-body meal-plan-modal-body">
+    <input asp-for="FoodPlanId" id="FoodPlanId" type="hidden" />
+    <input asp-for="FoodPlanDayId" id="FoodPlanDayId" type="hidden" />
+
+    <section class="quick-food-card">
+        <div class="quick-food-heading">
+            <div>
+                <h5><i class="material-icons">restaurant_menu</i> تعریف سریع غذا</h5>
+                <span>غذای تازه را بدون خروج از برنامه تعریف کن؛ بعد از ذخیره برای انتخاب آماده می‌شود.</span>
+            </div>
+            <button type="button" class="btn btn-default btn-sm" id="quick-food-toggle" aria-expanded="false">
+                <i class="material-icons">add</i> غذای جدید
+            </button>
+        </div>
+        <form id="quick-food-form" class="quick-food-form" style="display:none" method="post" action="@Url.Action("QuickCreateFood", "FoodPlan", new { area = "FoodPlan" })">
             @Html.AntiForgeryToken()
-
-            <div class="form-horizontal">
-                <hr />
-
-                <div asp-validation-summary="ModelOnly" class="text-danger"></div>
-                <div class="error text-center text-danger">@ViewBag.Error</div>
-
-                <input value="@ViewBag.FoodPlanId" asp-for="FoodPlanId" id="FoodPlanId" type="hidden" />
-                <input value="@(ViewBag.FoodPlanDayId ?? 0)" asp-for="FoodPlanDayId" id="FoodPlanDayId" type="hidden" />
-
-                <div class="col-md-12">
-                    <div class="form-group col-md-4">
-                        <label asp-for="DayId" class="control-label text-right col-md-12 required"></label>
-                        <div class="col-md-12">
-                            <select id="DayId" asp-for="DayId" class="selectpicker" data-live-search="true" data-size="7"
-                                    data-style="select-with-transition" asp-items="ViewBag.Days">
-                                <option value="">انتخاب کنید</option>
-                            </select>
-                            <span asp-validation-for="DayId" class="text-danger"></span>
-                        </div>
-                    </div>
-
-                    <div class="form-group col-md-4">
-                        <label asp-for="MealId" class="control-label text-right col-md-12 required"></label>
-                        <div class="col-md-12">
-                            <select id="MealId" asp-for="MealId" class="selectpicker" data-live-search="true" data-size="7"
-                                    data-style="select-with-transition" asp-items="ViewBag.Meals">
-                                <option value="">انتخاب کنید</option>
-                            </select>
-                            <span asp-validation-for="MealId" class="text-danger"></span>
-                        </div>
-                    </div>
-
-                    <div class="form-group col-md-4">
-                        <label asp-for="FoodId" class="control-label text-right col-md-12 required"></label>
-                        <div class="col-md-12">
-                            <select id="FoodId" asp-for="FoodId" class="selectpicker" data-live-search="true" data-size="7"
-                                    data-style="select-with-transition" asp-items="ViewBag.Foods">
-                                <option value="">انتخاب کنید</option>
-                            </select>
-                            <span asp-validation-for="FoodId" class="text-danger"></span>
-                        </div>
-                    </div>
-
-                    <div class="form-group col-md-4">
-                        <label asp-for="FoodDesserId" class="control-label text-right col-md-12"></label>
-                        <div class="col-md-12">
-                            <select id="FoodDesserId" asp-for="FoodDesserId" class="selectpicker" data-live-search="true" data-size="7"
-                                    data-style="select-with-transition" asp-items="ViewBag.FoodDesser">
-                                <option value="">انتخاب کنید</option>
-                            </select>
-                            <span asp-validation-for="FoodDesserId" class="text-danger"></span>
-                        </div>
-                    </div>
-
-                    <div class="form-group col-md-4">
-                        <label asp-for="FoodDorchinId" class="control-label text-right col-md-12"></label>
-                        <div class="col-md-12">
-                            <select id="FoodDorchinId" asp-for="FoodDorchinId" class="selectpicker" data-live-search="true" data-size="7"
-                                    data-style="select-with-transition" asp-items="ViewBag.FoodDorchin">
-                                <option value="">انتخاب کنید</option>
-                            </select>
-                            <span asp-validation-for="FoodDorchinId" class="text-danger"></span>
-                        </div>
-                    </div>
-
-                    <div class="form-group col-md-4">
-                        <label asp-for="Count" class="control-label text-right col-md-12"></label>
-                        <div class="col-md-12">
-                            <input asp-for="Count" class="form-control" onkeypress="return isNumberKey(event)" />
-                            <span asp-validation-for="Count" class="text-danger"></span>
-                        </div>
-                    </div>
-
-                    <div class="form-group col-md-12 text-center">
-                        <button type="submit" class="btn btn-success">
-                            @if ((ViewBag.FoodPlanDayId ?? 0) != 0)
-                            {
-                                <i class="material-icons">save</i>
-                                <span>ویرایش</span>
-                            }
-                            else
-                            {
-                                <i class="material-icons">add</i>
-                                <span>افزودن</span>
-                            }
-                        </button>
-                    </div>
+            <div class="row">
+                <div class="col-md-6">
+                    <label for="QuickFoodTitle">نام غذا</label>
+                    <input id="QuickFoodTitle" name="Title" class="form-control" maxlength="150" autocomplete="off" placeholder="مثلاً چلو جوجه کباب" required />
+                </div>
+                <div class="col-md-4">
+                    <label for="QuickFoodType">گروه غذا</label>
+                    <select id="QuickFoodType" name="FoodTypesId" class="form-control" required>
+                        <option value="3">غذای اصلی</option>
+                        <option value="2">دسر</option>
+                        <option value="1">دورچین</option>
+                    </select>
+                </div>
+                <div class="col-md-2 quick-food-submit">
+                    <button type="submit" class="btn btn-info btn-block"><i class="material-icons">check</i> ذخیره غذا</button>
                 </div>
             </div>
+            <div class="quick-food-message" role="status"></div>
         </form>
-    </div>
+    </section>
+
+    <section class="meal-entry-card">
+        <div class="section-title">
+            <div>
+                <h5 id="meal-entry-title">افزودن غذا به برنامه</h5>
+                <span>برای یک روز و وعده می‌توانی چند غذای قابل انتخاب ثبت کنی.</span>
+            </div>
+            <span class="entry-mode-badge" id="entry-mode-badge">افزودن</span>
+        </div>
+
+        <form asp-action="CreateAddFood" class="food-plan-day-form" method="post" onsubmit="return foodPlan.foodPlanDay.save(event)">
+            @Html.AntiForgeryToken()
+            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+            <div class="error text-center text-danger" role="alert">@ViewBag.Error</div>
+
+            <div class="row meal-entry-fields">
+                <div class="form-group col-md-3 col-sm-6">
+                    <label asp-for="DayId" class="required"></label>
+                    <select id="DayId" asp-for="DayId" class="form-control selectpicker" data-live-search="true" asp-items="ViewBag.Days">
+                        <option value="">انتخاب روز</option>
+                    </select>
+                    <span asp-validation-for="DayId" class="text-danger"></span>
+                </div>
+                <div class="form-group col-md-3 col-sm-6">
+                    <label asp-for="MealId" class="required"></label>
+                    <select id="MealId" asp-for="MealId" class="form-control selectpicker" data-live-search="true" asp-items="ViewBag.Meals">
+                        <option value="">انتخاب وعده</option>
+                    </select>
+                    <span asp-validation-for="MealId" class="text-danger"></span>
+                </div>
+                <div class="form-group col-md-3 col-sm-6">
+                    <label asp-for="FoodId" class="required"></label>
+                    <select id="FoodId" asp-for="FoodId" class="form-control selectpicker" data-live-search="true" asp-items="ViewBag.Foods">
+                        <option value="">انتخاب غذای اصلی</option>
+                    </select>
+                    <span asp-validation-for="FoodId" class="text-danger"></span>
+                </div>
+                <div class="form-group col-md-3 col-sm-6">
+                    <label asp-for="Count"></label>
+                    <input asp-for="Count" class="form-control" inputmode="numeric" min="0" placeholder="در صورت نیاز" />
+                    <span asp-validation-for="Count" class="text-danger"></span>
+                </div>
+                <div class="form-group col-md-6 col-sm-6">
+                    <label asp-for="FoodDesserId"></label>
+                    <select id="FoodDesserId" asp-for="FoodDesserId" class="form-control selectpicker" data-live-search="true" asp-items="ViewBag.FoodDesser">
+                        <option value="">بدون دسر</option>
+                    </select>
+                    <span asp-validation-for="FoodDesserId" class="text-danger"></span>
+                </div>
+                <div class="form-group col-md-6 col-sm-6">
+                    <label asp-for="FoodDorchinId"></label>
+                    <select id="FoodDorchinId" asp-for="FoodDorchinId" class="form-control selectpicker" data-live-search="true" asp-items="ViewBag.FoodDorchin">
+                        <option value="">بدون دورچین</option>
+                    </select>
+                    <span asp-validation-for="FoodDorchinId" class="text-danger"></span>
+                </div>
+            </div>
+
+            <div class="meal-entry-actions">
+                <button type="submit" class="btn btn-success" id="meal-entry-submit">
+                    <i class="material-icons">add_circle</i><span>افزودن به برنامه</span>
+                </button>
+                <button type="button" class="btn btn-default" id="meal-entry-cancel" style="display:none">لغو ویرایش</button>
+            </div>
+        </form>
+    </section>
+
+    <section class="meal-overview-card">
+        <div class="section-title overview-heading">
+            <div>
+                <h5><i class="material-icons">view_week</i> نمای وعده‌ها و غذاها</h5>
+                <span>تعداد کنار هر روز و وعده، تعداد گزینه‌های غذای ثبت‌شده است.</span>
+            </div>
+            <div class="overview-filters">
+                <select id="overview-day-filter" class="form-control">
+                    <option value="">همه روزها</option>
+                </select>
+                <select id="overview-meal-filter" class="form-control">
+                    <option value="">همه وعده‌ها</option>
+                </select>
+            </div>
+        </div>
+        <div id="meal-overview-status" class="overview-status">در حال دریافت برنامه…</div>
+        <div id="meal-overview-grid" class="meal-overview-grid"></div>
+    </section>
 </div>
 
-<div class="material-datatables">
-    <table id="AddFoodDaydatatables" class="table table-striped table-no-bordered table-hover" cellspacing="0" style="width:100%">
-        <thead>
-            <tr>
-                <th>شناسه</th>
-                <th>@Html.DisplayNameFor(model => model.DayName)</th>
-                <th>@Html.DisplayNameFor(model => model.MealName)</th>
-                <th>@Html.DisplayNameFor(model => model.FoodTitle)</th>
-                <th>@Html.DisplayNameFor(model => model.FoodDesserTitle)</th>
-                <th>@Html.DisplayNameFor(model => model.Count)</th>
-                <th class="disabled-sorting"></th>
-            </tr>
-        </thead>
-        <tbody></tbody>
-    </table>
-</div>
+<style>
+    .meal-plan-modal-header { border-bottom: 1px solid #edf0f4; padding: 20px 24px 14px; }
+    .meal-plan-modal-header .modal-title { font-weight: 700; color: #263b53; }
+    .meal-plan-modal-header p { margin: 7px 0 0; color: #718096; font-size: 13px; }
+    .meal-plan-modal-body { max-height: 76vh; overflow-y: auto; padding: 18px 22px 24px; background: #f7f9fc; }
+    .quick-food-card, .meal-entry-card, .meal-overview-card { background: #fff; border: 1px solid #e4eaf2; border-radius: 14px; padding: 18px; margin-bottom: 16px; box-shadow: 0 5px 16px rgba(26,45,70,.045); }
+    .quick-food-card { border-right: 4px solid #7c4dba; }
+    .meal-entry-card { border-right: 4px solid #168c78; }
+    .meal-overview-card { border-right: 4px solid #3d7bd9; }
+    .quick-food-heading, .section-title { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+    .quick-food-heading h5, .section-title h5 { display:flex; align-items:center; gap:7px; margin:0 0 5px; color:#253b53; font-weight:700; }
+    .quick-food-heading span, .section-title span { color:#7a8798; font-size:12px; }
+    .quick-food-heading .material-icons, .section-title .material-icons { font-size:20px; vertical-align:middle; }
+    .quick-food-form { margin-top:16px; padding-top:16px; border-top:1px solid #edf0f4; }
+    .quick-food-form label, .meal-entry-fields label { display:block; color:#58687b; font-size:12px; margin-bottom:6px; }
+    .quick-food-submit { padding-top:23px; }
+    .quick-food-message { margin-top:9px; font-size:12px; }
+    .meal-entry-fields { margin:14px -8px 0; }
+    .meal-entry-fields .form-group { padding-left:8px; padding-right:8px; margin-bottom:14px; }
+    .meal-entry-fields .form-control { border:1px solid #dfe6ef; border-radius:9px; min-height:42px; box-shadow:none; }
+    .meal-entry-fields .bootstrap-select { width:100% !important; }
+    .meal-entry-fields .bootstrap-select > .dropdown-toggle { min-height:42px; border:1px solid #dfe6ef; border-radius:9px; }
+    .meal-entry-actions { display:flex; justify-content:flex-start; gap:8px; }
+    .meal-entry-actions .btn { border-radius:9px; min-height:42px; padding:10px 20px; }
+    .entry-mode-badge { background:#eff7f4; color:#168c78 !important; padding:6px 11px; border-radius:20px; white-space:nowrap; }
+    .overview-filters { display:flex; gap:8px; min-width:250px; }
+    .overview-filters .form-control { min-width:120px; border:1px solid #dfe6ef; border-radius:8px; }
+    .overview-status { color:#718096; text-align:center; padding:22px 8px; }
+    .meal-overview-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(270px,1fr)); gap:12px; }
+    .meal-slot-card { background:#fbfcfe; border:1px solid #e3e9f1; border-radius:12px; overflow:hidden; }
+    .meal-slot-header { display:flex; align-items:center; justify-content:space-between; background:#f0f5fb; padding:12px 14px; color:#253b53; }
+    .meal-slot-title { font-weight:700; }
+    .meal-slot-count { color:#3d6db0; background:#fff; border:1px solid #dce7f4; border-radius:18px; padding:4px 9px; font-size:11px; white-space:nowrap; }
+    .meal-slot-food { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:11px 13px; border-top:1px solid #e9edf3; }
+    .meal-slot-food strong { display:block; color:#33465e; font-size:13px; }
+    .meal-slot-food small { color:#8290a2; display:block; margin-top:4px; }
+    .meal-slot-actions { display:flex; flex-shrink:0; gap:3px; }
+    .meal-slot-actions .btn { padding:5px; margin:0; }
+    .meal-slot-actions .material-icons { font-size:18px; }
+    .meal-empty { color:#8a96a6; text-align:center; padding:20px; background:#fff; border:1px dashed #d8e0ea; border-radius:10px; }
+    @@media(max-width:767px) {
+        .meal-plan-modal-body { max-height:80vh; padding:12px; }
+        .quick-food-card, .meal-entry-card, .meal-overview-card { padding:13px; }
+        .quick-food-heading, .section-title { align-items:flex-start; flex-direction:column; }
+        .overview-filters { min-width:0; width:100%; }
+        .overview-filters .form-control { flex:1; min-width:0; }
+        .quick-food-submit { padding-top:0; }
+    }
+</style>
