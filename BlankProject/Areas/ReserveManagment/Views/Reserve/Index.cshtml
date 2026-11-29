@@ -9,6 +9,7 @@
     ViewData["Title"] = "ثبت برنامه غذایی";
     Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
     var Admin = Context.Session.GetUser();
+    var reservationUserName = ViewBag.ReservationUserName as string ?? Admin?.FullName ?? Admin?.Username ?? string.Empty;
     var allowedSlots =
         ViewBag.AllowedReservationSlots as HashSet<string> ??
         new HashSet<string>();
@@ -117,6 +118,9 @@
             color: #175578;
         }
 
+        .reserve-title-line { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+        .reserve-user-badge { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 999px; border: 1px solid #d6e8ef; background: #f3fafc; color: #31566b; font-size: 12px; font-weight: 800; white-space: nowrap; }
+        .reserve-user-badge .material-icons { font-size: 17px; color: #18816f; }
         .reserve-head-main {
             display: flex;
             align-items: center;
@@ -867,7 +871,16 @@
                         <i class="material-icons">restaurant_menu</i>
                     </div>
                     <div>
-                        <h2 class="reserve-title">@(isDailyReservation ? "رزرو غذای امروز و روزهای آینده" : "رزرو غذای هفتگی")</h2>
+                        <div class="reserve-title-line">
+                            <h2 class="reserve-title">@(isDailyReservation ? "رزرو غذای امروز و روزهای آینده" : "رزرو غذای هفتگی")</h2>
+                            @if (!string.IsNullOrWhiteSpace(reservationUserName))
+                            {
+                                <span class="reserve-user-badge" aria-label="کاربر واردشده">
+                                    <i class="material-icons" aria-hidden="true">person</i>
+                                    @reservationUserName
+                                </span>
+                            }
+                        </div>
                         <div class="reserve-hint">
                             برای هر وعده غذای موردنظر را انتخاب کنید. انتخاب دسر و دورچین اختیاری است.
                         </div>
