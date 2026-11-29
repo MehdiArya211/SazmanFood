@@ -17,6 +17,7 @@ namespace BLL.Interface
 
         DataTableResponseDTO<FoodPlanDayDataTableDTO> GetDataTableDTO(DataTableSearchDTO searchData);
         DataTableResponseDTO<FoodPlanDayDataTableDTO> GetFoodPlanDayDataTableDTO(DataTableSearchDTO searchData, long FoodPlanId);
+        List<FoodPlanDayDataTableDTO> GetFoodPlanDayListForPlan(long foodPlanId);
 
         IList<SelectListDTO> GetSelectListDTO();
         IList<SelectListDTO> GetSelectListMealDTO();

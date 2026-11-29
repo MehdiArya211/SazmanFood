@@ -305,6 +305,7 @@ namespace BLL.ReserveManagment
                 DayTitle = d.Day?.Title ?? "-",
                 FoodReserveDetaileId = d.Id,
                 PrintCount = d.PrintCount,
+                TicketNumber = d.TicketNumber,
                 MealId = d.MealId,
                 MealTitle = d.Meal?.Title ?? "-",
                 MainFood = d.MainFood?.Title ?? "-",
@@ -346,6 +347,9 @@ namespace BLL.ReserveManagment
 
             try
             {
+                var strategy = _db.Database.CreateExecutionStrategy();
+                return strategy.Execute(() =>
+                {
                 using var transaction = _db.Database.BeginTransaction(IsolationLevel.Serializable);
                 var counts = new Dictionary<long, int>();
                 foreach (var id in ids)
@@ -356,6 +360,55 @@ namespace BLL.ReserveManagment
                     using var command = _db.Database.GetDbConnection().CreateCommand();
                     command.Transaction = transaction.GetDbTransaction();
                     command.CommandText = @"
+DECLARE @ticketDate date;
+DECLARE @mealId bigint;
+DECLARE @ticketNumber bigint;
+
+SELECT
+    @ticketDate = COALESCE(d.TicketDate, CONVERT(date, DATEADD(day, day.Code - 1, r.WeekStartDate))),
+    @mealId = d.MealId,
+    @ticketNumber = d.TicketNumber
+FROM [dbo].[FoodReserveDetails] AS d
+INNER JOIN [dbo].[FoodReserves] AS r ON r.Id = d.FoodReserveId
+INNER JOIN [dbo].[Days] AS [day] ON [day].Id = d.DayId
+WHERE d.Id = @detailId AND r.UserId = @userId
+  AND d.PrintCount < @maxPrintCount;
+
+IF @ticketDate IS NULL
+BEGIN
+    SELECT CAST(0 AS int);
+    RETURN;
+END;
+
+-- شمارنده به‌ازای هر تاریخ و وعده نگهداری می‌شود؛ چاپ مجدد شماره را تغییر نمی‌دهد.
+IF @ticketNumber IS NULL
+BEGIN
+    IF EXISTS (
+        SELECT 1
+        FROM [dbo].[FoodTicketNumberCounters] WITH (UPDLOCK, HOLDLOCK)
+        WHERE TicketDate = @ticketDate AND MealId = @mealId
+    )
+    BEGIN
+        UPDATE [dbo].[FoodTicketNumberCounters]
+        SET LastNumber = LastNumber + 1
+        WHERE TicketDate = @ticketDate AND MealId = @mealId;
+
+        SELECT @ticketNumber = LastNumber
+        FROM [dbo].[FoodTicketNumberCounters]
+        WHERE TicketDate = @ticketDate AND MealId = @mealId;
+    END
+    ELSE
+    BEGIN
+        INSERT INTO [dbo].[FoodTicketNumberCounters] (TicketDate, MealId, LastNumber)
+        VALUES (@ticketDate, @mealId, 1);
+        SET @ticketNumber = 1;
+    END;
+
+    UPDATE [dbo].[FoodReserveDetails]
+    SET TicketNumber = @ticketNumber, TicketDate = @ticketDate
+    WHERE Id = @detailId AND TicketNumber IS NULL;
+END;
+
 UPDATE d SET d.PrintCount = d.PrintCount + 1
 FROM [dbo].[FoodReserveDetails] AS d
 INNER JOIN [dbo].[FoodReserves] AS r ON r.Id = d.FoodReserveId
@@ -397,6 +450,7 @@ SELECT @@ROWCOUNT;";
                 transaction.Commit();
                 _db.ChangeTracker.Clear();
                 return new BaseResult(true, "درخواست چاپ ثبت شد.", counts);
+                });
             }
             catch (Exception ex)
             {
@@ -845,8 +899,9 @@ SELECT @@ROWCOUNT;";
                         $"{detail.SideDish?.Title ?? "-"}";
 
                     var tokenNo =
-                        "شماره: " +
-                        detail.Id + " | نوبت چاپ: " + detail.PrintCount;
+                        "شماره ژتون: " +
+                        (detail.TicketNumber?.ToString() ?? "-") +
+                        " | نوبت چاپ: " + detail.PrintCount;
 
                     Action<object, PrintPageEventArgs>
                         printerPage =
