@@ -1,5 +1,6 @@
 @model Food.Areas.FoodPlan.Controllers.OperationalReportsController.ReportModel
 @using Food.Areas.FoodPlan.Controllers
+@using System.Linq
 @{
     ViewData["Title"] = Model.Title;
     Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
@@ -12,112 +13,231 @@
         _ => "Dashboard"
     };
 }
-<div class="col-md-12" dir="rtl">
-    <div class="card">
-        <div class="card-content" style="padding:24px">
-            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px">
-                <div>
-                    <h3 style="margin:0 0 8px">@Model.Title</h3>
-                    <span class="text-muted">بازه: @OperationalReportsController.PersianDate(Model.FromDate) تا @OperationalReportsController.PersianDate(Model.ToDate)</span>
-                </div>
-                <button class="btn btn-default no-print" type="button" onclick="window.print()">چاپ گزارش</button>
+
+@if (Model.Kind == "dashboard")
+{
+    var maxCount = Model.Rows.Count > 0 ? Model.Rows.Max(x => x.PrintCount) : 0;
+    <div class="op-report dashboard-page" dir="rtl">
+        <section class="op-hero">
+            <div class="op-hero-copy">
+                <div class="op-eyebrow"><span class="op-live-dot"></span> مرکز پایش سامانه تغذیه</div>
+                <h1>داشبورد مدیریتی روزانه</h1>
+                <p>خلاصهٔ رزرو، چاپ ژتون و خطاهای ثبت‌شده در بازهٔ انتخابی</p>
             </div>
+            <div class="op-hero-tools">
+                <div class="op-date-badge">
+                    <span class="material-icons">event</span>
+                    <div><small>بازهٔ گزارش</small><strong>از @OperationalReportsController.PersianDate(Model.FromDate) تا @OperationalReportsController.PersianDate(Model.ToDate)</strong></div>
+                </div>
+                <button class="op-print-button no-print" type="button" onclick="window.print()">
+                    <span class="material-icons">print</span> چاپ داشبورد
+                </button>
+            </div>
+        </section>
 
-            <nav class="no-print" style="display:flex;gap:8px;flex-wrap:wrap;margin:20px 0">
-                <a class="btn btn-primary" href="@Url.Action("Dashboard", "OperationalReports", new { area = "FoodPlan" })">داشبورد رزرو و چاپ</a>
-                <a class="btn btn-info" href="@Url.Action("Prints", "OperationalReports", new { area = "FoodPlan" })">ژتون و چاپ</a>
-                <a class="btn btn-warning" href="@Url.Action("Quality", "OperationalReports", new { area = "FoodPlan" })">کیفیت اطلاعات</a>
-                <a class="btn btn-danger" href="@Url.Action("Errors", "OperationalReports", new { area = "FoodPlan" })">خطاهای سامانه</a>
-                <a class="btn btn-success" href="@Url.Action("Deliveries", "OperationalReports", new { area = "FoodPlan" })">تحویل ژتون سهمیه‌ای</a>
-                <a class="btn btn-default" href="@Url.Action("Daily", "ReservationReports", new { area = "FoodPlan" })">گزارش تفصیلی رزرو</a>
-                <a class="btn btn-default" href="@Url.Action("Index", "LoginLogs", new { area = "LogSystem" })">گزارش ورود کاربران</a>
-                <a class="btn btn-default" href="@Url.Action("Index", "ActionLogs", new { area = "LogSystem" })">گزارش فعالیت کاربران</a>
-                <a class="btn btn-default" href="@Url.Action("Diagnostics", "SeriLog", new { area = "LogSystem" })">گزارش خطایابی</a>
-            </nav>
+        <nav class="op-nav no-print" aria-label="گزارش‌های سامانه">
+            <a class="selected" href="@Url.Action("Dashboard", "OperationalReports", new { area = "FoodPlan" })"><span class="material-icons">dashboard</span> داشبورد رزرو و چاپ</a>
+            <a href="@Url.Action("Prints", "OperationalReports", new { area = "FoodPlan" })"><span class="material-icons">confirmation_number</span> ژتون و چاپ</a>
+            <a href="@Url.Action("Quality", "OperationalReports", new { area = "FoodPlan" })"><span class="material-icons">fact_check</span> کیفیت اطلاعات</a>
+            <a href="@Url.Action("Errors", "OperationalReports", new { area = "FoodPlan" })"><span class="material-icons">error_outline</span> خطاهای سامانه</a>
+            <a href="@Url.Action("Deliveries", "OperationalReports", new { area = "FoodPlan" })"><span class="material-icons">lunch_dining</span> تحویل ژتون سهمیه‌ای</a>
+            <a href="@Url.Action("Daily", "ReservationReports", new { area = "FoodPlan" })"><span class="material-icons">date_range</span> گزارش تفصیلی رزرو</a>
+            <a href="@Url.Action("Index", "LoginLogs", new { area = "LogSystem" })"><span class="material-icons">login</span> ورود کاربران</a>
+            <a href="@Url.Action("Index", "ActionLogs", new { area = "LogSystem" })"><span class="material-icons">manage_search</span> فعالیت کاربران</a>
+            <a href="@Url.Action("Diagnostics", "SeriLog", new { area = "LogSystem" })"><span class="material-icons">troubleshoot</span> خطایابی</a>
+        </nav>
 
-            <form method="get" action="@Url.Action(action, "OperationalReports", new { area = "FoodPlan" })" class="row no-print" style="background:#f7f8fc;padding:12px;border-radius:8px">
-                <div class="col-sm-4 form-group">
-                    <label for="fromDate">از تاریخ</label>
-                    <input id="fromDate" class="form-control" type="date" name="fromDate" value="@Model.FromDate.ToString("yyyy-MM-dd")" />
-                </div>
-                <div class="col-sm-4 form-group">
-                    <label for="toDate">تا تاریخ</label>
-                    <input id="toDate" class="form-control" type="date" name="toDate" value="@Model.ToDate.ToString("yyyy-MM-dd")" />
-                </div>
-                <div class="col-sm-4 form-group" style="padding-top:24px">
-                    <button type="submit" class="btn btn-success">اعمال فیلتر</button>
-                </div>
+        @if (!ViewData.ModelState.IsValid)
+        {
+            <div class="op-validation">@Html.ValidationSummary()</div>
+        }
+
+        <section class="op-filter no-print">
+            <div class="op-filter-title">
+                <span class="material-icons">tune</span>
+                <div><strong>فیلتر زمانی</strong><small>برای دیدن آمار روز یا بازهٔ دلخواه تاریخ شمسی را انتخاب کنید.</small></div>
+            </div>
+            <form method="get" action="@Url.Action("Dashboard", "OperationalReports", new { area = "FoodPlan" })" class="op-filter-form report-filters">
+                <label class="op-date-input">
+                    <span>از تاریخ</span>
+                    <div id="VueReportFromDate" data-date="@OperationalReportsController.PersianDate(Model.FromDate)">
+                        <date-picker v-model="date" type="date" editable="true" auto-submit="true"
+                                     input-class="form-control" alt-format="YYYY-MM-DD HH:mm:ss" alt-name="fromDate"></date-picker>
+                    </div>
+                </label>
+                <label class="op-date-input">
+                    <span>تا تاریخ</span>
+                    <div id="VueReportToDate" data-date="@OperationalReportsController.PersianDate(Model.ToDate)">
+                        <date-picker v-model="date" type="date" editable="true" auto-submit="true"
+                                     input-class="form-control" alt-format="YYYY-MM-DD HH:mm:ss" alt-name="toDate"></date-picker>
+                    </div>
+                </label>
+                <button class="op-apply" type="submit"><span class="material-icons">filter_alt</span> اعمال فیلتر</button>
             </form>
+        </section>
 
-            @if (!ViewData.ModelState.IsValid)
-            {
-                <div class="alert alert-warning">@Html.ValidationSummary()</div>
-            }
+        <section class="op-kpis" aria-label="شاخص‌های اصلی">
+            <article class="op-kpi kpi-reservations">
+                <div class="op-kpi-icon"><span class="material-icons">restaurant</span></div>
+                <div><span class="op-kpi-label">کل رزروها</span><strong>@Model.Reservations.ToString("N0")</strong><small>وعده‌های ثبت‌شده در بازه</small></div>
+            </article>
+            <article class="op-kpi kpi-printed">
+                <div class="op-kpi-icon"><span class="material-icons">print</span></div>
+                <div><span class="op-kpi-label">دارای چاپ</span><strong>@Model.PrintedDetails.ToString("N0")</strong><small>حداقل یک‌بار چاپ شده</small></div>
+            </article>
+            <article class="op-kpi kpi-unprinted">
+                <div class="op-kpi-icon"><span class="material-icons">print_disabled</span></div>
+                <div><span class="op-kpi-label">چاپ‌نشده</span><strong>@Model.UnprintedDetails.ToString("N0")</strong><small>هنوز چاپی برای آن ثبت نشده</small></div>
+            </article>
+            <article class="op-kpi kpi-reprints">
+                <div class="op-kpi-icon"><span class="material-icons">replay</span></div>
+                <div><span class="op-kpi-label">چاپ مجدد</span><strong>@Model.Reprints.ToString("N0")</strong><small>دفعات پس از چاپ اول</small></div>
+            </article>
+            <article class="op-kpi kpi-errors">
+                <div class="op-kpi-icon"><span class="material-icons">error_outline</span></div>
+                <div><span class="op-kpi-label">خطاهای سامانه</span><strong>@Model.Errors.ToString("N0")</strong><small>خطاهای ثبت‌شده در بازه</small></div>
+            </article>
+            <article class="op-kpi kpi-quality">
+                <div class="op-kpi-icon"><span class="material-icons">badge</span></div>
+                <div><span class="op-kpi-label">رزرو با کد ناقص</span><strong>@Model.MissingPersonCodes.ToString("N0")</strong><small>نیازمند بررسی اطلاعات کاربر</small></div>
+            </article>
+        </section>
 
-            <div class="row" style="margin-top:14px">
-                <div class="col-md-2 col-sm-4 col-xs-6"><div class="alert alert-info"><b>رزروها</b><br />@Model.Reservations.ToString("N0")</div></div>
-                <div class="col-md-2 col-sm-4 col-xs-6"><div class="alert alert-success"><b>دارای چاپ</b><br />@Model.PrintedDetails.ToString("N0")</div></div>
-                <div class="col-md-2 col-sm-4 col-xs-6"><div class="alert alert-warning"><b>چاپ‌نشده</b><br />@Model.UnprintedDetails.ToString("N0")</div></div>
-                <div class="col-md-2 col-sm-4 col-xs-6"><div class="alert alert-info"><b>چاپ مجدد</b><br />@Model.Reprints.ToString("N0")</div></div>
-                <div class="col-md-2 col-sm-4 col-xs-6"><div class="alert alert-danger"><b>خطاها</b><br />@Model.Errors.ToString("N0")</div></div>
-                <div class="col-md-2 col-sm-4 col-xs-6"><div class="alert alert-warning"><b>رزرو با کد پرسنلی ناقص</b><br />@Model.MissingPersonCodes.ToString("N0")</div></div>
+        <section class="op-panel">
+            <div class="op-panel-heading">
+                <div>
+                    <h2><span class="material-icons">bar_chart</span> جزئیات رزرو به تفکیک وعده و غذا</h2>
+                    <p>هر ردیف تعداد رزروهای همان تاریخ مصرف، وعده و غذای اصلی را نشان می‌دهد.</p>
+                </div>
+                <span class="op-record-count">@Model.Rows.Count.ToString("N0") ردیف</span>
+            </div>
+            <div class="table-responsive">
+                <table class="op-table">
+                    <thead><tr><th>تاریخ شمسی</th><th>وعده</th><th>غذای اصلی</th><th>تعداد رزرو</th><th>سهم از بیشینه</th></tr></thead>
+                    <tbody>
+                    @if (Model.Rows.Count == 0)
+                    {
+                        <tr><td colspan="5" class="op-empty">در این بازه رزروی ثبت نشده است.</td></tr>
+                    }
+                    @foreach (var row in Model.Rows)
+                    {
+                        var percent = maxCount == 0 ? 0 : (int)Math.Round(100.0 * row.PrintCount / maxCount);
+                        <tr>
+                            <td><span class="op-date-cell">@OperationalReportsController.PersianDate(row.Date)</span></td>
+                            <td>@row.Meal</td>
+                            <td>@row.Food</td>
+                            <td><strong class="op-count">@row.PrintCount.ToString("N0")</strong></td>
+                            <td><div class="op-bar"><span style="width:@(percent)%"></span></div></td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+            <div class="op-footnote"><span class="material-icons">info</span> ثبت تحویل فعلی در سامانه مربوط به ژتون‌های سهمیه‌ای است و جداگانه گزارش می‌شود؛ این آمار معادل تحویل رزروهای هفتگی نیست.</div>
+        </section>
+    </div>
+}
+else
+{
+    <div class="col-md-12 op-report secondary-report" dir="rtl">
+        <div class="card">
+            <div class="card-content" style="padding:24px">
+                <div class="op-secondary-heading">
+                    <div><h3>@Model.Title</h3><span class="text-muted">بازه: @OperationalReportsController.PersianDate(Model.FromDate) تا @OperationalReportsController.PersianDate(Model.ToDate)</span></div>
+                    <button class="btn btn-default no-print" type="button" onclick="window.print()">چاپ گزارش</button>
+                </div>
+                <nav class="op-nav secondary-nav no-print">
+                    <a href="@Url.Action("Dashboard", "OperationalReports", new { area = "FoodPlan" })">داشبورد</a>
+                    <a href="@Url.Action("Prints", "OperationalReports", new { area = "FoodPlan" })">ژتون و چاپ</a>
+                    <a href="@Url.Action("Quality", "OperationalReports", new { area = "FoodPlan" })">کیفیت اطلاعات</a>
+                    <a href="@Url.Action("Errors", "OperationalReports", new { area = "FoodPlan" })">خطاهای سامانه</a>
+                    <a href="@Url.Action("Deliveries", "OperationalReports", new { area = "FoodPlan" })">تحویل ژتون سهمیه‌ای</a>
+                    <a href="@Url.Action("Daily", "ReservationReports", new { area = "FoodPlan" })">گزارش تفصیلی رزرو</a>
+                </nav>
+                @if (!ViewData.ModelState.IsValid)
+                {
+                    <div class="op-validation">@Html.ValidationSummary()</div>
+                }
+                <form method="get" action="@Url.Action(action, "OperationalReports", new { area = "FoodPlan" })" class="row op-secondary-filter no-print report-filters">
+                    <div class="col-sm-4 form-group">
+                        <label>از تاریخ شمسی</label>
+                        <div id="VueReportFromDate" data-date="@OperationalReportsController.PersianDate(Model.FromDate)">
+                            <date-picker v-model="date" type="date" editable="true" auto-submit="true" input-class="form-control" alt-format="YYYY-MM-DD HH:mm:ss" alt-name="fromDate"></date-picker>
+                        </div>
+                    </div>
+                    <div class="col-sm-4 form-group">
+                        <label>تا تاریخ شمسی</label>
+                        <div id="VueReportToDate" data-date="@OperationalReportsController.PersianDate(Model.ToDate)">
+                            <date-picker v-model="date" type="date" editable="true" auto-submit="true" input-class="form-control" alt-format="YYYY-MM-DD HH:mm:ss" alt-name="toDate"></date-picker>
+                        </div>
+                    </div>
+                    <div class="col-sm-4 form-group" style="padding-top:24px"><button type="submit" class="btn btn-success">اعمال فیلتر</button></div>
+                </form>
+
+                <div class="op-secondary-kpis">
+                    <div><span>رزروها</span><strong>@Model.Reservations.ToString("N0")</strong></div>
+                    <div><span>دارای چاپ</span><strong>@Model.PrintedDetails.ToString("N0")</strong></div>
+                    <div><span>چاپ‌نشده</span><strong>@Model.UnprintedDetails.ToString("N0")</strong></div>
+                    <div><span>چاپ مجدد</span><strong>@Model.Reprints.ToString("N0")</strong></div>
+                    <div><span>خطاها</span><strong>@Model.Errors.ToString("N0")</strong></div>
+                    <div><span>رزرو با کد ناقص</span><strong>@Model.MissingPersonCodes.ToString("N0")</strong></div>
+                    @if (Model.Kind == "deliveries")
+                    {
+                        <div><span>تحویل‌شده</span><strong>@Model.Delivered.ToString("N0")</strong></div>
+                        <div><span>تحویل‌نشده</span><strong>@Model.NotDelivered.ToString("N0")</strong></div>
+                    }
+                </div>
+                @if (Model.Kind == "quality")
+                {
+                    <div class="op-footnote">جزئیات روز نامعتبر در داده‌های انتخاب‌شده: <b>@Model.InvalidDayCodes.ToString("N0")</b></div>
+                }
+                @if (Model.Kind == "prints")
+                {
+                    <p class="text-muted">«دارای چاپ» تعداد رزروهایی است که حداقل یک‌بار چاپ شده‌اند؛ «چاپ مجدد» مجموع دفعات چاپ پس از چاپ اول است.</p>
+                }
+                @if (Model.Kind == "dashboard")
+                {
+                    <p class="text-muted">تحویل ژتون سهمیه‌ای در گزارش جداگانه نمایش داده می‌شود.</p>
+                }
                 @if (Model.Kind == "deliveries")
                 {
-                    <div class="col-md-2 col-sm-4 col-xs-6"><div class="alert alert-success"><b>تحویل‌شده</b><br />@Model.Delivered.ToString("N0")</div></div>
-                    <div class="col-md-2 col-sm-4 col-xs-6"><div class="alert alert-warning"><b>تحویل‌نشده</b><br />@Model.NotDelivered.ToString("N0")</div></div>
+                    <div class="op-info">این گزارش بر اساس ثبت تحویل کد ژتون در بخش سهمیه‌بندی تهیه شده است؛ تحویل‌های رزرو هفتگی از این جدول قابل استنتاج نیستند.</div>
                 }
-            </div>
-            @if (Model.Kind == "quality")
-            {
-                <div class="alert alert-warning">جزئیات روز نامعتبر در داده‌های انتخاب‌شده: <b>@Model.InvalidDayCodes.ToString("N0")</b></div>
-            }
-            @if (Model.Kind == "prints")
-            {
-                <p class="text-muted">«دارای چاپ» تعداد رزروهایی است که حداقل یک‌بار چاپ شده‌اند؛ «چاپ مجدد» مجموع دفعات چاپ پس از چاپ اول است.</p>
-            }
-            @if (Model.Kind == "dashboard")
-            {
-                <p class="text-muted">تعداد هر ردیف در جدول برابر رزرو آن وعده و غذاست. ثبت تحویل فعلی مربوط به ژتون‌های سهمیه‌ای است و در گزارش جداگانه نمایش داده می‌شود.</p>
-            }
-            @if (Model.Kind == "deliveries")
-            {
-                <div class="alert alert-info">این گزارش بر اساس ثبت تحویل کد ژتون در بخش سهمیه‌بندی تهیه شده است؛ تحویل‌های رزرو هفتگی از این جدول قابل استنتاج نیستند.</div>
-            }
 
-            <div class="table-responsive">
-                <table class="table table-striped table-hover">
-                    <thead>
+                <div class="table-responsive">
+                    <table class="op-table">
+                        <thead>
                         @if (Model.Kind == "errors")
                         {
                             <tr><th>تاریخ شمسی</th><th>شدت</th><th>شرح خطا</th></tr>
                         }
                         else if (Model.Kind == "deliveries")
                         {
-                            <tr><th>تاریخ</th><th>نام</th><th>کد پرسنلی</th><th>وعده</th><th>غذا</th><th>وضعیت</th></tr>
+                            <tr><th>تاریخ شمسی</th><th>نام</th><th>کد پرسنلی</th><th>وعده</th><th>غذا</th><th>وضعیت</th></tr>
                         }
                         else if (Model.Kind == "quality")
                         {
-                            <tr><th>تاریخ</th><th>کاربر</th><th>کد پرسنلی</th><th>وعده</th><th>غذا</th></tr>
+                            <tr><th>تاریخ شمسی</th><th>کاربر</th><th>کد پرسنلی</th><th>وعده</th><th>غذا</th></tr>
                         }
                         else if (Model.Kind == "prints")
                         {
-                            <tr><th>تاریخ مصرف</th><th>نام</th><th>کد پرسنلی</th><th>وعده</th><th>غذا</th><th>تعداد چاپ</th></tr>
+                            <tr><th>تاریخ مصرف شمسی</th><th>نام</th><th>کد پرسنلی</th><th>وعده</th><th>غذا</th><th>تعداد چاپ</th></tr>
                         }
                         else
                         {
-                            <tr><th>تاریخ</th><th>وعده</th><th>غذای اصلی</th><th>تعداد رزرو</th></tr>
+                            <tr><th>تاریخ شمسی</th><th>وعده</th><th>غذای اصلی</th><th>تعداد رزرو</th></tr>
                         }
-                    </thead>
-                    <tbody>
+                        </thead>
+                        <tbody>
                         @if (Model.Rows.Count == 0)
                         {
-                            <tr><td colspan="6" class="text-center text-muted">در این بازه داده‌ای ثبت نشده است.</td></tr>
+                            <tr><td colspan="6" class="op-empty">در این بازه داده‌ای ثبت نشده است.</td></tr>
                         }
                         @foreach (var row in Model.Rows)
                         {
                             @if (Model.Kind == "errors")
                             {
-                                <tr><td>@OperationalReportsController.PersianDate(row.Date)</td><td>@row.Level</td><td style="direction:ltr;text-align:left;white-space:pre-wrap">@row.Message</td></tr>
+                                <tr><td>@OperationalReportsController.PersianDate(row.Date)</td><td>@row.Level</td><td class="op-error-message">@row.Message</td></tr>
                             }
                             else if (Model.Kind == "deliveries")
                             {
@@ -136,15 +256,127 @@
                                 <tr><td>@OperationalReportsController.PersianDate(row.Date)</td><td>@row.Meal</td><td>@row.Food</td><td>@row.PrintCount</td></tr>
                             }
                         }
-                    </tbody>
-                </table>
+                        </tbody>
+                    </table>
+                </div>
             </div>
         </div>
     </div>
-</div>
+}
+
+@section Scripts {
+    <script src="~/assets/VuePersianDateTimePicker/vue.min.js"></script>
+    <script src="~/assets/VuePersianDateTimePicker/moment/moment.min.js"></script>
+    <script src="~/assets/VuePersianDateTimePicker/moment/moment-jalaali.js"></script>
+    <script src="~/assets/VuePersianDateTimePicker/dist/vue-persian-datetime-picker-browser.js"></script>
+    <script>
+        $(function () {
+            function initializePicker(id) {
+                var element = $(id);
+                if (!element.length || typeof Vue === "undefined" || typeof VuePersianDatetimePicker === "undefined") return null;
+                return new Vue({
+                    el: id,
+                    data: { date: element.data("date") || "" },
+                    components: { DatePicker: VuePersianDatetimePicker }
+                });
+            }
+            var from = initializePicker("#VueReportFromDate");
+            var to = initializePicker("#VueReportToDate");
+            $(".report-filters").on("submit", function (event) {
+                var fromValue = $(this).find("input[name='fromDate']").val();
+                var toValue = $(this).find("input[name='toDate']").val();
+                if (!from || !to || !from.date || !to.date || !fromValue || !toValue || fromValue > toValue) {
+                    event.preventDefault();
+                    if (typeof showNotification === "function") showNotification("تاریخ شروع و پایان را به ترتیب انتخاب کنید.", "warning");
+                    else alert("تاریخ شروع و پایان را به ترتیب انتخاب کنید.");
+                }
+            });
+        });
+    </script>
+}
+
+@section styles {
 <style>
-    @@media print {
-        .no-print, .sidebar, .navbar { display:none !important; }
-        .card { box-shadow:none !important; }
-    }
+    .op-report{--ink:#263746;--muted:#758493;--line:#e7edf1;--surface:#fff;--canvas:#f4f7f8;color:var(--ink);margin:10px 12px 28px}
+    .op-report .card{border:1px solid var(--line);border-radius:18px;box-shadow:0 8px 24px rgba(31,52,67,.06)}
+    .dashboard-page{display:flex;flex-direction:column;gap:18px}
+    .op-hero{display:flex;justify-content:space-between;align-items:center;gap:20px;flex-wrap:wrap;padding:26px 30px;border:1px solid #e3ecec;border-radius:18px;background:linear-gradient(110deg,#f4faf9 0%,#fff 55%,#f7f6fb 100%)}
+    .op-eyebrow{display:flex;align-items:center;gap:8px;color:#58766f;font-size:12px;font-weight:700}
+    .op-live-dot{width:8px;height:8px;border-radius:50%;background:#6aa995;box-shadow:0 0 0 4px #e5f1ed}
+    .op-hero h1{font-size:25px;color:#223d3d;margin:12px 0 7px;font-weight:800}
+    .op-hero p{margin:0;color:var(--muted);font-size:13px}
+    .op-hero-tools{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+    .op-date-badge{display:flex;align-items:center;gap:10px;padding:11px 14px;border:1px solid #dce9e7;border-radius:12px;background:rgba(255,255,255,.82)}
+    .op-date-badge>.material-icons{color:#4f8f82;font-size:23px}
+    .op-date-badge small,.op-date-badge strong{display:block}
+    .op-date-badge small{font-size:10px;color:var(--muted);margin-bottom:4px}
+    .op-date-badge strong{font-size:12px;color:#34514d}
+    .op-print-button,.op-apply{display:inline-flex;justify-content:center;align-items:center;gap:7px;border:0;border-radius:10px;padding:11px 16px;font-weight:700;cursor:pointer}
+    .op-print-button{background:#edf3f2;color:#426d66}
+    .op-print-button:hover{background:#e0ece9}
+    .op-nav{display:flex;gap:8px;flex-wrap:wrap;padding:5px 0}
+    .op-nav a{display:inline-flex;align-items:center;gap:7px;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;color:#536471;font-size:12px;transition:.15s ease;text-decoration:none}
+    .op-nav a .material-icons{font-size:17px;color:#77918b}
+    .op-nav a:hover{background:#f3f8f6;border-color:#d9e8e2;color:#315d54}
+    .op-nav a.selected{background:#e7f2ef;border-color:#d5e8e1;color:#315d54;font-weight:700}
+    .op-filter{display:flex;justify-content:space-between;align-items:center;gap:20px;flex-wrap:wrap;padding:17px 20px;border:1px solid var(--line);border-radius:16px;background:#fbfcfd}
+    .op-filter-title{display:flex;align-items:center;gap:10px}
+    .op-filter-title>.material-icons{display:grid;place-items:center;width:38px;height:38px;border-radius:11px;background:#edf4f2;color:#5d8b7f}
+    .op-filter-title strong,.op-filter-title small{display:block}
+    .op-filter-title strong{font-size:13px}
+    .op-filter-title small{font-size:11px;color:var(--muted);margin-top:4px}
+    .op-filter-form{display:flex;align-items:end;gap:10px;flex:1;justify-content:flex-end;flex-wrap:wrap}
+    .op-date-input{min-width:180px;max-width:230px;flex:1;color:#657785;font-size:11px}
+    .op-date-input>span{display:block;margin:0 0 6px 2px}
+    .op-date-input .form-control{height:40px;border:1px solid #e0e7eb;border-radius:9px;background:#fff;box-shadow:none;padding:8px 11px;color:#354957}
+    .op-date-input .form-control:focus{border-color:#8db9ad}
+    .op-apply{height:40px;background:#5d9b89;color:#fff;white-space:nowrap}
+    .op-apply:hover{background:#4b8978}
+    .op-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}
+    .op-kpi{display:flex;align-items:center;gap:13px;min-height:110px;padding:17px;border:1px solid var(--line);border-radius:15px;background:var(--surface);box-shadow:0 5px 15px rgba(37,58,69,.035)}
+    .op-kpi-icon{display:grid;place-items:center;flex:0 0 46px;width:46px;height:46px;border-radius:14px}
+    .op-kpi-icon .material-icons{font-size:23px}
+    .op-kpi-label{display:block;color:#70808c;font-size:12px}
+    .op-kpi strong{display:block;margin:3px 0;font-size:25px;line-height:1.2;color:#2b3d48;font-weight:800}
+    .op-kpi small{font-size:10px;color:#96a1a9}
+    .kpi-reservations .op-kpi-icon{background:#e8f3f2;color:#4b9087}
+    .kpi-printed .op-kpi-icon{background:#eaf3ed;color:#629277}
+    .kpi-unprinted .op-kpi-icon{background:#f4f0e7;color:#a7864d}
+    .kpi-reprints .op-kpi-icon{background:#f1edf7;color:#8872a6}
+    .kpi-errors .op-kpi-icon{background:#f8eeec;color:#bd776d}
+    .kpi-quality .op-kpi-icon{background:#edf1f5;color:#718699}
+    .op-panel{overflow:hidden;border:1px solid var(--line);border-radius:16px;background:#fff}
+    .op-panel-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:18px 20px;border-bottom:1px solid var(--line)}
+    .op-panel-heading h2{display:flex;align-items:center;gap:8px;margin:0;color:#344852;font-size:15px;font-weight:800}
+    .op-panel-heading h2 .material-icons{font-size:19px;color:#78968e}
+    .op-panel-heading p{margin:6px 0 0;color:#8997a0;font-size:11px}
+    .op-record-count{padding:6px 10px;border-radius:20px;background:#f1f5f6;color:#71818b;font-size:11px;white-space:nowrap}
+    .op-table{width:100%;border-collapse:collapse;background:#fff}
+    .op-table th{background:#f7f9fa;color:#73828b;font-size:11px;font-weight:700;padding:12px 15px;text-align:right;border-bottom:1px solid var(--line)}
+    .op-table td{padding:13px 15px;border-bottom:1px solid #eef2f4;color:#465761;font-size:12px}
+    .op-table tbody tr:hover{background:#fbfdfc}
+    .op-table tbody tr:last-child td{border-bottom:0}
+    .op-date-cell{display:inline-block;padding:5px 9px;border:1px solid #e7edef;border-radius:7px;background:#f9fbfb;color:#526d6b;white-space:nowrap}
+    .op-count{color:#406f67;font-size:14px}
+    .op-bar{height:7px;min-width:75px;border-radius:10px;background:#edf2f1;overflow:hidden}
+    .op-bar span{display:block;height:100%;border-radius:10px;background:linear-gradient(90deg,#a8cfc2,#6fa996)}
+    .op-empty{text-align:center!important;padding:30px!important;color:#98a4aa!important}
+    .op-footnote,.op-info{display:flex;align-items:flex-start;gap:7px;margin:14px 18px;padding:11px 13px;border-radius:10px;background:#f4f8f7;color:#70827d;font-size:11px;line-height:1.9}
+    .op-footnote .material-icons{font-size:16px;color:#719a8e}
+    .op-validation{margin:12px 0;padding:12px;border-radius:10px;background:#fff5ee;color:#9b6842}
+    .op-secondary-heading{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+    .op-secondary-heading h3{margin:0 0 7px;color:#2f424d}
+    .secondary-nav{margin:18px 0}
+    .op-secondary-filter{padding:14px 12px;margin:0 0 18px;background:#f7f9fa;border:1px solid var(--line);border-radius:12px}
+    .op-secondary-filter label{font-size:11px;color:#71818b}
+    .op-secondary-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:10px;margin:15px 0}
+    .op-secondary-kpis>div{padding:13px 14px;border:1px solid var(--line);border-radius:11px;background:#fbfcfc}
+    .op-secondary-kpis span,.op-secondary-kpis strong{display:block}
+    .op-secondary-kpis span{font-size:11px;color:#7c8b94}
+    .op-secondary-kpis strong{margin-top:6px;font-size:19px;color:#365b54}
+    .op-error-message{direction:ltr;text-align:left;white-space:pre-wrap;max-width:650px}
+    @@media(max-width:950px){.op-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.op-filter{align-items:stretch}.op-filter-form{justify-content:flex-start}}
+    @@media(max-width:600px){.op-report{margin:4px 0 18px}.op-hero{padding:20px 16px}.op-hero h1{font-size:21px}.op-kpis{grid-template-columns:1fr}.op-kpi{min-height:90px}.op-filter-title{align-items:flex-start}.op-filter-form{width:100%;display:grid;grid-template-columns:1fr 1fr}.op-date-input{max-width:none;min-width:0}.op-apply{grid-column:1/-1}.op-date-badge{width:100%}.op-nav a{flex:1 1 auto}.op-table th,.op-table td{padding:10px;font-size:11px}}
+    @@media print{.no-print,.op-nav,.op-filter,.op-print-button{display:none!important}.op-report{margin:0}.op-panel,.op-kpi{box-shadow:none}.op-hero{background:#fff}}
 </style>
+}
