@@ -1,0 +1,130 @@
+@model Food.Areas.FoodPlan.Controllers.OperationalReportsController.ReportModel
+@{
+    ViewData["Title"] = Model.Title;
+    Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
+    var action = Model.Kind switch
+    {
+        "prints" => "Prints",
+        "quality" => "Quality",
+        "errors" => "Errors",
+        _ => "Dashboard"
+    };
+}
+<div class="col-md-12" dir="rtl">
+    <div class="card">
+        <div class="card-content" style="padding:24px">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px">
+                <div>
+                    <h3 style="margin:0 0 8px">@Model.Title</h3>
+                    <span class="text-muted">بازه: @OperationalReportsController.PersianDate(Model.FromDate) تا @OperationalReportsController.PersianDate(Model.ToDate)</span>
+                </div>
+                <button class="btn btn-default no-print" type="button" onclick="window.print()">چاپ گزارش</button>
+            </div>
+
+            <nav class="no-print" style="display:flex;gap:8px;flex-wrap:wrap;margin:20px 0">
+                <a class="btn btn-primary" href="@Url.Action("Dashboard", "OperationalReports", new { area = "FoodPlan" })">داشبورد رزرو و چاپ</a>
+                <a class="btn btn-info" href="@Url.Action("Prints", "OperationalReports", new { area = "FoodPlan" })">ژتون و چاپ</a>
+                <a class="btn btn-warning" href="@Url.Action("Quality", "OperationalReports", new { area = "FoodPlan" })">کیفیت اطلاعات</a>
+                <a class="btn btn-danger" href="@Url.Action("Errors", "OperationalReports", new { area = "FoodPlan" })">خطاهای سامانه</a>
+                <a class="btn btn-default" href="@Url.Action("Daily", "ReservationReports", new { area = "FoodPlan" })">گزارش تفصیلی رزرو</a>
+                <a class="btn btn-default" href="@Url.Action("Index", "LoginLogs", new { area = "LogSystem" })">گزارش ورود کاربران</a>
+                <a class="btn btn-default" href="@Url.Action("Index", "ActionLogs", new { area = "LogSystem" })">گزارش فعالیت کاربران</a>
+                <a class="btn btn-default" href="@Url.Action("Diagnostics", "SeriLog", new { area = "LogSystem" })">گزارش خطایابی</a>
+            </nav>
+
+            <form method="get" action="@Url.Action(action, "OperationalReports", new { area = "FoodPlan" })" class="row no-print" style="background:#f7f8fc;padding:12px;border-radius:8px">
+                <div class="col-sm-4 form-group">
+                    <label for="fromDate">از تاریخ</label>
+                    <input id="fromDate" class="form-control" type="date" name="fromDate" value="@Model.FromDate.ToString("yyyy-MM-dd")" />
+                </div>
+                <div class="col-sm-4 form-group">
+                    <label for="toDate">تا تاریخ</label>
+                    <input id="toDate" class="form-control" type="date" name="toDate" value="@Model.ToDate.ToString("yyyy-MM-dd")" />
+                </div>
+                <div class="col-sm-4 form-group" style="padding-top:24px">
+                    <button type="submit" class="btn btn-success">اعمال فیلتر</button>
+                </div>
+            </form>
+
+            @if (!ViewData.ModelState.IsValid)
+            {
+                <div class="alert alert-warning">@Html.ValidationSummary()</div>
+            }
+
+            <div class="row" style="margin-top:14px">
+                <div class="col-md-2 col-sm-4 col-xs-6"><div class="alert alert-info"><b>رزروها</b><br />@Model.Reservations.ToString("N0")</div></div>
+                <div class="col-md-2 col-sm-4 col-xs-6"><div class="alert alert-success"><b>دارای چاپ</b><br />@Model.PrintedDetails.ToString("N0")</div></div>
+                <div class="col-md-2 col-sm-4 col-xs-6"><div class="alert alert-warning"><b>چاپ‌نشده</b><br />@Model.UnprintedDetails.ToString("N0")</div></div>
+                <div class="col-md-2 col-sm-4 col-xs-6"><div class="alert alert-info"><b>چاپ مجدد</b><br />@Model.Reprints.ToString("N0")</div></div>
+                <div class="col-md-2 col-sm-4 col-xs-6"><div class="alert alert-danger"><b>خطاها</b><br />@Model.Errors.ToString("N0")</div></div>
+                <div class="col-md-2 col-sm-4 col-xs-6"><div class="alert alert-warning"><b>کد پرسنلی ناقص</b><br />@Model.MissingPersonCodes.ToString("N0")</div></div>
+            </div>
+            @if (Model.Kind == "quality")
+            {
+                <div class="alert alert-warning">جزئیات روز نامعتبر در داده‌های انتخاب‌شده: <b>@Model.InvalidDayCodes.ToString("N0")</b></div>
+            }
+            @if (Model.Kind == "prints")
+            {
+                <p class="text-muted">«دارای چاپ» تعداد رزروهایی است که حداقل یک‌بار چاپ شده‌اند؛ «چاپ مجدد» مجموع دفعات چاپ پس از چاپ اول است.</p>
+            }
+            @if (Model.Kind == "dashboard")
+            {
+                <p class="text-muted">تعداد هر ردیف در جدول برابر رزرو آن وعده و غذاست. اطلاعات تحویل واقعی تا زمانی که ثبت تحویل در سامانه فعال نشده باشد قابل محاسبه نیست.</p>
+            }
+
+            <div class="table-responsive">
+                <table class="table table-striped table-hover">
+                    <thead>
+                        @if (Model.Kind == "errors")
+                        {
+                            <tr><th>تاریخ شمسی</th><th>شدت</th><th>شرح خطا</th></tr>
+                        }
+                        else if (Model.Kind == "quality")
+                        {
+                            <tr><th>تاریخ</th><th>کاربر</th><th>کد پرسنلی</th><th>وعده</th><th>غذا</th></tr>
+                        }
+                        else if (Model.Kind == "prints")
+                        {
+                            <tr><th>تاریخ مصرف</th><th>نام</th><th>کد پرسنلی</th><th>وعده</th><th>غذا</th><th>تعداد چاپ</th></tr>
+                        }
+                        else
+                        {
+                            <tr><th>تاریخ</th><th>وعده</th><th>غذای اصلی</th><th>تعداد رزرو</th></tr>
+                        }
+                    </thead>
+                    <tbody>
+                        @if (Model.Rows.Count == 0)
+                        {
+                            <tr><td colspan="6" class="text-center text-muted">در این بازه داده‌ای ثبت نشده است.</td></tr>
+                        }
+                        @foreach (var row in Model.Rows)
+                        {
+                            @if (Model.Kind == "errors")
+                            {
+                                <tr><td>@OperationalReportsController.PersianDate(row.Date)</td><td>@row.Level</td><td style="direction:ltr;text-align:left;white-space:pre-wrap">@row.Message</td></tr>
+                            }
+                            else if (Model.Kind == "quality")
+                            {
+                                <tr><td>@OperationalReportsController.PersianDate(row.Date)</td><td>@row.Name</td><td>@row.PersonCode</td><td>@row.Meal</td><td>@row.Food</td></tr>
+                            }
+                            else if (Model.Kind == "prints")
+                            {
+                                <tr><td>@OperationalReportsController.PersianDate(row.Date)</td><td>@row.Name</td><td>@row.PersonCode</td><td>@row.Meal</td><td>@row.Food</td><td>@row.PrintCount</td></tr>
+                            }
+                            else
+                            {
+                                <tr><td>@OperationalReportsController.PersianDate(row.Date)</td><td>@row.Meal</td><td>@row.Food</td><td>@row.PrintCount</td></tr>
+                            }
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+<style>
+    @@media print {
+        .no-print, .sidebar, .navbar { display:none !important; }
+        .card { box-shadow:none !important; }
+    }
+</style>
