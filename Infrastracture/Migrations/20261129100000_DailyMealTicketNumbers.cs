@@ -1,13 +1,9 @@
-using Infrastructure.Data;
-using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
 
 namespace Infrastracture.Migrations
 {
-    [DbContext(typeof(ApplicationContext))]
-    [Migration("20261129100000_DailyMealTicketNumbers")]
     public partial class DailyMealTicketNumbers : Migration
     {
         protected override void Up(MigrationBuilder migrationBuilder)
