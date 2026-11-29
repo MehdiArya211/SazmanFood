@@ -280,18 +280,14 @@ namespace Food.Areas.FoodPlan.Controllers
                 return BadRequest(new { Status = false, Message = "شناسه برنامه نامعتبر است." });
 
             var rows = foodPlanDayManager.GetFoodPlanDayListForPlan(id);
-            var groups = rows
-                .GroupBy(x => new { x.DayId, x.DayName, x.MealId, x.MealName })
-                .OrderBy(x => x.Key.DayId)
-                .ThenBy(x => x.Key.MealId)
-                .Select(group => new
-                {
-                    dayId = group.Key.DayId,
-                    dayName = group.Key.DayName,
-                    mealId = group.Key.MealId,
-                    mealName = group.Key.MealName,
-                    count = group.Count(),
-                    foods = group.OrderBy(x => x.FoodTitle).Select(x => new
+            var days = foodPlanDayManager.GetSelectListDaysDTO().OrderBy(x => x.Id).ToList();
+            var meals = foodPlanDayManager.GetSelectListMealDTO().OrderBy(x => x.Id).ToList();
+            var slots = days.SelectMany(day => meals.Select(meal =>
+            {
+                var foods = rows
+                    .Where(x => x.DayId == day.Id && x.MealId == meal.Id)
+                    .OrderBy(x => x.FoodTitle)
+                    .Select(x => new
                     {
                         id = x.Id,
                         foodTitle = x.FoodTitle,
@@ -299,9 +295,20 @@ namespace Food.Areas.FoodPlan.Controllers
                         sideDishTitle = x.FoodDorchinTitle,
                         count = x.Count
                     })
-                });
+                    .ToList();
 
-            return Json(groups);
+                return new
+                {
+                    dayId = day.Id,
+                    dayName = day.Title,
+                    mealId = meal.Id,
+                    mealName = meal.Title,
+                    count = foods.Count,
+                    foods
+                };
+            }));
+
+            return Json(slots);
         }
 
         [HttpPost]
