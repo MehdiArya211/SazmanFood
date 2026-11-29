@@ -73,6 +73,7 @@ namespace Food.Areas.ReserveManagment.Controllers
             if (day >= 1 && day <= 7 && weekStartDate.AddDays(day - 1).Date >= now.Date)
                 selectedDay = day;
             ViewBag.IsDailyReservation = isDailyReservation;
+            ViewBag.ReservationUserName = !string.IsNullOrWhiteSpace(user.FullName) ? user.FullName : user.Username;
             ViewBag.SelectedDay = selectedDay;
 
             var personalCode =
