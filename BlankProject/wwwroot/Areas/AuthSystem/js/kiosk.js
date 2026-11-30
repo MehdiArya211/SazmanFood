@@ -168,6 +168,46 @@
         void finalizeFaceLogin(form);
     }
 
+    function showFaceDiagnostics(result) {
+        const panel = document.getElementById("faceDiagnosticPanel");
+        if (!panel) return;
+
+        const lookupLabels = {
+            NotStarted: "شروع نشد",
+            SkippedExistingAccount: "حساب موجود پیدا شد؛ استعلام پرسنلی لازم نبود",
+            Found: "فرد در سرویس پرسنلی پیدا شد",
+            NotFound: "کد در سرویس پرسنلی پیدا نشد (HTTP 404)",
+            EmptyResponse: "سرویس پاسخ قابل استفاده نداد",
+            CodeMismatch: "کد پاسخ سرویس با کد دستگاه یکسان نیست",
+            InvalidPersonId: "شناسهٔ فرد در پاسخ سرویس معتبر نیست",
+            PersonIdMismatch: "شناسهٔ فرد با درخواست اولیه تطبیق ندارد",
+            ServiceError: "هنگام ارتباط با سرویس پرسنلی خطا رخ داد"
+        };
+        const accountLabels = {
+            NotStarted: "ساخت حساب شروع نشد",
+            Existing: "حساب قبلی استفاده شد",
+            Ready: "حساب ساخته یا بازیابی شد",
+            Failed: "ساخت یا آماده‌سازی حساب ناموفق بود",
+            LoginFailed: "حساب آماده شد اما ورود به آن ناموفق بود"
+        };
+        const lookup = result.lookup ?? "NotStarted";
+        const account = result.account ?? "NotStarted";
+        const put = (id, value) => {
+            const element = document.getElementById(id);
+            if (element) element.textContent = value == null || value === "" ? "ثبت نشد" : String(value);
+        };
+
+        put("faceDiagnosticLookup", lookupLabels[lookup] ?? lookup);
+        put("faceDiagnosticHttp", result.personnelHttpStatus ?? "درخواست به سرویس نرسید");
+        put("faceDiagnosticAccount", accountLabels[account] ?? account);
+        put("faceDiagnosticCodeLengths",
+            (result.lookupCodeLength ?? "؟") + " / " + (result.returnedCodeLength ?? "؟"));
+        put("faceDiagnosticTrace", result.traceId ?? "از سرور دریافت نشد");
+        put("faceDiagnosticMessage", result.message ?? "شرح خطا از سرور دریافت نشد.");
+        panel.hidden = false;
+        panel.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+
     async function finalizeFaceLogin(form) {
         try {
             console.info("[ورود بیومتریک][PersonnelLookup] درخواست بررسی حساب و پرسنل ارسال شد.");
@@ -192,8 +232,8 @@
             };
             if (result.status !== true) {
                 console.warn("[ورود بیومتریک][PersonnelLookup] بررسی یا ایجاد حساب ناموفق بود.", details, result.message);
+                showFaceDiagnostics(result);
                 setStatus(result.message || "ورود با چهره انجام نشد. دوباره تلاش کنید.");
-                window.setTimeout(() => window.location.reload(), 8000);
                 return;
             }
 
@@ -207,10 +247,16 @@
             window.location.assign(result.redirectUrl);
         } catch (error) {
             console.error("[ورود بیومتریک][PersonnelLookup] دریافت نتیجه از سرور ناموفق بود.", error);
-            setStatus("نتیجهٔ ورود دریافت نشد. صفحه پس از چند ثانیه دوباره آماده می‌شود.");
-            window.setTimeout(() => window.location.reload(), 8000);
+            showFaceDiagnostics({
+                lookup: "ServiceError",
+                account: "NotStarted",
+                message: error?.message || "پاسخی از سرور دریافت نشد؛ اتصال شبکه یا لاگ سرور را بررسی کنید."
+            });
+            setStatus("نتیجهٔ ورود دریافت نشد؛ گزارش فنی پایین صفحه را بررسی کنید.");
         }
     }
+
+    document.getElementById("faceDiagnosticRetry")?.addEventListener("click", () => window.location.reload());
 
     function createConnection(hubUrl, kioskId) {
         const connection = new signalR.HubConnectionBuilder()

@@ -44,6 +44,22 @@
                 </div>
             }
 
+            <section id="faceDiagnosticPanel" class="face-diagnostic-panel" aria-live="polite" hidden>
+                <div class="face-diagnostic-panel__heading">
+                    <i class="material-icons" aria-hidden="true">troubleshoot</i>
+                    <div><strong>گزارش فنی همین تلاش</strong><small>برای پیگیری در لاگ سرور از شناسهٔ زیر استفاده کنید.</small></div>
+                </div>
+                <dl class="face-diagnostic-grid">
+                    <div><dt>مرحلهٔ استعلام</dt><dd id="faceDiagnosticLookup">—</dd></div>
+                    <div><dt>وضعیت HTTP سرویس پرسنلی</dt><dd id="faceDiagnosticHttp">—</dd></div>
+                    <div><dt>وضعیت حساب</dt><dd id="faceDiagnosticAccount">—</dd></div>
+                    <div><dt>طول کد درخواست / پاسخ</dt><dd id="faceDiagnosticCodeLengths">—</dd></div>
+                    <div class="face-diagnostic-grid__trace"><dt>شناسهٔ پیگیری</dt><dd id="faceDiagnosticTrace" dir="ltr">—</dd></div>
+                </dl>
+                <p id="faceDiagnosticMessage" class="face-diagnostic-panel__message"></p>
+                <button id="faceDiagnosticRetry" type="button" class="face-diagnostic-retry">تلاش دوباره</button>
+            </section>
+
             <div class="face-orbit" aria-hidden="true">
                 <div class="face-icon">
                     <i class="material-icons">face</i>
@@ -86,6 +102,13 @@
         </section>
     </div>
 </div>
+
+<style>
+    .face-diagnostic-panel{max-width:720px;margin:16px auto;padding:16px;text-align:right;background:#f5f9fb;border:1px solid #d8e6ea;border-radius:14px;box-shadow:0 8px 24px rgba(25,72,83,.08);color:#294653}
+    .face-diagnostic-panel[hidden]{display:none}.face-diagnostic-panel__heading{display:flex;align-items:center;gap:9px;padding-bottom:12px;border-bottom:1px solid #e0eaed}.face-diagnostic-panel__heading>i{color:#137b69;font-size:24px}.face-diagnostic-panel__heading strong,.face-diagnostic-panel__heading small{display:block}.face-diagnostic-panel__heading small{margin-top:4px;color:#74878f;font-size:11px}
+    .face-diagnostic-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}.face-diagnostic-grid>div{padding:9px 10px;background:#fff;border:1px solid #e7eef0;border-radius:9px;min-width:0}.face-diagnostic-grid dt{font-size:10px;color:#73858d}.face-diagnostic-grid dd{margin:5px 0 0;font-size:12px;font-weight:700;overflow-wrap:anywhere}.face-diagnostic-grid__trace{grid-column:1/-1}.face-diagnostic-panel__message{margin:10px 0 12px;padding:10px;background:#fff;border-right:3px solid #d78b38;border-radius:6px;line-height:1.8;font-size:12px;overflow-wrap:anywhere}.face-diagnostic-retry{border:0;border-radius:8px;background:#167b69;color:#fff;padding:9px 18px;font:inherit;cursor:pointer}.face-diagnostic-retry:hover{background:#105f52}
+    @@media(max-width:520px){.face-diagnostic-panel{padding:12px}.face-diagnostic-grid{grid-template-columns:1fr}.face-diagnostic-grid__trace{grid-column:auto}}
+</style>
 
 @section Scripts {
     <script>

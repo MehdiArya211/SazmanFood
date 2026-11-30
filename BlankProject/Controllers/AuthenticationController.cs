@@ -591,7 +591,7 @@ public class AuthenticationController : Controller
             TempData.Remove("FaceLoginMessage");
             return Json(new { status = false, lookup = lookupOutcome, account = accountOutcome,
                 personnelHttpStatus = personnelHttpStatus == 0 ? (int?)null : personnelHttpStatus,
-                lookupCodeLength, returnedCodeLength, message });
+                lookupCodeLength, returnedCodeLength, traceId = HttpContext.TraceIdentifier, message });
         }
 
         if (kioskId <= 0 || enrollId <= 0)
@@ -898,7 +898,7 @@ public class AuthenticationController : Controller
                 _logger.LogInformation(
                     "ورود اولیه پس از تأیید چهره تکمیل شد؛ ارجاع به تغییر رمز. UserId: {UserId}",
                     user.Id);
-                if (browserStatus) return Json(new { status = true, lookup = lookupOutcome, account = accountOutcome, personnelHttpStatus, lookupCodeLength, returnedCodeLength, redirectUrl = Url.Action("ChangePassword", "Profile", new { area = "Admin" }) });
+                if (browserStatus) return Json(new { status = true, lookup = lookupOutcome, account = accountOutcome, personnelHttpStatus, lookupCodeLength, returnedCodeLength, traceId = HttpContext.TraceIdentifier, redirectUrl = Url.Action("ChangePassword", "Profile", new { area = "Admin" }) });
                 return RedirectToAction("ChangePassword", "Profile",
                     new { area = "Admin" });
             }
@@ -908,7 +908,7 @@ public class AuthenticationController : Controller
             "ورود بیومتریک: موفق؛ انتقال به رزرو غذا. UserId: {UserId}",
             user.Id);
 
-        if (browserStatus) return Json(new { status = true, lookup = lookupOutcome, account = accountOutcome, personnelHttpStatus, lookupCodeLength, returnedCodeLength, redirectUrl = Url.Action("Index", "Reserve", new { area = "ReserveManagment" }) });
+        if (browserStatus) return Json(new { status = true, lookup = lookupOutcome, account = accountOutcome, personnelHttpStatus, lookupCodeLength, returnedCodeLength, traceId = HttpContext.TraceIdentifier, redirectUrl = Url.Action("Index", "Reserve", new { area = "ReserveManagment" }) });
         return RedirectToAction("Index", "Reserve", new { area = "ReserveManagment" });
     }
     #endregion
