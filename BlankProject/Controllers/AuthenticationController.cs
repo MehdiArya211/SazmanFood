@@ -665,6 +665,7 @@ public class AuthenticationController : Controller
 
             // استعلام مجدد با کد رسمی ثبت‌شده در سرویس پرسنل.
             personCode = pendingPersonnelCode;
+            //personCode = "99033010";
         }
 
         _logger.LogInformation("ورود چهره: بررسی حساب موجود آغاز شد. KioskId: {KioskId}, EnrollId: {EnrollId}", kioskId, enrollId);
