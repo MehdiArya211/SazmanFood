@@ -728,15 +728,17 @@ public class AuthenticationController : Controller
                 var lookupResult = person == null
                     ? personnelHttpStatus == 404 ? "NotFound" : "EmptyResponse"
                     : !sameCode ? "CodeMismatch"
-                    : person.Id <= 0 ? "InvalidPersonId"
+                    : isPendingInitialLogin && person.Id <= 0 ? "InvalidPersonId"
                     : isPendingInitialLogin && person.Id != pendingPersonId ? "PersonIdMismatch" : "Found";
+                if (lookupResult == "Found" && person.Id <= 0)
+                    lookupResult = "FoundWithoutPersonId";
                 lookupOutcome = lookupResult;
                 _logger.LogInformation(
                     "ورود چهره: نتیجه استعلام پرسنل. KioskId: {KioskId}, EnrollId: {EnrollId}, HttpStatus: {HttpStatus}, Result: {Result}, RequestedCodeLength: {RequestedLength}, ReturnedCodeLength: {ReturnedLength}, DurationMs: {DurationMs}",
                     kioskId, enrollId, personnelHttpStatus, lookupResult,
                     lookupCodeLength, returnedCodeLength, lookupTimer.ElapsedMilliseconds);
 
-                if (lookupResult != "Found")
+                if (lookupResult != "Found" && lookupResult != "FoundWithoutPersonId")
                 {
                     TempData["FaceLoginMessage"] = lookupResult switch
                     {
@@ -766,7 +768,7 @@ public class AuthenticationController : Controller
 
                 _logger.LogInformation("ورود چهره: پرسنل تأیید شد؛ ساخت یا بازیابی حساب آغاز شد. EnrollId: {EnrollId}, PersonId: {PersonId}", enrollId, person.Id);
                 var result = _reservationUserProvisioning.EnsureReservationUser(
-                    person.Id,
+                    person.Id > 0 ? person.Id : null,
                     personCode,
                     fullName,
                     person.MelliCode,
@@ -787,8 +789,9 @@ public class AuthenticationController : Controller
                     return FaceFailure();
                 }
 
-                user = AuthManager.LoginWithVerifiedFacePersonnel(
-                    person.Id, personCode);
+                user = person.Id > 0
+                    ? AuthManager.LoginWithVerifiedFacePersonnel(person.Id, personCode)
+                    : AuthManager.LoginWithFaceZP(personCode);
                 if (user == null) accountOutcome = "LoginFailed";
                 if (user != null)
                 {
