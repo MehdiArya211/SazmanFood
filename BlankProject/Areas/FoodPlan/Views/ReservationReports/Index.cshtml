@@ -120,7 +120,7 @@
             <span class="rr-row-count">@Model.Rows.Count.ToString("N0") ردیف</span>
         </div>
         <div class="table-responsive">
-            <table class="rr-grid">
+            <table id="reservationReportTable" class="rr-grid display" style="width:100%">
                 <thead>
                     <tr>
                         <th>@(Model.Kind == "daily" ? "تاریخ شمسی" : Model.Kind == "calendar" ? "ماه / روز هفته" : "بازهٔ شمسی")</th>
@@ -129,24 +129,17 @@
                     </tr>
                 </thead>
                 <tbody>
-                    @if (Model.Rows.Count == 0)
+                    @foreach (var row in Model.Rows)
                     {
-                        <tr><td colspan="@(Model.Kind == "food" ? 7 : 6)" class="rr-empty"><span class="material-icons">search_off</span><b>نتیجه‌ای پیدا نشد</b><small>فیلتر تاریخ یا وعده را تغییر دهید و دوباره جستجو کنید.</small></td></tr>
-                    }
-                    else
-                    {
-                        foreach (var row in Model.Rows)
-                        {
-                            <tr>
-                                <td><span class="rr-date-cell">@row.Period</span></td>
-                                @if (Model.Kind == "food") { <td><span class="rr-food-cell">@row.Food</span></td> }
-                                <td>@row.Meal</td>
-                                <td>@row.Official.ToString("N0")</td>
-                                <td>@row.Duty.ToString("N0")</td>
-                                <td>@row.Unknown.ToString("N0")</td>
-                                <td><strong class="rr-total-cell">@row.Total.ToString("N0")</strong></td>
-                            </tr>
-                        }
+                        <tr>
+                            <td><span class="rr-date-cell">@row.Period</span></td>
+                            @if (Model.Kind == "food") { <td><span class="rr-food-cell">@row.Food</span></td> }
+                            <td>@row.Meal</td>
+                            <td>@row.Official.ToString("N0")</td>
+                            <td>@row.Duty.ToString("N0")</td>
+                            <td>@row.Unknown.ToString("N0")</td>
+                            <td><strong class="rr-total-cell">@row.Total.ToString("N0")</strong></td>
+                        </tr>
                     }
                 </tbody>
                 @if (Model.Rows.Count > 0)
@@ -165,6 +158,7 @@
 <script src="~/assets/VuePersianDateTimePicker/moment/moment.min.js"></script>
 <script src="~/assets/VuePersianDateTimePicker/moment/moment-jalaali.js"></script>
 <script src="~/assets/VuePersianDateTimePicker/dist/vue-persian-datetime-picker-browser.js"></script>
+<script src="~/assets/js/jquery.datatables.js"></script>
 <script>
     $(function () {
         function picker(id) {
@@ -177,6 +171,17 @@
         }
         var from = picker("#VueReportFromDate");
         var to = picker("#VueReportToDate");
+        $("#reservationReportTable").DataTable({
+            paging: true,
+            pageLength: 10,
+            lengthMenu: [[10, 25, 50, 100], [10, 25, 50, 100]],
+            searching: true,
+            ordering: false,
+            info: true,
+            autoWidth: false,
+            language: { url: "/assets/datatables/fa-lang.json" },
+            dom: '<"rr-dt-top"lf>t<"rr-dt-bottom"ip>'
+        });
         $(".report-filters").on("submit", function (event) {
             var a = $(this).find("input[name='fromDate']").val();
             var b = $(this).find("input[name='toDate']").val();
@@ -190,6 +195,7 @@
 }
 
 @section styles {
+<link rel="stylesheet" href="~/assets/datatables/withbuttons/datatables.min.css" />
 <style>
     .reservation-reports{--rr-ink:#293b46;--rr-muted:#7b8a93;--rr-line:#e6ecef;--rr-bg:#f5f8f8;display:flex;flex-direction:column;gap:16px;margin:10px 12px 28px;color:var(--rr-ink)}
     .reservation-reports .card{border:1px solid var(--rr-line);border-radius:18px;box-shadow:0 8px 24px rgba(31,52,67,.06)}
@@ -222,11 +228,13 @@
     .rr-filter-heading strong,.rr-filter-heading small{display:block}
     .rr-filter-heading strong{font-size:12px}
     .rr-filter-heading small{font-size:10px;color:var(--rr-muted);margin-top:3px}
-    .rr-filter-form{display:grid;grid-template-columns:repeat(4,minmax(135px,1fr)) auto;align-items:end;gap:11px}
-    .rr-field{display:block;margin:0;color:#71808a;font-size:11px}
-    .rr-field>span{display:block;margin:0 0 6px 2px}
-    .rr-field .form-control{height:40px;border:1px solid #e1e8eb;border-radius:9px;background:#fff;box-shadow:none;color:#3a4f59;font-size:12px}
+    .rr-filter-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));align-items:end;gap:12px}
+    .rr-field{display:flex;flex-direction:column;min-width:0;align-self:stretch;margin:0;color:#71808a;font-size:11px}
+    .rr-field>span{display:block;min-height:18px;margin:0 2px 6px}
+    .rr-field>div{width:100%;height:40px;min-height:40px}
+    .rr-field .form-control{display:block;width:100%;height:40px;min-height:40px;margin:0;border:1px solid #e1e8eb;border-radius:9px;background:#fff;box-shadow:none;color:#3a4f59;font-size:12px;line-height:38px}
     .rr-field .form-control:focus{border-color:#91b8ac}
+    .rr-field #VueReportFromDate,.rr-field #VueReportToDate{height:40px}
     .rr-submit{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:40px;padding:0 17px;border:0;border-radius:9px;background:#5d9b89;color:#fff;font-size:12px;font-weight:700;white-space:nowrap}
     .rr-submit:hover{background:#4f897a}
     .rr-submit .material-icons{font-size:17px}
@@ -257,6 +265,16 @@
     .rr-grid tbody tr:hover{background:#fafcfb}
     .rr-grid tbody tr:last-child td{border-bottom:0}
     .rr-grid tfoot th{padding:13px 14px;background:#f4f7f7;color:#3e555d;font-size:11px;text-align:right}
+    .reservation-reports .dataTables_wrapper{padding:12px 16px 16px;color:#71808a;font-size:11px}
+    .reservation-reports .rr-dt-top,.reservation-reports .rr-dt-bottom{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:6px 0}
+    .reservation-reports .dataTables_length label,.reservation-reports .dataTables_filter label{display:flex;align-items:center;gap:7px;margin:0;color:#71808a;font-weight:400}
+    .reservation-reports .dataTables_length select,.reservation-reports .dataTables_filter input{height:34px;margin:0 4px;padding:5px 9px;border:1px solid #e1e8eb;border-radius:8px;background:#fff;color:#40545c;outline:none}
+    .reservation-reports .dataTables_filter input{width:180px}
+    .reservation-reports .dataTables_info{padding:9px 0}
+    .reservation-reports .dataTables_paginate{padding:5px 0}
+    .reservation-reports .dataTables_paginate .paginate_button{padding:6px 10px!important;margin:0 2px;border:1px solid #e5ecea!important;border-radius:8px;background:#fff!important;color:#58766e!important}
+    .reservation-reports .dataTables_paginate .paginate_button.current{border-color:#cfe3dc!important;background:#eaf4f0!important;color:#3e6d62!important}
+    .reservation-reports .dataTables_paginate .paginate_button.disabled{opacity:.45}
     .rr-date-cell{display:inline-block;padding:5px 8px;border:1px solid #e7edef;border-radius:7px;background:#f9fbfb;color:#526d6b;white-space:nowrap}
     .rr-food-cell{font-weight:700;color:#49675f}
     .rr-total-cell{display:inline-block;padding:5px 10px;border-radius:7px;background:#edf5f2;color:#3e6d62}
@@ -265,8 +283,8 @@
     .rr-empty .material-icons{font-size:26px;color:#a7b6b5;margin-bottom:7px}
     .rr-empty b{font-size:12px;color:#66767d}
     .rr-empty small{font-size:10px;margin-top:4px}
-    @@media(max-width:980px){.rr-filter-form{grid-template-columns:repeat(3,minmax(120px,1fr))}.rr-submit{grid-column:auto}}
-    @@media(max-width:700px){.reservation-reports{margin:4px 0 18px;gap:12px}.rr-hero{padding:18px 15px}.rr-hero h1{font-size:19px}.rr-tabs{grid-template-columns:1fr}.rr-filter-form{grid-template-columns:1fr 1fr}.rr-submit{grid-column:1/-1}.rr-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.rr-stat{padding:12px;min-height:84px}.rr-stat strong{font-size:20px}.rr-date-badge{width:100%}.rr-hero-actions{width:100%}}
+    @@media(max-width:980px){.rr-filter-form{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}}
+    @@media(max-width:700px){.reservation-reports{margin:4px 0 18px;gap:12px}.rr-hero{padding:18px 15px}.rr-hero h1{font-size:19px}.rr-tabs{grid-template-columns:1fr}.rr-filter-form{grid-template-columns:1fr 1fr}.rr-submit{grid-column:1/-1}.rr-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.rr-stat{padding:12px;min-height:84px}.rr-stat strong{font-size:20px}.rr-date-badge{width:100%}.rr-hero-actions{width:100%}.reservation-reports .dataTables_filter input{width:130px}}
     @@media(max-width:420px){.rr-summary{grid-template-columns:1fr 1fr}.rr-stat-icon{flex-basis:34px;width:34px;height:34px}.rr-grid th,.rr-grid td{padding:9px 8px;font-size:10px}}
     @@media print{.no-print,.sidebar,.navbar{display:none!important}.main-panel{width:100%!important}.content{margin:0!important;padding:0!important}.rr-hero{background:#fff}.rr-table-panel,.rr-stat{box-shadow:none!important}}
 </style>

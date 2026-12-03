@@ -4,6 +4,7 @@
 @{
     var CController = ViewContext.RouteData.Values["Controller"]?.ToString()?.ToLower();
     var CAction = ViewContext.RouteData.Values["Action"]?.ToString()?.ToLower();
+    var CArea = ViewContext.RouteData.Values["Area"]?.ToString()?.ToLower();
 
     var User = Context.Session.GetUser();
     var signedFaceLogin = Context.Session.GetString("VerifiedFaceLogin") == "true";
@@ -398,6 +399,7 @@
     <script>
         var controller = '@(CController)';
         var action = '@(CAction)';
+        var area = '@(CArea)';
         var UserId = '@(User.Id)';
     </script>
 

@@ -133,7 +133,7 @@ var setScrollPosition = function (el) {
 // لود کردن منو کناری 
 var loadMenus = function () {
     $.get('/Global/ClientMenus/LoadMenu',
-        { CController: controller, CAction: action, UserId: UserId },
+        { CArea: area, CController: controller, CAction: action, UserId: UserId },
         function (res) {
             $('.sidebar-wrapper .main-nav').html(res);
 
