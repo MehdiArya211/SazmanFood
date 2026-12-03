@@ -1,12 +1,20 @@
 ﻿@model IEnumerable<DTO.Menu.MenuSessionDTO>
+@using System
+@using System.Collections.Generic
+@using System.Linq
 
 @if (Model != null)
 {
-    @foreach (var item in Model)
+    var menuItems = Model.ToList();
+    @foreach (var item in menuItems)
     {
         if (item.SubMenus == null || item.SubMenus.Count() == 0)
         {
-            <partial name="_SingleMenuItem" model="item" />
+            var itemViewData = new Microsoft.AspNetCore.Mvc.ViewFeatures.ViewDataDictionary(ViewData);
+            itemViewData["MatchMenuAction"] = menuItems.Count(sibling =>
+                string.Equals(sibling.Area, item.Area, StringComparison.OrdinalIgnoreCase) &&
+                string.Equals(sibling.Controller, item.Controller, StringComparison.OrdinalIgnoreCase)) > 1;
+            <partial name="_SingleMenuItem" model="item" view-data="itemViewData" />
         }
         else
         {

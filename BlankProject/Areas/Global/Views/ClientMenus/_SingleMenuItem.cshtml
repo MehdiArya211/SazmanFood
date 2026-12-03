@@ -1,9 +1,15 @@
 ﻿@model DTO.Menu.MenuSessionDTO
+@using System
 @using Newtonsoft.Json
 
 @{
     string CController = ViewBag.Controller;
     string CAction = ViewBag.Action;
+    string CArea = ViewBag.Area;
+    bool matchAction = ViewData["MatchMenuAction"] is bool shouldMatchAction && shouldMatchAction;
+    bool isActive = string.Equals(CController, Model.Controller, StringComparison.OrdinalIgnoreCase)
+        && string.Equals(CArea, Model.Area, StringComparison.OrdinalIgnoreCase)
+        && (!matchAction || string.Equals(CAction, Model.Action, StringComparison.OrdinalIgnoreCase));
     Dictionary<string, string> route = null;
     if(!string.IsNullOrEmpty(Model.Parameters)){
         route = JsonConvert.DeserializeObject<Dictionary<string, string>>(Model.Parameters);
@@ -11,7 +17,7 @@
 }
 
 
-<li class="nav-item @(CController == Model.Controller ? "active" : "")" rel="@Model.Id">
+<li class="nav-item @(isActive ? "active" : "")" rel="@Model.Id">
     <a class="nav-link" asp-area="@Model.Area" asp-controller="@Model.Controller" asp-action="@Model.Action" asp-all-route-data="route">
         <i class="@(Model.Icon == null ? "" : "material-icons")">@(Model.Icon ?? Model.Title.Substring(0,3))</i>
         <p>@Model.Title</p>

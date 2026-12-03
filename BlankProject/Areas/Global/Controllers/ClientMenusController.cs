@@ -40,7 +40,7 @@ namespace Food.Areas.Global.Controllers
                 HasVisibleMenu(item.SubMenus, area, controller));
         }
 
-        public IActionResult LoadMenu(int UserId, string CController, string CAction)
+        public IActionResult LoadMenu(int UserId, string CController, string CAction, string CArea)
         {
             try
             {
@@ -50,6 +50,7 @@ namespace Food.Areas.Global.Controllers
                     Menus = authManager.ReshapeMenuData(User.Menus);
                 ViewBag.Controller = CController;
                 ViewBag.Action = CAction;
+                ViewBag.Area = CArea;
                 ViewBag.CanControlQuota = User?.RoleId == RoleConstant.Admin && User.IsEnabled;
 
                 // منوهای رزرو و چاپ برای همه نقش‌های واردشده نمایش داده شوند.
