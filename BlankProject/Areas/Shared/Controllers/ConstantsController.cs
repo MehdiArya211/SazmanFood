@@ -31,10 +31,7 @@ namespace Food.Areas.Shared.Controllers
         #region نمایش همه
         public IActionResult Index()
         {
-            var user = HttpContext.Session.GetUser();
-            ViewBag.CanManageFacePrintSettings = user != null && user.RoleId == RoleConstant.Admin && user.IsEnabled;
-            ViewBag.LogoutFaceUserAfterPrint = constantManager.GetFoodTimingPolicy().LogoutFaceUserAfterPrint;
-            return View();
+            return Redirect("/Admin/QuotaControl/Index#general-system-settings");
         }
 
 

@@ -1,4 +1,8 @@
 @using DTO.Base
+@using Domain.Entities
+@using Domain.Enums
+@using System.Collections.Generic
+@using System.Linq
 @{
     var timing = ViewBag.TimingPolicy as FoodTimingPolicyDTO ?? new FoodTimingPolicyDTO();
     var weekdays = new[]
@@ -11,11 +15,12 @@
         new { DayOfWeek = 4, Title = "پنجشنبه" },
         new { DayOfWeek = 5, Title = "جمعه" }
     };
-    ViewData["Title"] = "کنترل سیاست سهمیه‌بندی غذا";
+    ViewData["Title"] = "مرکز تنظیمات سامانه";
     Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
     var isEnabled = ViewBag.FreeReservationEnabled == true;
     var passwordMessage = ViewBag.PasswordLoginMessage as LoginPageMessageDTO ?? new LoginPageMessageDTO();
     var faceMessage = ViewBag.FaceLoginMessage as LoginPageMessageDTO ?? new LoginPageMessageDTO();
+    var systemSettings = ViewBag.SystemSettings as IEnumerable<Constant> ?? Enumerable.Empty<Constant>();
 }
 
 @section styles {
@@ -345,6 +350,45 @@
         .timing-day-details summary:focus-visible,
         .timing-bulk-day:focus-within { outline: 2px solid #1e88e5; outline-offset: 2px; }
         .timing-options-inactive { opacity: .65; }
+        /* چیدمان یکپارچهٔ مرکز تنظیمات */
+        .quota-policy-page { max-width: 1280px; padding: 18px 10px 40px; }
+        .wizard-hero { position:relative; overflow:hidden; padding:28px 32px; border-radius:22px; background:linear-gradient(120deg,#173b58 0%,#176f72 55%,#4a7c69 100%); box-shadow:0 12px 30px rgba(20,59,80,.16); }
+        .wizard-hero:after { content:"tune"; font-family:"Material Icons"; position:absolute; left:28px; top:12px; font-size:86px; opacity:.12; color:#fff; }
+        .wizard-hero p { max-width:760px; }
+        .wizard-nav { position:sticky; top:8px; z-index:20; padding:9px; gap:7px; border:1px solid #e7edf1; border-radius:15px; box-shadow:0 8px 22px rgba(25,49,66,.08); }
+        .wizard-nav a { display:inline-flex; align-items:center; gap:7px; padding:10px 13px; border:1px solid transparent; background:#f6f9fb; transition:background .18s ease,border-color .18s ease,color .18s ease; }
+        .wizard-nav a:hover,.wizard-nav a:focus-visible { background:#e9f4f1; border-color:#cde5dd; color:#176653; }
+        .settings-section { background:#fff; border:1px solid #e3eaee; border-radius:19px; padding:24px; margin:0 0 18px; box-shadow:0 8px 26px rgba(35,51,67,.055); scroll-margin-top:94px; }
+        .settings-section-heading { display:flex; align-items:center; gap:13px; margin:0 0 8px; color:#203e51; font-size:19px; font-weight:900; }
+        .settings-section-heading .material-icons { display:grid; place-items:center; width:42px; height:42px; border-radius:13px; color:#177060; background:#e8f5f0; font-size:22px; }
+        .settings-section-description { margin:0 0 20px; color:#73828d; font-size:13px; line-height:1.9; }
+        .general-settings-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:13px; }
+        .general-setting-item { min-width:0; padding:16px; border:1px solid #e7edef; border-radius:14px; background:#fbfcfc; }
+        .general-setting-item label { display:block; margin-bottom:8px; color:#385363; font-weight:800; }
+        .general-setting-help { display:block; min-height:36px; margin:0 0 9px; color:#839098; font-size:11px; line-height:1.8; }
+        .general-setting-controls { display:flex; align-items:center; gap:9px; }
+        .general-setting-controls input { height:42px; min-width:0; flex:1 1 auto; border:1px solid #dce5e8; border-radius:10px; padding:8px 11px; background:#fff; box-shadow:none; }
+        .general-setting-controls input:focus { border-color:#4d9b8b; outline:0; box-shadow:0 0 0 3px rgba(77,155,139,.13); }
+        .general-setting-controls button { display:inline-flex; align-items:center; gap:5px; min-height:40px; margin:0; border-radius:9px; white-space:nowrap; }
+        .settings-links { display:flex; flex-wrap:wrap; gap:10px; margin:16px 0 0; }
+        .settings-links .btn { display:inline-flex; align-items:center; gap:7px; border-radius:10px; }
+        .settings-section .quota-policy-card,.settings-section .timing-card { margin:0; box-shadow:none; }
+        .timing-card { border:1px solid #e4ebee; }
+        .timing-section { background:#fcfdfd; }
+        .quota-policy-card { border:1px solid #e4ebee; }
+        .wizard-message-card { box-shadow:0 4px 14px rgba(35,51,67,.035); }
+        @@media (max-width: 767px) {
+            .quota-policy-page { padding:8px 0 24px; }
+            .wizard-hero { padding:22px 18px; border-radius:17px; }
+            .wizard-hero h1 { font-size:21px; }
+            .wizard-nav { position:relative; top:auto; overflow-x:auto; flex-wrap:nowrap; }
+            .wizard-nav a { flex:0 0 auto; }
+            .settings-section { padding:17px 14px; border-radius:15px; }
+            .general-settings-grid { grid-template-columns:minmax(0,1fr); }
+            .general-setting-help { min-height:0; }
+            .general-setting-controls { align-items:stretch; flex-direction:column; }
+            .general-setting-controls button { justify-content:center; }
+        }
         @@media (max-width: 767px) {
             .quota-policy-card { padding: 18px; }
             .quota-policy-title { font-size: 19px; }
@@ -358,25 +402,17 @@
 
 <div class="col-md-12">
     <div class="quota-policy-page">
-        <header class="wizard-hero"><h1>تنظیمات سامانه تغذیه</h1><p>سهمیه، چاپ ژتون، زمان رزرو و پیام صفحه‌های ورود را از بخش‌های زیر مدیریت کنید.</p></header>
+        <header class="wizard-hero"><h1>مرکز تنظیمات سامانه</h1><p>تنظیمات عمومی، امنیت حساب‌ها، سهمیه‌بندی، رزرو، چاپ ژتون و پیام‌های ورود را از همین صفحه مدیریت کنید.</p></header>
         <nav class="wizard-nav" aria-label="بخش‌های تنظیمات">
-            <a href="#quota-policy-settings">۱. سهمیه‌بندی</a>
-            <a href="#initial-personnel-login">۲. حساب پرسنل</a>
-            <a href="#food-timing-settings">۳. رزرو و چاپ</a>
-            <a href="#login-page-settings">۴. پیام‌های ورود</a>
-            <a href="@Url.Action("PrinterDiagnostics", "QuotaControl", new { area = "Admin" })">عیب‌یابی چاپگر</a>
+            <a href="#quota-policy-settings"><i class="material-icons">groups</i> سهمیه‌بندی</a>
+            <a href="#general-system-settings"><i class="material-icons">settings</i> عمومی و امنیت</a>
+            <a href="#initial-personnel-login"><i class="material-icons">manage_accounts</i> حساب پرسنل</a>
+            <a href="#food-timing-settings"><i class="material-icons">restaurant</i> رزرو و ژتون</a>
+            <a href="#login-page-settings"><i class="material-icons">campaign</i> پیام‌های ورود</a>
+            <a href="@Url.Action("PrinterDiagnostics", "QuotaControl", new { area = "Admin" })"><i class="material-icons">print</i> عیب‌یابی چاپگر</a>
         </nav>
-        <div style="margin:0 0 15px">
-            <a class="btn btn-default" href="@Url.Action("PrinterDiagnostics", "QuotaControl", new { area = "Admin" })">
-                <i class="material-icons" aria-hidden="true">print</i>
-                عیب‌یابی چاپ ژتون سرور
-            </a>
-        </div>
         <div class="quota-policy-card" id="quota-policy-settings">
-            <h2 class="quota-policy-title">
-                <i class="material-icons" aria-hidden="true">verified_user</i>
-                کنترل سهمیه‌بندی غذا
-            </h2>
+            <h2 class="settings-section-heading"><i class="material-icons" aria-hidden="true">verified_user</i>کنترل سهمیه‌بندی غذا</h2>
             <p class="quota-policy-subtitle">
                 با این گزینه می‌توانید موقتاً رزرو غذا را برای تمام کاربران واردشده آزاد کنید.
                 سهمیه‌های تعریف‌شده حذف یا ویرایش نمی‌شوند.
@@ -420,6 +456,52 @@
 
             <div id="quota-policy-notice" class="quota-policy-notice" role="status"></div>
         </div>
+
+        <section class="settings-section" id="general-system-settings">
+            <h2 class="settings-section-heading"><i class="material-icons" aria-hidden="true">admin_panel_settings</i>تنظیمات عمومی و امنیت حساب</h2>
+            <p class="settings-section-description">اطلاعات تماس سامانه و قواعد امنیت رمز عبور را اینجا یک‌جا نگهداری کنید. تنظیمات رزرو، ورود چهره و پیام‌های ورود در بخش‌های جداگانهٔ همین صفحه هستند.</p>
+            @if (systemSettings.Any())
+            {
+                <div class="general-settings-grid">
+                    @foreach (var setting in systemSettings)
+                    {
+                        var isNumber = setting.Type != ConstantType.Tel && setting.Type != ConstantType.Email && setting.Type != ConstantType.Address;
+                        var minValue = setting.Type == ConstantType.FailedLoginCount ? "1" :
+                            setting.Type == ConstantType.ChangePasswordCycle || setting.Type == ConstantType.PasswordAllowedSameCharacters || setting.Type == ConstantType.PasswordRepaedByOldPass ? "0" : null;
+                        var maxValue = setting.Type == ConstantType.FailedLoginCount ? "10" : null;
+                        var help = setting.Type switch
+                        {
+                            ConstantType.Tel => "شماره تماس نمایش‌داده‌شده در بخش‌های سامانه.",
+                            ConstantType.Email => "نشانی ایمیل تماس یا پشتیبانی سامانه.",
+                            ConstantType.Address => "نشانی یا مشخصات سازمانی سامانه.",
+                            ConstantType.FailedLoginCount => "تعداد تلاش ناموفق مجاز پیش از قفل‌شدن حساب (۱ تا ۱۰).",
+                            ConstantType.ChangePasswordCycle => "فاصلهٔ اجباری تغییر رمز بر حسب روز؛ صفر یعنی بدون اجبار دوره‌ای.",
+                            ConstantType.PasswordAllowedSameCharacters => "حداکثر تعداد نویسه‌های مشترک رمز جدید با رمز قبلی.",
+                            ConstantType.PasswordRepaedByOldPass => "تعداد رمزهای قبلی که برای جلوگیری از تکرار بررسی می‌شوند.",
+                            _ => "مقدار این پارامتر را با دقت تنظیم کنید."
+                        };
+                        <form class="general-setting-item system-setting-form" method="post"
+                              action="@Url.Action("SaveSystemSetting", "QuotaControl", new { area = "Admin" })">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="id" value="@setting.Id" />
+                            <label for="system-setting-@setting.Id">@setting.Title</label>
+                            <small class="general-setting-help">@help</small>
+                            <div class="general-setting-controls">
+                                <input id="system-setting-@setting.Id" name="value" type="@(isNumber ? "number" : setting.Type == ConstantType.Email ? "email" : "text")"
+                                       value="@setting.Value" maxlength="300"
+                                       min="@minValue" max="@maxValue" required />
+                                <button class="btn btn-info" type="submit"><i class="material-icons" aria-hidden="true">save</i>ذخیره</button>
+                            </div>
+                            <div class="timing-notice" role="status"></div>
+                        </form>
+                    }
+                </div>
+            }
+            else
+            {
+                <div class="timing-example">پارامتر عمومی‌ای برای نمایش پیدا نشد. اگر این بخش خالی است، مقادیر عمومی هنوز در جدول پارامترهای سامانه تعریف نشده‌اند.</div>
+            }
+        </section>
 
         <div class="timing-card" id="initial-personnel-login">
             <h3>
@@ -709,6 +791,33 @@
 @section Scripts {
     <script>
         (function () {
+            document.querySelectorAll('.system-setting-form').forEach(function (settingForm) {
+                settingForm.addEventListener('submit', async function (event) {
+                    event.preventDefault();
+                    var saveButton = settingForm.querySelector('button[type="submit"]');
+                    var notice = settingForm.querySelector('.timing-notice');
+                    saveButton.disabled = true;
+                    notice.className = 'timing-notice';
+                    try {
+                        var response = await fetch(settingForm.action, {
+                            method: 'POST', credentials: 'same-origin',
+                            headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                            body: new FormData(settingForm)
+                        });
+                        var result = await response.json();
+                        if (!response.ok || !(result.status === true || result.Status === true))
+                            throw new Error(result.message || result.Message || 'ذخیره تنظیم انجام نشد.');
+                        notice.className = 'timing-notice success';
+                        notice.textContent = result.message || result.Message || 'تنظیم ذخیره شد.';
+                    } catch (error) {
+                        notice.className = 'timing-notice error';
+                        notice.textContent = error.message || 'ارتباط با سامانه برقرار نشد.';
+                    } finally {
+                        saveButton.disabled = false;
+                    }
+                });
+            });
+
             const form = document.getElementById('quota-policy-form');
             const checkbox = document.getElementById('freeReservationEnabled');
             const button = document.getElementById('quota-policy-save');

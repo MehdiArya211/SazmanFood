@@ -1,5 +1,6 @@
 using BLL.Interface;
 using Domain.Constants;
+using Domain.Enums;
 using DTO.Base;
 using Microsoft.Extensions.Options;
 using System.Drawing.Printing;
@@ -42,6 +43,16 @@ public class QuotaControlController : Controller
 
         ViewBag.FreeReservationEnabled =
             _constantManager.IsFreeFoodReservationEnabled();
+        var centralizedSettingTypes = new[]
+        {
+            ConstantType.Tel, ConstantType.Email, ConstantType.Address,
+            ConstantType.FailedLoginCount, ConstantType.ChangePasswordCycle,
+            ConstantType.PasswordAllowedSameCharacters, ConstantType.PasswordRepaedByOldPass
+        };
+        ViewBag.SystemSettings = _constantManager.GetAll()
+            .Where(x => x.IsDeleted == false && centralizedSettingTypes.Contains(x.Type))
+            .OrderBy(x => x.Type)
+            .ToList();
         ViewBag.PasswordLoginMessage = _constantManager.GetLoginPageMessage(false);
         ViewBag.FaceLoginMessage = _constantManager.GetLoginPageMessage(true);
         try
@@ -59,6 +70,46 @@ public class QuotaControlController : Controller
         }
 
         return View();
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public IActionResult SaveSystemSetting(long id, string value)
+    {
+        var user = HttpContext.Session.GetUser();
+        if (user == null || user.RoleId != RoleConstant.Admin || !user.IsEnabled)
+            return StatusCode(StatusCodes.Status403Forbidden, new
+            {
+                Status = false,
+                Message = "فقط مدیر سامانه مجاز به تغییر تنظیمات است."
+            });
+
+        if (string.IsNullOrWhiteSpace(value))
+            return BadRequest(new { Status = false, Message = "مقدار تنظیم را وارد کنید." });
+
+        var setting = _constantManager.GetById(id);
+        var allowedTypes = new[]
+        {
+            ConstantType.Tel, ConstantType.Email, ConstantType.Address,
+            ConstantType.FailedLoginCount, ConstantType.ChangePasswordCycle,
+            ConstantType.PasswordAllowedSameCharacters, ConstantType.PasswordRepaedByOldPass
+        };
+        if (setting == null || setting.IsDeleted == true || !allowedTypes.Contains(setting.Type))
+            return BadRequest(new { Status = false, Message = "تنظیم انتخاب‌شده معتبر نیست." });
+
+        var result = _constantManager.Update(id, value.Trim());
+        if (!result.Status)
+        {
+            _logger.LogWarning(
+                "ذخیره تنظیم عمومی سامانه ناموفق بود. AdminUserId: {AdminUserId}, SettingId: {SettingId}, Type: {Type}, Error: {Error}",
+                user.Id, id, setting.Type, result.Message);
+            return BadRequest(new { Status = false, result.Message });
+        }
+
+        _logger.LogInformation(
+            "تنظیم عمومی سامانه تغییر کرد. AdminUserId: {AdminUserId}, SettingId: {SettingId}, Type: {Type}",
+            user.Id, id, setting.Type);
+        return Json(new { Status = true, Message = "تنظیم با موفقیت ذخیره شد." });
     }
 
     [HttpPost]
