@@ -177,7 +177,7 @@ namespace BLL
                 return new FoodTimingPolicyDTO();
 
             var sections = setting.Value.Split('|');
-            if ((sections.Length != 3 && sections.Length != 5 && sections.Length != 6 && sections.Length != 7) ||
+            if ((sections.Length != 3 && sections.Length != 5 && sections.Length != 6 && sections.Length != 7 && sections.Length != 8) ||
                 !sections[0].StartsWith("p", StringComparison.Ordinal) ||
                 !sections[1].StartsWith("r", StringComparison.Ordinal))
             {
@@ -234,6 +234,7 @@ namespace BLL
 
             var maxPrintCount = 3;
             var logoutFaceUserAfterPrint = false;
+            var faceLogoutDelaySeconds = 0;
             if (sections.Length >= 6 &&
                 (!sections[5].StartsWith("c", StringComparison.Ordinal) ||
                  !int.TryParse(sections[5].Substring(1), out maxPrintCount) ||
@@ -247,6 +248,20 @@ namespace BLL
                     throw new InvalidOperationException("تنظیمات رفتار ورود چهره معتبر نیست.");
                 logoutFaceUserAfterPrint = faceOptions[1] == '1';
             }
+            else if (sections.Length == 8)
+            {
+                var faceOptions = sections[6];
+                if (!faceOptions.StartsWith("f", StringComparison.Ordinal) ||
+                    faceOptions.Length != 2 || (faceOptions[1] != '0' && faceOptions[1] != '1'))
+                    throw new InvalidOperationException("تنظیمات رفتار ورود چهره معتبر نیست.");
+                logoutFaceUserAfterPrint = faceOptions[1] == '1';
+
+                var delayOption = sections[7];
+                if (!delayOption.StartsWith("d", StringComparison.Ordinal) ||
+                    !int.TryParse(delayOption.Substring(1), out faceLogoutDelaySeconds) ||
+                    faceLogoutDelaySeconds < 0 || faceLogoutDelaySeconds > 300)
+                    throw new InvalidOperationException("تأخیر خروج پس از چاپ باید بین صفر تا ۳۰۰ ثانیه باشد.");
+            }
 
             return new FoodTimingPolicyDTO
             {
@@ -254,6 +269,7 @@ namespace BLL
                 PrintStartTime = printParts[1],
                 MaxPrintCount = maxPrintCount,
                 LogoutFaceUserAfterPrint = logoutFaceUserAfterPrint,
+                FaceLogoutDelaySeconds = faceLogoutDelaySeconds,
                 ReservationDeadlineEnabled = sections[1] == "r1",
                 BlockPastDays = sections.Length >= 5 && sections[3] == "b1",
                 BreakfastReservable = flags[0] == '1',
@@ -277,6 +293,9 @@ namespace BLL
 
             if (policy.MaxPrintCount < 1 || policy.MaxPrintCount > 20)
                 return new BaseResult(false, "تعداد مجاز چاپ هر ژتون باید بین ۱ تا ۲۰ باشد.");
+
+            if (policy.FaceLogoutDelaySeconds < 0 || policy.FaceLogoutDelaySeconds > 300)
+                return new BaseResult(false, "تأخیر خروج پس از چاپ باید بین ۰ تا ۳۰۰ ثانیه باشد.");
 
             if (policy.Days == null || policy.Days.Count != 7 ||
                 policy.Days.Select(x => x.DayOfWeek).Distinct().Count() != 7)
@@ -309,7 +328,8 @@ namespace BLL
                     policy.SideDishReservable, policy.SideDishVisible
                 }.Select(x => x ? "1" : "0")) +
                 "|c" + policy.MaxPrintCount +
-                "|f" + (policy.LogoutFaceUserAfterPrint ? "1" : "0");
+                "|f" + (policy.LogoutFaceUserAfterPrint ? "1" : "0") +
+                "|d" + policy.FaceLogoutDelaySeconds;
 
             if (serialized.Length > 300)
                 return new BaseResult(false, "مقادیر تنظیمات زمان‌بندی بیش از حد مجاز است.");

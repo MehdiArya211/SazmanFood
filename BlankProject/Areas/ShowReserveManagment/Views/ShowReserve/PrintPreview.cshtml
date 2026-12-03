@@ -10,6 +10,7 @@
     var deliveryQrImages = ViewBag.DeliveryQrImages as IReadOnlyDictionary<long, string>
         ?? new Dictionary<long, string>();
     var logoutFaceAfterPrint = ViewBag.FaceLoginLogoutAfterPrint is bool logout && logout;
+    var logoutDelaySeconds = ViewBag.FaceLoginLogoutDelaySeconds is int delay ? Math.Clamp(delay, 0, 300) : 0;
 }
 
 <!DOCTYPE html>
@@ -265,6 +266,7 @@
                 }, window.location.origin);
             }
             const logoutFaceAfterPrint = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(logoutFaceAfterPrint));
+            const logoutDelaySeconds = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(logoutDelaySeconds));
             window.foodTicketLogoutAfterPrint = logoutFaceAfterPrint;
             // مرورگر روی همان دستگاهی که کاربر وارد شده است چاپ را شروع می‌کند.
             window.print();
@@ -273,6 +275,7 @@
             if (window.foodTicketLogoutAfterPrint && window.opener) {
                 window.opener.postMessage({
                     type: 'food-ticket-printed-logout',
+                    delaySeconds: logoutDelaySeconds,
                 }, window.location.origin);
             }
             window.close();

@@ -230,6 +230,71 @@ namespace BLL.ReserveManagment
             }
         }
 
+        public BaseResult CancelReservation(long userId, DateTime weekStartDate, long dayId, long? mealId = null)
+        {
+            if (userId <= 0 || dayId <= 0 || (mealId.HasValue && mealId.Value <= 0))
+                return new BaseResult(false, "اطلاعات لغو رزرو معتبر نیست.");
+
+            try
+            {
+                var strategy = _db.Database.CreateExecutionStrategy();
+                return strategy.Execute(() =>
+                {
+                    using var transaction = _db.Database.BeginTransaction(IsolationLevel.Serializable);
+                    var reserve = _db.FoodReserves.FirstOrDefault(x =>
+                        x.UserId == userId &&
+                        x.WeekStartDate == weekStartDate.Date &&
+                        x.WeekEndDate == weekStartDate.Date.AddDays(6));
+                    if (reserve == null)
+                        return new BaseResult(false, "رزروی برای لغو پیدا نشد.");
+
+                    var matchingDetails = _db.FoodReserveDetails
+                        .Where(x => x.FoodReserveId == reserve.Id && x.DayId == dayId &&
+                                    (!mealId.HasValue || x.MealId == mealId.Value))
+                        .ToList();
+                    if (matchingDetails.Count == 0)
+                        return new BaseResult(false, "برای این وعده یا روز رزروی ثبت نشده است.");
+                    if (mealId.HasValue && matchingDetails.Any(x => x.PrintCount > 0))
+                        return new BaseResult(false, "رزروی که ژتون آن چاپ شده قابل لغو نیست.");
+
+                    // در لغو روز، وعده‌هایی که ژتون‌شان چاپ شده حفظ می‌شوند و
+                    // باقی وعده‌های قابل لغو حذف می‌شوند.
+                    var details = matchingDetails.Where(x => x.PrintCount == 0).ToList();
+                    if (details.Count == 0)
+                        return new BaseResult(false, "همه ژتون‌های این روز چاپ شده‌اند و قابل لغو نیستند.");
+
+                    var dayCode = _db.Days.AsNoTracking()
+                        .Where(x => x.Id == dayId)
+                        .Select(x => (int?)x.Code)
+                        .FirstOrDefault();
+                    if (!dayCode.HasValue || dayCode.Value < 1 || dayCode.Value > 7)
+                        return new BaseResult(false, "روز رزرو معتبر نیست.");
+
+                    var cancelledDetailIds = details.Select(d => d.Id).ToArray();
+                    var hasRemainingDetails = _db.FoodReserveDetails.Any(x =>
+                        x.FoodReserveId == reserve.Id && !cancelledDetailIds.Contains(x.Id));
+                    _db.FoodReserveDetails.RemoveRange(details);
+                    if (!hasRemainingDetails)
+                        _db.FoodReserves.Remove(reserve);
+
+                    _db.SaveChanges();
+                    transaction.Commit();
+                    return new BaseResult(true, mealId.HasValue
+                        ? "رزرو این وعده لغو شد."
+                        : matchingDetails.Any(x => x.PrintCount > 0)
+                            ? "رزروهای چاپ‌نشده این روز لغو شدند؛ ژتون‌های چاپ‌شده باقی ماندند."
+                            : "رزروهای این روز لغو شدند.");
+                });
+            }
+            catch (Exception ex)
+            {
+                _printLogger.LogError(ex,
+                    "لغو رزرو غذا ناموفق بود. UserId: {UserId}, WeekStart: {WeekStart}, DayId: {DayId}, MealId: {MealId}",
+                    userId, weekStartDate, dayId, mealId);
+                return new BaseResult(false, "لغو رزرو انجام نشد؛ دوباره تلاش کنید.");
+            }
+        }
+
         public List<FoodReserveDetail> GetFoodReserveDetail(long userId)
         {
             var today = FoodTimingRules.GetIranNow().Date;

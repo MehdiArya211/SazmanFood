@@ -32,6 +32,7 @@
     var selectedDay = ViewBag.SelectedDay is int chosenDay ? chosenDay : 1;
     var maxPrintCount = ViewBag.MaxPrintCount is int printLimit ? printLimit : 3;
     var printableDetailIds = ViewBag.PrintableDetailIds as HashSet<long> ?? new HashSet<long>();
+    var cancellableDetailIds = ViewBag.CancellableDetailIds as HashSet<long> ?? new HashSet<long>();
     DateTime? reservationOpenFrom = ViewBag.ReservationOpenFrom is DateTime openFrom ? openFrom : null;
     DateTime? reservationOpenTo = ViewBag.ReservationOpenTo is DateTime openTo ? openTo : null;
 
@@ -50,6 +51,9 @@
     var nextDay = selectedDay == 7 ? 1 : selectedDay + 1;
     var selectedDayId = Model.Days.FirstOrDefault(d => d.Code == selectedDay)?.Id;
     var selectedDayReservations = Model.ExistingReserveDetails?.Count(detail => detail.DayId == selectedDayId) ?? 0;
+    var selectedDayDetails = Model.ExistingReserveDetails?.Where(detail => detail.DayId == selectedDayId).ToList()
+        ?? new List<Domain.Entities.FoodReservation.FoodReserveDetail>();
+    var canCancelSelectedDay = selectedDayDetails.Any(detail => cancellableDetailIds.Contains(detail.Id));
     var selectedDayHasPrintedTicket = Model.ExistingReserveDetails?.Any(detail =>
         detail.DayId == selectedDayId && detail.PrintCount > 0) == true;
     var kioskHasEditableMeal = Model.Meals.Any(meal =>
@@ -342,6 +346,7 @@
             gap: 10px;
             flex-wrap: wrap;
         }
+        .day-header-actions { display:flex; align-items:center; gap:9px; flex-wrap:wrap; }
 
         .day-name {
             font-size: 15px;
@@ -580,6 +585,13 @@
         .kiosk-print-info { display: flex; align-items: center; gap: 10px; color: #23614d; font-size: 15px; font-weight: 800; }
         .kiosk-print-info .material-icons { font-size: 27px; }
         .kiosk-print-button { min-width: 190px; min-height: 58px; padding: 10px 20px; border-radius: 14px; border: 0; background: #16846e; color: #fff; font-size: 17px; font-weight: 900; touch-action: manipulation; }
+        .cancel-reservation-btn { display:inline-flex; align-items:center; justify-content:center; gap:7px; min-height:46px; padding:9px 13px; border:1px solid #e8b3b0; border-radius:11px; background:#fff8f7; color:#a53835; font:inherit; font-size:13px; font-weight:800; cursor:pointer; touch-action:manipulation; }
+        .cancel-reservation-btn:hover:not(:disabled) { background:#fff0ee; border-color:#cf6d68; }
+        .cancel-reservation-btn:disabled { opacity:.58; cursor:not-allowed; }
+        .cancel-reservation-btn .material-icons { font-size:18px; }
+        .cancel-day-btn { margin:0; min-height:42px; white-space:nowrap; }
+        .kiosk-day-cancel-row { display:flex; align-items:center; justify-content:flex-start; gap:10px; padding:8px 20px 0; }
+        .kiosk-mode .cancel-reservation-btn { min-height:48px; font-size:14px; }
         .kiosk-print-button[aria-disabled="true"] { background: #e3e9ed; color: #4f6575; }
         .kiosk-mode .kiosk-print-actions.unavailable { background: #f6f8fa; border-color: #e2e8ed; }
         .kiosk-mode .kiosk-print-actions.unavailable .kiosk-print-info { color: #536879; }
@@ -993,6 +1005,22 @@
                         <button class="kiosk-nav-button" type="button" disabled title="برنامه فعلاً تا پایان هفته آینده قابل نمایش است">روز بعد ←</button>
                     }
                 </nav>
+                @if (selectedDayReservations > 0)
+                {
+                    <div class="kiosk-day-cancel-row">
+                        <button type="button" class="cancel-reservation-btn cancel-day-btn"
+                                data-day-code="@selectedDay" data-cancel-kind="day"
+                                disabled="@(!canCancelSelectedDay)"
+                                title="@(canCancelSelectedDay ? "لغو همه وعده‌های قابل لغو این روز" : "رزرو چاپ‌شده یا خارج از مهلت لغو است")">
+                            <i class="material-icons" aria-hidden="true">event_busy</i>
+                            لغو وعده‌های قابل لغو روز (@selectedDayReservations وعده)
+                        </button>
+                        @if (!canCancelSelectedDay)
+                        {
+                            <small class="reserve-readonly-note">ژتون چاپ‌شده یا رزرو خارج از مهلت لغو نمی‌شود.</small>
+                        }
+                    </div>
+                }
             }
 
             <div class="reserve-guide">
@@ -1034,6 +1062,9 @@
                         {
                             var dayDate = weekStartDate.AddDays(day.Code - 1).Date;
                             var dayReservations = Model.ExistingReserveDetails?.Count(detail => detail.DayId == day.Id) ?? 0;
+                            var detailsForDay = Model.ExistingReserveDetails?.Where(detail => detail.DayId == day.Id).ToList()
+                                ?? new List<Domain.Entities.FoodReservation.FoodReserveDetail>();
+                            var canCancelDay = detailsForDay.Any(detail => cancellableDetailIds.Contains(detail.Id));
 
                             <tr class="day-header-row @(isDailyReservation && day.Code != selectedDay ? "kiosk-hidden" : "")">
                                 <td colspan="@(2 + (foodPolicy.DessertVisible ? 1 : 0) + (foodPolicy.SideDishVisible ? 1 : 0))" class="day-header">
@@ -1047,9 +1078,20 @@
                                             }
                                         </div>
 
-                                        <span class="label label-default day-reservation-status" data-day-id="@day.Id" data-count="@dayReservations">
-                                            @(dayReservations > 0 ? $"{dayReservations} وعده رزروشده" : "رزروی ثبت نشده است")
-                                        </span>
+                                        <div class="day-header-actions">
+                                            @if (detailsForDay.Count > 0 && !isDailyReservation)
+                                            {
+                                                <button type="button" class="cancel-reservation-btn cancel-day-btn"
+                                                        data-day-code="@day.Code" data-cancel-kind="day"
+                                                        disabled="@(!canCancelDay)"
+                                                        title="@(canCancelDay ? "لغو همه وعده‌های چاپ‌نشده و مجاز این روز" : "ژتون چاپ‌شده یا خارج از مهلت لغو است")">
+                                                    <i class="material-icons" aria-hidden="true">event_busy</i> لغو وعده‌های روز
+                                                </button>
+                                            }
+                                            <span class="label label-default day-reservation-status" data-day-id="@day.Id" data-count="@dayReservations">
+                                                @(dayReservations > 0 ? $"{dayReservations} وعده رزروشده" : "رزروی ثبت نشده است")
+                                            </span>
+                                        </div>
                                     </div>
                                 </td>
                             </tr>
@@ -1065,6 +1107,13 @@
                                 <tr class="meal-row @(isDailyReservation && day.Code != selectedDay ? "kiosk-hidden" : "") @(isDailyReservation && savedDetail != null ? "has-print" : "")" data-day-id="@day.Id" data-meal-id="@meal.Id" data-reserved="@(savedDetail != null ? "true" : "false")">
                                     <td data-label="وعده">
                                         <span class="meal-badge">@meal.Title</span>
+                                        @if (savedDetail != null && cancellableDetailIds.Contains(savedDetail.Id))
+                                        {
+                                            <button type="button" class="cancel-reservation-btn"
+                                                    data-day-code="@day.Code" data-meal-id="@meal.Id" data-cancel-kind="meal">
+                                                <i class="material-icons" aria-hidden="true">cancel</i> لغو این وعده
+                                            </button>
+                                        }
                                         @if (!mealEditable)
                                         {
                                             <small class="reserve-readonly-note">@(savedDetail != null && savedDetail.PrintCount > 0 ? "ژتون چاپ شده؛ غذا قابل تغییر نیست" : foodPolicy.BlockPastDays && dayDate < todayIranDate ? "فقط مشاهده" : "انتخاب غیرفعال")</small>
@@ -1245,6 +1294,13 @@
     </div>
     </div>
 </form>
+<form id="cancel-reservation-form" method="post"
+      action="@Url.Action("CancelReservation", "Reserve", new { area = "ReserveManagment" })" hidden>
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="week" value="@weekOffset" />
+    <input type="hidden" name="selectedDay" value="@selectedDay" />
+    <input type="hidden" name="mealId" value="" />
+</form>
 @if (isFaceLogin && isDailyReservation)
 {
     <form id="kiosk-print-form" method="post" target="food-print-window"
@@ -1300,6 +1356,28 @@
         $(document).ready(function () {
             var kioskMode = @(isDailyReservation ? "true" : "false");
             if (kioskMode) $('.meal-row.kiosk-hidden input').prop('disabled', true);
+            $('.cancel-reservation-btn').on('click', function () {
+                var button = this;
+                var isDay = button.dataset.cancelKind === 'day';
+                var message = isDay
+                    ? 'همه رزروهای قابل لغو این روز حذف می‌شوند. ژتون چاپ‌شده قابل لغو نیست.'
+                    : 'رزرو این وعده لغو می‌شود و دیگر ژتون آن در دسترس نخواهد بود.';
+                var submitCancel = function () {
+                    var cancelForm = document.getElementById('cancel-reservation-form');
+                    cancelForm.elements.namedItem('selectedDay').value = button.dataset.dayCode;
+                    cancelForm.elements.namedItem('mealId').value = isDay ? '' : button.dataset.mealId;
+                    cancelForm.submit();
+                };
+                if (window.swal) {
+                    swal({ title: isDay ? 'لغو رزرو کل روز' : 'لغو رزرو این وعده', text: message, type: 'warning',
+                        showCancelButton: true, confirmButtonText: 'بله، لغو شود',
+                        cancelButtonText: 'بازگشت', confirmButtonClass: 'btn btn-danger',
+                        cancelButtonClass: 'btn btn-default', buttonsStyling: false },
+                        function (confirmed) { if (confirmed) submitCancel(); });
+                } else if (window.confirm(message)) {
+                    submitCancel();
+                }
+            });
             $('.kiosk-print-button').on('click', function () {
                 var button = this;
                 if (button.getAttribute('aria-disabled') === 'true') {
@@ -1320,7 +1398,10 @@
             if (kioskMode) window.addEventListener('message', function (event) {
                 if (event.origin !== window.location.origin || !event.data) return;
                 if (event.data.type === 'food-ticket-printed-logout') {
-                    window.location.assign('/Authentication/Logout');
+                    var logoutDelaySeconds = Math.max(0, Math.min(300, Number(event.data.delaySeconds) || 0));
+                    window.setTimeout(function () {
+                        window.location.assign('/Authentication/Logout');
+                    }, logoutDelaySeconds * 1000);
                     return;
                 }
                 if (event.data.type !== 'food-ticket-print') return;

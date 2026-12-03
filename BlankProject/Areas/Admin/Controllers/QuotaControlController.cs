@@ -192,9 +192,6 @@ public class QuotaControlController : Controller
             Message = "فقط مدیر سیستم مجاز به تغییر تنظیمات رزرو است."
             });
 
-        // فرم زمان‌بندی این گزینه را ارسال نمی‌کند؛ مقدار ذخیره‌شده را حفظ کن.
-        policy.LogoutFaceUserAfterPrint =
-            _constantManager.GetFoodTimingPolicy().LogoutFaceUserAfterPrint;
         var result = _constantManager.SaveFoodTimingPolicy(policy);
         if (!result.Status)
         {

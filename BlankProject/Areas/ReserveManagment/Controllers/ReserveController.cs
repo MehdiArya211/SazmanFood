@@ -197,6 +197,12 @@ namespace Food.Areas.ReserveManagment.Controllers
                     d.PrintCount < printPolicy.MaxPrintCount &&
                     FoodTimingRules.CanPrint(printPolicy, weekStartDate.AddDays(code - 1), now, out _))
                 .Select(d => d.Id).ToHashSet();
+            ViewBag.CancellableDetailIds = (existingReserveDetails ?? new List<FoodReserveDetail>())
+                .Where(d => dayCodes.TryGetValue(d.DayId, out var code) && code >= 1 && code <= 7 &&
+                    d.PrintCount == 0 &&
+                    weekStartDate.AddDays(code - 1).Date >= now.Date &&
+                    FoodTimingRules.CanReserve(timingPolicy, weekStartDate.AddDays(code - 1), now, out _))
+                .Select(d => d.Id).ToHashSet();
             // --------------------------------------
 
             var foodRecords = _foodManager.GetAll().ToList();
@@ -520,6 +526,48 @@ namespace Food.Areas.ReserveManagment.Controllers
                     "خطا در ثبت برنامه غذایی رخ داد. لطفاً دوباره تلاش کنید یا با پشتیبانی تماس بگیرید.";
                 return RedirectToAction("Index", new { week, day = isDailyReservation ? selectedDay : 0 });
             }
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public IActionResult CancelReservation(int week, int selectedDay, long? mealId = null)
+        {
+            var user = HttpContext.Session.GetUser();
+            if (user == null)
+                return RedirectToAction("IndexZP", "Authentication", new { area = "" });
+
+            if (week < 0 || week > 1 || selectedDay < 1 || selectedDay > 7 ||
+                (mealId.HasValue && mealId.Value <= 0))
+                return BadRequest("روز یا وعده انتخاب‌شده معتبر نیست.");
+
+            var now = FoodTimingRules.GetIranNow();
+            var daysFromSaturday = (7 + (now.DayOfWeek - DayOfWeek.Saturday)) % 7;
+            var weekStartDate = now.AddDays(-daysFromSaturday + week * 7).Date;
+            var mealDate = weekStartDate.AddDays(selectedDay - 1).Date;
+            if (mealDate < now.Date)
+            {
+                TempData["Error"] = "رزرو روزهای گذشته قابل لغو نیست.";
+                return RedirectToAction("Index", new { week, day = selectedDay });
+            }
+
+            var policy = _constantManager.GetFoodTimingPolicy();
+            if (!FoodTimingRules.CanReserve(policy, mealDate, now, out var reason))
+            {
+                TempData["Error"] = reason ?? "مهلت لغو رزرو این روز به پایان رسیده است.";
+                return RedirectToAction("Index", new { week, day = selectedDay });
+            }
+
+            if (mealId.HasValue && !_mealManager.GetAll().Any(x => x.Id == mealId.Value))
+                return BadRequest("وعده انتخاب‌شده در سامانه معتبر نیست.");
+
+            var day = ((List<Days>)_foodPlanDayManager.GetAllDay().Model)
+                .FirstOrDefault(x => x.Code == selectedDay);
+            if (day == null)
+                return BadRequest("روز انتخاب‌شده در برنامه غذایی تعریف نشده است.");
+
+            var result = _foodReserveManager.CancelReservation(user.Id, weekStartDate, day.Id, mealId);
+            TempData[result.Status ? "Success" : "Error"] = result.Message;
+            return RedirectToAction("Index", new { week, day = selectedDay });
         }
 
         /// <summary>

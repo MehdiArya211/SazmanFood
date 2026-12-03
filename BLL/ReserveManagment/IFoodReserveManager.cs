@@ -34,5 +34,7 @@ namespace BLL.ReserveManagment
             FoodReserveDTO model,
             IReadOnlyCollection<(long DayId, long MealId)> editableSlots);
 
+        BaseResult CancelReservation(long userId, DateTime weekStartDate, long dayId, long? mealId = null);
+
     }
 }

@@ -222,6 +222,8 @@ namespace Food.Areas.ShowReserveManagment.Controllers
             ViewBag.PrintUserName = user.FullName;
             ViewBag.FaceLoginLogoutAfterPrint =
                 faceLogin && facePolicy.LogoutFaceUserAfterPrint;
+            ViewBag.FaceLoginLogoutDelaySeconds =
+                faceLogin ? Math.Clamp(facePolicy.FaceLogoutDelaySeconds, 0, 300) : 0;
             ViewBag.DeliveryQrImages = deliveryQrImages;
             _logger.LogInformation(
                 "پیش‌نمایش چاپ ژتون در مرورگر ایجاد شد. UserId: {UserId}, DetailIds: {DetailIds}",

@@ -504,6 +504,20 @@
                 </section>
                 <section class="timing-section">
                     <div class="timing-section-heading">
+                        <input type="checkbox" id="logoutFaceUserAfterPrint"
+                               name="LogoutFaceUserAfterPrint" value="true"
+                               checked="@timing.LogoutFaceUserAfterPrint" />
+                        <label for="logoutFaceUserAfterPrint" style="margin:0;cursor:pointer">
+                            پس از چاپ ژتون در ورود با چهره، کاربر از سامانه خارج شود
+                        </label>
+                    </div>
+                    <label for="faceLogoutDelaySeconds" class="timing-help">چند ثانیه پس از بسته‌شدن پنجره چاپ خارج شود؟</label>
+                    <input id="faceLogoutDelaySeconds" name="FaceLogoutDelaySeconds" type="number" min="0" max="300"
+                           class="timing-time-input" value="@timing.FaceLogoutDelaySeconds" />
+                    <p class="timing-help">عدد صفر یعنی خروج بلافاصله انجام شود. مقدار مجاز: ۰ تا ۳۰۰ ثانیه.</p>
+                </section>
+                <section class="timing-section">
+                    <div class="timing-section-heading">
                         <input type="checkbox" id="reservationDeadlineEnabled"
                                name="ReservationDeadlineEnabled" value="true"
                                checked="@timing.ReservationDeadlineEnabled" />

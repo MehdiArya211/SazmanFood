@@ -21,6 +21,9 @@ namespace DTO.Base
         /// <summary>پس از چاپ مرورگری ژتون در نشست چهره، نشست کاربر بسته شود.</summary>
         public bool LogoutFaceUserAfterPrint { get; set; } = false;
 
+        /// <summary>تأخیر خروج از نشست چهره پس از پایان پنجره چاپ، بر حسب ثانیه.</summary>
+        public int FaceLogoutDelaySeconds { get; set; } = 0;
+
         public bool BreakfastReservable { get; set; } = true;
         public bool BreakfastVisible { get; set; } = true;
         public bool LunchReservable { get; set; } = true;
