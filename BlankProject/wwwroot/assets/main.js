@@ -137,6 +137,27 @@ var loadMenus = function () {
         function (res) {
             $('.sidebar-wrapper .main-nav').html(res);
 
+            // در برخی لینک‌های قدیمی، اطلاعات Area/Action منو با RouteData
+            // دقیقاً یکسان نیست؛ مسیر واقعی را به‌عنوان fallback تطبیق بده.
+            var normalizePath = function (path) {
+                path = (path || '').toLowerCase();
+                while (path.length > 1 && path.charAt(path.length - 1) === '/')
+                    path = path.substring(0, path.length - 1);
+                return path;
+            };
+            var hasActiveLeaf = $('.sidebar-wrapper .main-nav .nav-item.active').filter(function () {
+                return $(this).children('.collapse').length === 0;
+            }).length > 0;
+            if (!hasActiveLeaf) {
+                var currentPath = normalizePath(window.location.pathname);
+                var pathMatches = $('.sidebar-wrapper .main-nav a[href]').filter(function () {
+                    var linkPath = this.pathname || '';
+                    return normalizePath(linkPath) === currentPath;
+                });
+                if (pathMatches.length === 1)
+                    pathMatches.closest('.nav-item').addClass('active');
+            }
+
             //باز کردن والدهای منو انتخاب شده
             var navs = $('.nav-item.active').parents('.nav-item');
             var collapse = $('.nav-item.active').parents('.collapse');

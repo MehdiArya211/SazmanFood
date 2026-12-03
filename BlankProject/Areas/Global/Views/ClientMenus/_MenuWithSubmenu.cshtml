@@ -1,15 +1,23 @@
 ﻿@model DTO.Menu.MenuSessionDTO
+@using System
+@using System.Linq
+@{
+    var isActiveBranch = Model.SubMenus != null && Model.SubMenus.Any(item =>
+        string.Equals(ViewBag.Area as string, item.Area, StringComparison.OrdinalIgnoreCase) &&
+        string.Equals(ViewBag.Controller as string, item.Controller, StringComparison.OrdinalIgnoreCase) &&
+        string.Equals(ViewBag.Action as string, item.Action, StringComparison.OrdinalIgnoreCase));
+}
 
 
-<li class="nav-item">
-    <a data-toggle="collapse" href="@("#menu" + Model.Id)">
+<li class="nav-item @(isActiveBranch ? "active" : "")">
+    <a data-toggle="collapse" href="@("#menu" + Model.Id)" aria-expanded="@(isActiveBranch ? "true" : "false")">
         <i class="@(Model.Icon == null ? "" : "material-icons")">@(Model.Icon ?? Model.Title.Substring(0,3))</i>
         <p>
             @Model.Title
             <b class="caret"></b>
         </p>
     </a>
-    <div class="collapse" id="@("menu" + Model.Id)">
+    <div class="collapse @(isActiveBranch ? "in" : "")" id="@("menu" + Model.Id)">
         <ul class="nav">
 
             @{
