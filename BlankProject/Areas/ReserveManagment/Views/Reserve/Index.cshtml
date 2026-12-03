@@ -771,17 +771,31 @@
         }
 
         .reserve-form:has(.reserve-page.kiosk-mode) {
-            height: calc(100dvh - 88px);
-            max-height: calc(100dvh - 88px);
+            display: flex;
+            flex-direction: column;
+            height: calc(100dvh - 160px);
+            max-height: calc(100dvh - 160px);
+            min-height: 0;
             overflow: hidden;
-            zoom: 1;
         }
 
-        .kiosk-mode .reserve-container,
-        .kiosk-mode .reserve-card {
+        .reserve-page.kiosk-mode {
+            display: flex;
+            flex: 1 1 auto;
+            min-height: 0;
+            height: 100%;
+            padding: 3px 0 8px;
+        }
+
+        .kiosk-mode .reserve-container {
+            display: flex;
+            flex: 1 1 auto;
             height: 100%;
             max-height: 100%;
+            min-height: 0;
         }
+
+        .kiosk-mode .reserve-card { flex: 1 1 auto; min-height: 0; }
 
         .kiosk-mode .reserve-card {
             display: flex;
@@ -818,18 +832,9 @@
         .kiosk-mode .reserve-sticky-text { font-size: 11px; line-height: 1.4; }
         .kiosk-mode .reserve-submit { min-height: 44px; min-width: 150px; font-size: 14px; }
 
-        @@media (max-height: 900px) {
-            .reserve-form:has(.reserve-page.kiosk-mode) { zoom: .9; }
-        }
-        @@media (max-height: 800px) {
-            .reserve-form:has(.reserve-page.kiosk-mode) { zoom: .82; }
-        }
-        @@media (max-height: 700px) {
-            .reserve-form:has(.reserve-page.kiosk-mode) { zoom: .74; }
-        }
         @@media (max-height: 650px) {
-            .reserve-form:has(.reserve-page.kiosk-mode) { height: calc(100dvh - 72px); max-height: calc(100dvh - 72px); zoom: .68; }
-            .kiosk-mode .reserve-head { padding: 5px 10px; }
+            .reserve-form:has(.reserve-page.kiosk-mode) { height: calc(100dvh - 130px); max-height: calc(100dvh - 130px); }
+            .kiosk-mode .reserve-head { padding: 6px 12px; }
             .kiosk-mode .kiosk-day-navigation { padding: 4px 8px; }
             .kiosk-mode .reserve-content { padding: 4px 8px; }
             .kiosk-mode .reserve-table tr.meal-row { margin-top: 2px; }
@@ -841,7 +846,11 @@
         }
 
         @@media (max-height: 550px) {
-            .reserve-form:has(.reserve-page.kiosk-mode) { zoom: .6; }
+            .reserve-form:has(.reserve-page.kiosk-mode) { height: calc(100dvh - 112px); max-height: calc(100dvh - 112px); }
+            .kiosk-mode .reserve-head-icon { width: 36px; height: 36px; flex-basis: 36px; }
+            .kiosk-mode .reserve-title { font-size: 17px; }
+            .kiosk-mode .kiosk-nav-button { min-height: 42px; }
+            .kiosk-mode .reserve-table-wrap { overflow-y: auto; }
         }
 
         @@media (max-width: 767px) {
