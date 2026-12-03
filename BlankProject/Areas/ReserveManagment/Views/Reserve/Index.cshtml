@@ -1478,8 +1478,8 @@
                     swal({ title: isDay ? 'لغو رزرو کل روز' : 'لغو رزرو این وعده', text: message, type: 'warning',
                         showCancelButton: true, confirmButtonText: 'بله، لغو شود',
                         cancelButtonText: 'بازگشت', confirmButtonClass: 'btn btn-danger',
-                        cancelButtonClass: 'btn btn-default', buttonsStyling: false },
-                        function (confirmed) { if (confirmed) submitCancel(); });
+                        cancelButtonClass: 'btn btn-default', buttonsStyling: false })
+                        .then(function (confirmed) { if (confirmed) submitCancel(); });
                 } else if (window.confirm(message)) {
                     submitCancel();
                 }
@@ -1556,11 +1556,11 @@
             updateSelectionCount();
 
             var result = document.getElementById('reserve-result');
-            if (result) {
+            if (result && result.dataset.kind === 'error') {
                 swal({
-                    title: result.dataset.kind === 'success' ? 'برنامه غذایی ثبت شد' : 'ثبت برنامه غذایی انجام نشد',
+                    title: 'ثبت برنامه غذایی انجام نشد',
                     text: result.dataset.message,
-                    type: result.dataset.kind,
+                    type: 'error',
                     confirmButtonText: 'متوجه شدم',
                     confirmButtonClass: 'btn btn-rose',
                     buttonsStyling: false
