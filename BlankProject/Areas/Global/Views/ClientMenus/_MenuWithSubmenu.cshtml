@@ -10,20 +10,32 @@
         title.Contains("برنامه غذایی") ? "calendar_month" :
         title.Contains("رزرو") ? "event_available" :
         title.Contains("لاگ") ? "assignment" : "folder_open";
-    var isActiveBranch = Model.SubMenus != null && Model.SubMenus.Any(item =>
-        (string.Equals(ViewBag.Area as string, item.Area, StringComparison.OrdinalIgnoreCase) &&
-         string.Equals(ViewBag.Controller as string, item.Controller, StringComparison.OrdinalIgnoreCase) &&
-         string.Equals(ViewBag.Action as string, item.Action, StringComparison.OrdinalIgnoreCase)) ||
-        (item.Title != null &&
-         ((item.Title.Contains("ورود اولیه پرسنل") || item.Title.Contains("آماده‌سازی ورود")) &&
-          string.Equals(ViewBag.Controller as string, "quotacontrol", StringComparison.OrdinalIgnoreCase) &&
-          string.Equals(ViewBag.Action as string, "index", StringComparison.OrdinalIgnoreCase)) ||
-         ((item.Title.Contains("ورود چهره") || (item.Title.Contains("رزرو") && item.Title.Contains("چاپ ژتون"))) &&
-          string.Equals(ViewBag.Controller as string, "quotacontrol", StringComparison.OrdinalIgnoreCase) &&
-          string.Equals(ViewBag.Action as string, "index", StringComparison.OrdinalIgnoreCase)) ||
-         ((item.Title.Contains("عیب‌یابی چاپگر") || item.Title.Contains("عیب یابی چاپگر")) &&
-          string.Equals(ViewBag.Controller as string, "quotacontrol", StringComparison.OrdinalIgnoreCase) &&
-          string.Equals(ViewBag.Action as string, "printerdiagnostics", StringComparison.OrdinalIgnoreCase)))));
+    var isActiveBranch = false;
+    if (Model.SubMenus != null)
+    {
+        foreach (var item in Model.SubMenus)
+        {
+            var itemTitle = item.Title ?? string.Empty;
+            var isCurrentMenu =
+                string.Equals(ViewBag.Area as string, item.Area, StringComparison.OrdinalIgnoreCase) &&
+                string.Equals(ViewBag.Controller as string, item.Controller, StringComparison.OrdinalIgnoreCase) &&
+                string.Equals(ViewBag.Action as string, item.Action, StringComparison.OrdinalIgnoreCase);
+            var isQuotaControl = string.Equals(ViewBag.Controller as string, "quotacontrol", StringComparison.OrdinalIgnoreCase);
+            var isQuotaSettings = isQuotaControl &&
+                string.Equals(ViewBag.Action as string, "index", StringComparison.OrdinalIgnoreCase) &&
+                (itemTitle.Contains("ورود اولیه پرسنل") || itemTitle.Contains("آماده‌سازی ورود") ||
+                 itemTitle.Contains("ورود چهره") || (itemTitle.Contains("رزرو") && itemTitle.Contains("چاپ ژتون")));
+            var isPrinterDiagnostics = isQuotaControl &&
+                string.Equals(ViewBag.Action as string, "printerdiagnostics", StringComparison.OrdinalIgnoreCase) &&
+                (itemTitle.Contains("عیب‌یابی چاپگر") || itemTitle.Contains("عیب یابی چاپگر"));
+
+            if (isCurrentMenu || isQuotaSettings || isPrinterDiagnostics)
+            {
+                isActiveBranch = true;
+                break;
+            }
+        }
+    }
 }
 
 
