@@ -78,6 +78,54 @@
     <link href="~/assets/selectize/selectize.bootstrap3.css" rel="stylesheet" />
 
     <style>
+        /* SelectPicker داخل پنجرهٔ برنامه غذایی از تم خاکستری سراسری جدا می‌شود. */
+        #base-modal .bootstrap-select > .dropdown-toggle,
+        #base-modal .bootstrap-select > .dropdown-toggle.select-with-transition {
+            min-height: 44px;
+            border: 1px solid #d5e0e8 !important;
+            border-radius: 10px !important;
+            background: #fff !important;
+            background-image: none !important;
+            color: #34495e !important;
+            box-shadow: 0 2px 6px rgba(37, 58, 76, .05) !important;
+            text-shadow: none !important;
+        }
+
+        #base-modal .bootstrap-select > .dropdown-toggle:hover,
+        #base-modal .bootstrap-select > .dropdown-toggle:focus,
+        #base-modal .bootstrap-select.open > .dropdown-toggle {
+            border-color: #76a99b !important;
+            background: #fff !important;
+            color: #214f46 !important;
+            box-shadow: 0 0 0 3px rgba(39, 125, 102, .12) !important;
+            outline: 0;
+        }
+
+        #base-modal .bootstrap-select .dropdown-menu {
+            border: 1px solid #dce5eb;
+            border-radius: 10px;
+            background: #fff;
+            box-shadow: 0 10px 24px rgba(37, 58, 76, .12);
+        }
+
+        #base-modal .bootstrap-select .dropdown-menu > li > a {
+            padding: 9px 14px;
+            color: #34495e;
+        }
+
+        #base-modal .bootstrap-select .dropdown-menu > li > a:hover,
+        #base-modal .bootstrap-select .dropdown-menu > li.selected > a {
+            background: #edf7f3;
+            color: #17624f;
+        }
+
+        #base-modal .bootstrap-select .bs-searchbox input {
+            min-height: 38px;
+            border: 1px solid #d5e0e8;
+            border-radius: 8px;
+            box-shadow: none;
+        }
+
         .parameters-section .delete {
             transform: translateY(15px);
         }
