@@ -9,6 +9,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Services.SessionServices;
 using BLL;
+using Domain.Entities.LogSystem;
 
 namespace Food.Areas.FoodPlan.Controllers
 {
