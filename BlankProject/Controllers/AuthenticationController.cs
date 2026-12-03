@@ -676,7 +676,7 @@ public class AuthenticationController : Controller
             accountOutcome = "Existing";
         }
         if (isPendingInitialLogin && user != null &&
-            (user.PersonId != pendingPersonId ||
+            (user.PersonId.HasValue && user.PersonId.Value != pendingPersonId ||
              !string.Equals(user.Username, pendingPersonnelCode,
                  StringComparison.Ordinal)))
         {
@@ -729,14 +729,17 @@ public class AuthenticationController : Controller
                 var lookupResult = person == null
                     ? personnelHttpStatus == 404 ? "NotFound" : "EmptyResponse"
                     : !sameCode ? "CodeMismatch"
-                    : isPendingInitialLogin && person.Id <= 0 ? "InvalidPersonId"
-                    : isPendingInitialLogin && person.Id != pendingPersonId ? "PersonIdMismatch" : "Found";
+                    // بعضی نسخه‌های سرویس کد پرسنلی را برمی‌گردانند اما شناسه داخلی (Id) را نه.
+                    // کد پرسنلیِ تطبیق‌داده‌شده برای ایجاد حساب کافی است؛ شناسه فقط در صورت وجود باید تطبیق کند.
+                    : isPendingInitialLogin && person.Id > 0 && person.Id != pendingPersonId
+                        ? "PersonIdMismatch"
+                        : "Found";
                 if (lookupResult == "Found" && person.Id <= 0)
                     lookupResult = "FoundWithoutPersonId";
                 lookupOutcome = lookupResult;
                 _logger.LogInformation(
-                    "ورود چهره: نتیجه استعلام پرسنل. KioskId: {KioskId}, EnrollId: {EnrollId}, HttpStatus: {HttpStatus}, Result: {Result}, RequestedCodeLength: {RequestedLength}, ReturnedCodeLength: {ReturnedLength}, DurationMs: {DurationMs}",
-                    kioskId, enrollId, personnelHttpStatus, lookupResult,
+                    "ورود چهره: نتیجه استعلام پرسنل. KioskId: {KioskId}, EnrollId: {EnrollId}, HttpStatus: {HttpStatus}, Result: {Result}, ReturnedPersonIdPresent: {PersonIdPresent}, RequestedCodeLength: {RequestedLength}, ReturnedCodeLength: {ReturnedLength}, DurationMs: {DurationMs}",
+                    kioskId, enrollId, personnelHttpStatus, lookupResult, person?.Id > 0,
                     lookupCodeLength, returnedCodeLength, lookupTimer.ElapsedMilliseconds);
 
                 if (lookupResult != "Found" && lookupResult != "FoundWithoutPersonId")
@@ -749,8 +752,8 @@ public class AuthenticationController : Controller
                             "سرویس پرسنلی پاسخ موفق اما بدون اطلاعات قابل استفاده برگرداند.",
                         "CodeMismatch" =>
                             "کد پرسنلی پاسخ سرویس با کد شناسایی‌شده توسط دستگاه مطابقت ندارد.",
-                        "InvalidPersonId" =>
-                            "اطلاعات پرسنلی دریافت شد، اما شناسه فرد در سرویس معتبر نیست.",
+                        "PersonIdMismatch" =>
+                            "شناسه داخلی پاسخ سرویس با اطلاعات ورود اولیه مطابقت ندارد. با مدیر سامانه تماس بگیرید.",
                         _ =>
                             "هویت پرسنل با درخواست ورود اولیه مطابقت ندارد."
                     };
@@ -817,7 +820,7 @@ public class AuthenticationController : Controller
         // حساب‌هایی که از قبل به فرد متصل‌اند نباید هنگام ورود اولیه
         // به صورت ناخواسته زیر نام کاربری جدید به تغییر رمز هدایت شوند.
         if (isPendingInitialLogin && user != null &&
-            (user.PersonId != pendingPersonId ||
+            (user.PersonId.HasValue && user.PersonId.Value != pendingPersonId ||
              !string.Equals(user.Username, pendingPersonnelCode,
                  StringComparison.Ordinal)))
         {
