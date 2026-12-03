@@ -957,6 +957,30 @@
             .kiosk-mode .reserve-sticky-inner { flex-direction: row; align-items: center; }
             .kiosk-mode .reserve-submit { min-width: 125px; }
         }
+        /* چیدمان روزانه: هر بخش به اندازهٔ محتوایش جا می‌گیرد؛ وعده‌ها در صورت نیاز داخل کارت پیمایش می‌شوند. */
+        .kiosk-mode .reserve-card { flex: 0 1 auto; max-height: 100%; overflow: hidden; }
+        .kiosk-mode .reserve-content { flex: 0 1 auto; min-height: 0; gap: 8px; }
+        .kiosk-mode .reserve-table-wrap { min-height: 0; flex: 0 1 auto; }
+        .kiosk-mode .reserve-sticky { margin-top: 0; padding: 0 12px 10px; }
+        .kiosk-mode .reserve-sticky-inner { min-height: 58px; border-radius: 12px; }
+        .kiosk-mode .reserve-print-notice { width: auto; max-width: 100%; margin: 0; padding: 9px 13px; align-self: flex-start; }
+        .kiosk-mode .kiosk-day-cancel-row { padding: 7px 12px 0; }
+        .kiosk-mode .kiosk-day-cancel-row .reserve-readonly-note { margin: 0; background: #fff8eb; color: #745a30; }
+        .kiosk-mode .reserve-table tr.meal-row { align-items: stretch; margin-top: 0; }
+        .kiosk-mode .reserve-table > tbody > tr.meal-row > td:first-child { flex-basis: 155px; width: 155px; justify-content: center; }
+        .kiosk-mode .reserve-table > tbody > tr.meal-row > td:nth-child(2) { min-height: 90px; justify-content: center; }
+        .kiosk-mode .reserve-table tr.meal-row:not(.has-print) { margin-bottom: 0; }
+        .kiosk-mode .reserve-locked-status { line-height: 1.6; }
+        .kiosk-mode span.reserve-locked-action { display: inline-flex; align-items: center; cursor: default; }
+        @@media (max-width: 767px) {
+            .kiosk-mode .reserve-head { gap: 8px; }
+            .kiosk-mode .reserve-head .kiosk-range-card { order: 3; width: 100%; justify-content: center; }
+            .kiosk-mode .reserve-logout { order: 2; }
+            .kiosk-mode .reserve-table > tbody > tr.meal-row > td:first-child { flex-basis: 105px; width: 105px; }
+            .kiosk-mode .reserve-table > tbody > tr.meal-row > td:nth-child(2) { flex-basis: calc(100% - 105px); }
+            .kiosk-mode .reserve-sticky-inner { flex-wrap: wrap; }
+            .kiosk-mode .reserve-submit { width: 100%; }
+        }
     </style>
 }
 @if (reservationDeadlineEnabled)
@@ -1087,20 +1111,15 @@
                         <button class="kiosk-nav-button" type="button" disabled title="برنامه فعلاً تا پایان هفته آینده قابل نمایش است">روز بعد ←</button>
                     }
                 </nav>
-                @if (selectedDayReservations > 0)
+                @if (selectedDayReservations > 0 && canCancelSelectedDay)
                 {
                     <div class="kiosk-day-cancel-row">
                         <button type="button" class="cancel-reservation-btn cancel-day-btn"
                                 data-day-code="@selectedDay" data-cancel-kind="day"
-                                disabled="@(!canCancelSelectedDay)"
-                                title="@(canCancelSelectedDay ? "لغو همه وعده‌های قابل لغو این روز" : "رزرو چاپ‌شده یا خارج از مهلت لغو است")">
+                                title="لغو همه وعده‌های قابل لغو این روز">
                             <i class="material-icons" aria-hidden="true">event_busy</i>
                             لغو وعده‌های قابل لغو روز (@selectedDayReservations وعده)
                         </button>
-                        @if (!canCancelSelectedDay)
-                        {
-                            <small class="reserve-readonly-note">ژتون چاپ‌شده یا رزرو خارج از مهلت لغو نمی‌شود.</small>
-                        }
                     </div>
                 }
             }
@@ -1361,15 +1380,15 @@
                             @(isDailyReservation ? "ثبت غذای این روز" : "ثبت نهایی برنامه غذایی")
                         </button>
                     }
-                    else
+                    else if (!(isDailyReservation && selectedDayHasPrintedTicket && !kioskHasEditableMeal))
                     {
-                        <button type="button" class="reserve-locked-action" disabled>
+                        <span class="reserve-locked-action" role="status">
                             @(isDailyReservation && selectedDayReservations > 0
                                 ? (selectedDayHasPrintedTicket ? "غذای چاپ‌شده قابل تغییر نیست" : "امکان ویرایش این روز وجود ندارد")
                                 : (reservationDeadlineEnabled || foodPolicy.BlockPastDays) && closedReservationSlotsCount > 0
                                     ? "مهلت رزرو به پایان رسیده است"
                                     : "در این روز موردی برای رزرو در دسترس نیست")
-                        </button>
+                        </span>
                     }
                 </div>
             </div>
