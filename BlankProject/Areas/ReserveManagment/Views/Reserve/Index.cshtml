@@ -844,6 +844,73 @@
         .kiosk-mode .reserve-sticky-text { font-size: 11px; line-height: 1.4; }
         .kiosk-mode .reserve-submit { min-height: 44px; min-width: 150px; font-size: 14px; }
 
+        /* کارت وعده‌ها بر اساس محتوا اندازه می‌گیرد؛ ارتفاع خالی صفحه به ردیف غذا تحمیل نمی‌شود. */
+        .kiosk-mode .reserve-content { align-items: stretch; }
+        .kiosk-mode .reserve-table-wrap {
+            flex: 0 1 auto;
+            max-height: 100%;
+            overflow-x: hidden;
+            overflow-y: auto;
+            scrollbar-gutter: stable;
+        }
+        .kiosk-mode .reserve-table tbody { height: auto; }
+        .kiosk-mode .reserve-table tr.meal-row { align-items: flex-start; }
+        .kiosk-mode .reserve-table > tbody > tr.meal-row > td:first-child,
+        .kiosk-mode .reserve-table > tbody > tr.meal-row > td:nth-child(2) { justify-content: flex-start; }
+
+        /* تفاوت وضعیت فعال و غیرفعال باید در نگاه اول روشن باشد. */
+        .cancel-reservation-btn {
+            min-height: 44px;
+            border-color: #d98b86;
+            background: #fff5f3;
+            color: #8f2825;
+            transition: background-color .16s ease, border-color .16s ease, box-shadow .16s ease;
+        }
+        .cancel-reservation-btn:hover:not(:disabled) {
+            background: #ffe8e5;
+            border-color: #b94a45;
+            box-shadow: 0 2px 8px rgba(143, 40, 37, .12);
+        }
+        .cancel-reservation-btn:disabled {
+            border-color: #d9e0e5;
+            background: #f0f3f5;
+            color: #637381;
+            opacity: 1;
+        }
+        .kiosk-mode .cancel-reservation-btn { min-height: 44px; }
+        .kiosk-day-cancel-row { flex-wrap: wrap; padding-bottom: 4px; }
+        .kiosk-day-cancel-row .reserve-readonly-note {
+            margin: 0;
+            padding: 6px 10px;
+            border-radius: 9px;
+            background: #f3f5f7;
+            color: #536474;
+            font-size: 12px;
+            line-height: 1.7;
+        }
+        .reserve-readonly-note { color: #586879; font-size: 12px; line-height: 1.7; }
+        .kiosk-mode .reserve-readonly-note { margin-top: 7px; }
+        .kiosk-mode .meal-row.is-printed > td:first-child { border-right: 3px solid #d5a252 !important; }
+        .kiosk-mode .kiosk-print-actions { min-height: 58px; }
+        .kiosk-mode .kiosk-print-actions.unavailable { border-style: dashed; }
+        .kiosk-mode .kiosk-print-button { min-height: 44px; border-radius: 11px; }
+        .kiosk-mode .reserve-sticky-inner { border-color: #d8e4e9; }
+        .kiosk-mode .reserve-sticky-text { color: #46596a; font-size: 12px; }
+        .reserve-submit:focus-visible,
+        .cancel-reservation-btn:focus-visible,
+        .kiosk-nav-button:focus-visible,
+        .kiosk-print-button:focus-visible,
+        .reserve-logout:focus-visible,
+        .chip-input:focus-visible + .chip {
+            outline: 3px solid #1d7f70;
+            outline-offset: 3px;
+        }
+        .kiosk-print-button[aria-disabled="true"] { cursor: not-allowed; }
+        @@media (prefers-reduced-motion: reduce) {
+            .cancel-reservation-btn, .chip { transition: none; }
+            .chip:hover { transform: none; }
+        }
+
         @@media (max-height: 650px) {
             .reserve-form:has(.reserve-page.kiosk-mode) { height: calc(100dvh - 130px); max-height: calc(100dvh - 130px); }
             .kiosk-mode .reserve-head { padding: 6px 12px; }
@@ -1104,7 +1171,7 @@
                                 var mealCanChange = allowedSlots.Contains($"{dayDate:yyyyMMdd}_{meal.Id}");
                                 var mealEditable = mealCanChange && mainFoods.Count > 0 &&
                                     (savedDetail == null || savedDetail.PrintCount == 0);
-                                <tr class="meal-row @(isDailyReservation && day.Code != selectedDay ? "kiosk-hidden" : "") @(isDailyReservation && savedDetail != null ? "has-print" : "")" data-day-id="@day.Id" data-meal-id="@meal.Id" data-reserved="@(savedDetail != null ? "true" : "false")">
+                                <tr class="meal-row @(isDailyReservation && day.Code != selectedDay ? "kiosk-hidden" : "") @(isDailyReservation && savedDetail != null ? "has-print" : "") @(isDailyReservation && savedDetail != null && savedDetail.PrintCount > 0 ? "is-printed" : "")" data-day-id="@day.Id" data-meal-id="@meal.Id" data-reserved="@(savedDetail != null ? "true" : "false")">
                                     <td data-label="وعده">
                                         <span class="meal-badge">@meal.Title</span>
                                         @if (savedDetail != null && cancellableDetailIds.Contains(savedDetail.Id))
