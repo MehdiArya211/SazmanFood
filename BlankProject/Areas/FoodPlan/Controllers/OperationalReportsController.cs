@@ -1,4 +1,6 @@
 using System.Globalization;
+using System.Text.Json;
+using System.Text.RegularExpressions;
 using Domain.Constants;
 using Domain.Entities.Garrison;
 using Filters;
@@ -33,6 +35,10 @@ namespace Food.Areas.FoodPlan.Controllers
             public int PrintCount { get; init; }
             public string Message { get; init; } = "";
             public string Level { get; init; } = "";
+            public string Page { get; init; } = "";
+            public string Operation { get; init; } = "";
+            public string Explanation { get; init; } = "";
+            public string TechnicalDetails { get; init; } = "";
         }
 
         public sealed class ReportModel
@@ -207,7 +213,13 @@ namespace Food.Areas.FoodPlan.Controllers
                     {
                         Date = UtcToIranLocal(x.TimeStamp),
                         Level = x.Level ?? "Error",
-                        Message = x.Exception ?? x.Message ?? "شرحی ثبت نشده است"
+                        Page = GetErrorPage(x),
+                        Operation = GetErrorOperation(x),
+                        Explanation = ExplainError(x.Exception, x.Message),
+                        Message = x.Message ?? "خطای سامانه",
+                        TechnicalDetails = string.IsNullOrWhiteSpace(x.Exception)
+                            ? x.Message ?? "جزئیات فنی ثبت نشده است"
+                            : x.Exception
                     }).ToList();
                 model = CopyWithRows(model, errorLogs);
             }
@@ -233,6 +245,112 @@ namespace Food.Areas.FoodPlan.Controllers
             MissingPersonCodes = m.MissingPersonCodes,
             InvalidDayCodes = m.InvalidDayCodes, Rows = rows
         };
+
+        private static string GetErrorPage(SeriLog log)
+        {
+            var path = GetLogProperty(log.Properties, "RequestPath", "Path", "RequestUrl", "Url");
+            var endpoint = GetLogProperty(log.Properties, "EndpointName", "ActionName", "Endpoint");
+            if (!string.IsNullOrWhiteSpace(path))
+            {
+                var normalized = path.Split('?', '#')[0].TrimEnd('/');
+                var friendly = normalized.Contains("OperationalReports/Errors", StringComparison.OrdinalIgnoreCase)
+                    ? "گزارش خطاهای سامانه"
+                    : normalized.Contains("Authentication", StringComparison.OrdinalIgnoreCase)
+                        ? "ورود به سامانه"
+                        : normalized.Contains("Reserve", StringComparison.OrdinalIgnoreCase)
+                            ? "رزرو غذا"
+                            : normalized.Contains("QuotaControl", StringComparison.OrdinalIgnoreCase)
+                                ? "تنظیمات سامانه تغذیه"
+                                : normalized;
+                return string.IsNullOrWhiteSpace(normalized) ? friendly : friendly + " · " + normalized;
+            }
+
+            if (!string.IsNullOrWhiteSpace(endpoint))
+                return FriendlyEndpoint(endpoint);
+
+            var stack = log.Exception ?? "";
+            var controllerFrame = Regex.Match(stack,
+                @"(?:Areas\\(?<area>[^\\]+)\\Controllers\\|Controllers\\)(?<controller>[A-Za-z0-9_]+)Controller\.cs:line\s+(?<line>\d+)",
+                RegexOptions.IgnoreCase);
+            if (controllerFrame.Success)
+                return "صفحه: " + FriendlyEndpoint(controllerFrame.Groups["controller"].Value) +
+                    " · خط " + controllerFrame.Groups["line"].Value;
+
+            var sourceFrame = Regex.Match(stack, @"at\s+(?<member>[\w.`<>]+)\s*\(");
+            if (sourceFrame.Success)
+                return "صفحه در لاگ مشخص نیست · سرنخ کد: " + sourceFrame.Groups["member"].Value;
+
+            return "مسیر صفحه همراه این خطا ثبت نشده است";
+        }
+
+        private static string GetErrorOperation(SeriLog log)
+        {
+            var action = GetLogProperty(log.Properties, "ActionName", "EndpointName", "ActionDisplayName");
+            if (!string.IsNullOrWhiteSpace(action)) return FriendlyEndpoint(action);
+
+            var path = GetLogProperty(log.Properties, "RequestPath", "Path", "RequestUrl", "Url");
+            var method = GetLogProperty(log.Properties, "RequestMethod", "Method", "HttpMethod");
+            if (!string.IsNullOrWhiteSpace(path))
+                return (string.IsNullOrWhiteSpace(method) ? "درخواست" : method.ToUpperInvariant()) + " · " + path;
+
+            var frame = Regex.Match(log.Exception ?? "", @"at\s+(?<member>[\w.`<>]+)\s*\(");
+            if (frame.Success) return "اجرای " + frame.Groups["member"].Value;
+            return "عملیات درخواست ثبت نشده است";
+        }
+
+        private static string GetLogProperty(string? jsonText, params string[] names)
+        {
+            if (string.IsNullOrWhiteSpace(jsonText)) return "";
+            try
+            {
+                using var document = JsonDocument.Parse(jsonText);
+                if (document.RootElement.ValueKind != JsonValueKind.Object) return "";
+                foreach (var name in names)
+                {
+                    foreach (var property in document.RootElement.EnumerateObject())
+                    {
+                        if (string.Equals(property.Name, name, StringComparison.OrdinalIgnoreCase))
+                            return property.Value.ValueKind == JsonValueKind.String
+                                ? property.Value.GetString() ?? ""
+                                : property.Value.ToString();
+                    }
+                }
+            }
+            catch (JsonException) { }
+            return "";
+        }
+
+        private static string FriendlyEndpoint(string endpoint)
+        {
+            if (endpoint.Contains("ApiTokenCacheClient", StringComparison.OrdinalIgnoreCase) ||
+                endpoint.Contains("getApiToken", StringComparison.OrdinalIgnoreCase))
+                return "گرفتن توکن از سرویس احراز هویت";
+            if (endpoint.Contains("Authentication", StringComparison.OrdinalIgnoreCase)) return "ورود به سامانه";
+            if (endpoint.Contains("Reserve", StringComparison.OrdinalIgnoreCase)) return "ثبت یا مشاهده رزرو غذا";
+            return endpoint;
+        }
+
+        private static string ExplainError(string? exception, string? message)
+        {
+            var text = (exception ?? "") + " " + (message ?? "");
+            if (text.Contains("The requested name is valid, but no data of the requested type was found", StringComparison.OrdinalIgnoreCase) ||
+                text.Contains("No such host is known", StringComparison.OrdinalIgnoreCase) ||
+                text.Contains("Name or service not known", StringComparison.OrdinalIgnoreCase) ||
+                text.Contains("Error connecting to http", StringComparison.OrdinalIgnoreCase))
+                return "سامانه نتوانسته نشانی سرور احراز هویت را پیدا کند؛ دریافت توکن انجام نشده است. نام دامنه و اتصال DNS/شبکه سرور را بررسی کنید.";
+
+            if (text.Contains("SqlException", StringComparison.OrdinalIgnoreCase))
+                return "ارتباط با پایگاه داده یا اجرای دستور SQL ناموفق بوده است؛ اتصال بانک، جدول‌ها و متن خطای SQL را بررسی کنید.";
+            if (text.Contains("Timeout", StringComparison.OrdinalIgnoreCase) || text.Contains("timed out", StringComparison.OrdinalIgnoreCase))
+                return "پاسخ سرویس در زمان مجاز نرسیده است؛ دسترس‌پذیری سرویس و زمان پاسخ را بررسی کنید.";
+            if (text.Contains("Unauthorized", StringComparison.OrdinalIgnoreCase) || text.Contains("401", StringComparison.OrdinalIgnoreCase))
+                return "دسترسی به سرویس رد شده است؛ اعتبارنامه، توکن و سطح دسترسی را بررسی کنید.";
+            if (text.Contains("NullReferenceException", StringComparison.OrdinalIgnoreCase))
+                return "کد از داده یا شیئی استفاده کرده که مقدار ندارد؛ ورودی‌ها و خط کد اول در جزئیات فنی را بررسی کنید.";
+            if (text.Contains("InvalidOperationException", StringComparison.OrdinalIgnoreCase))
+                return "عملیات در وضعیت فعلی قابل انجام نبوده است؛ وضعیت داده، نشست کاربر و متن جزئیات فنی را بررسی کنید.";
+            return "هنگام اجرای این عملیات خطا رخ داده است؛ توضیح فنی و اولین مسیر کد را در جزئیات فنی باز کنید.";
+        }
 
         private static DateTime IranLocalToUtc(DateTime value)
         {
