@@ -227,7 +227,7 @@ else
                         <thead>
                         @if (Model.Kind == "errors")
                         {
-                            <tr><th>تاریخ شمسی</th><th>شدت</th><th>شرح خطا</th></tr>
+                            <tr><th>زمان شمسی</th><th>شدت</th><th>صفحه</th><th>عملیات</th><th>توضیح خطا و جزئیات</th></tr>
                         }
                         else if (Model.Kind == "deliveries")
                         {
@@ -255,7 +255,20 @@ else
                         {
                             @if (Model.Kind == "errors")
                             {
-                                <tr><td>@OperationalReportsController.PersianDate(row.Date)</td><td>@row.Level</td><td class="op-error-message">@row.Message</td></tr>
+                                <tr class="op-error-row">
+                                    <td class="op-error-time">@OperationalReportsController.PersianDate(row.Date)</td>
+                                    <td><span class="op-error-severity">@row.Level</span></td>
+                                    <td class="op-error-page" dir="auto"><strong>@row.Page</strong></td>
+                                    <td class="op-error-operation" dir="auto">@row.Operation</td>
+                                    <td>
+                                        <div class="op-error-explanation">@row.Explanation</div>
+                                        <details class="op-error-details">
+                                            <summary>نمایش متن فنی خطا</summary>
+                                            <p>@row.Message</p>
+                                            <pre dir="ltr">@row.TechnicalDetails</pre>
+                                        </details>
+                                    </td>
+                                </tr>
                             }
                             else if (Model.Kind == "deliveries")
                             {
@@ -393,6 +406,7 @@ else
     .op-secondary-kpis span{font-size:11px;color:#7c8b94}
     .op-secondary-kpis strong{margin-top:6px;font-size:19px;color:#365b54}
     .op-error-message{direction:ltr;text-align:left;white-space:pre-wrap;max-width:650px}
+    .op-error-row td{vertical-align:top}.op-error-time{white-space:nowrap;color:#526777;font-weight:700}.op-error-severity{display:inline-block;padding:4px 9px;border-radius:20px;background:#fff0ed;color:#a33d32;font-weight:800}.op-error-page{min-width:190px;color:#264b5b;font-weight:700}.op-error-operation{min-width:190px;color:#42596a;line-height:1.8}.op-error-explanation{min-width:280px;color:#344d42;line-height:1.9;font-weight:600}.op-error-details{margin-top:7px;color:#657681;font-size:12px}.op-error-details summary{cursor:pointer;color:#436b83;font-weight:700}.op-error-details p{margin:8px 0;color:#52616d;direction:ltr;text-align:left;overflow-wrap:anywhere}.op-error-details pre{max-width:760px;max-height:300px;overflow:auto;white-space:pre-wrap;word-break:break-word;background:#f4f6f8;border:1px solid #e2e8ec;border-radius:7px;padding:10px;font:11px/1.6 Consolas,monospace;color:#34404a}
     @@media(max-width:950px){.op-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.op-filter{align-items:stretch}.op-filter-form{justify-content:flex-start}}
     @@media(max-width:600px){.op-report{margin:4px 0 18px}.op-hero{padding:20px 16px}.op-hero h1{font-size:21px}.op-kpis{grid-template-columns:1fr}.op-kpi{min-height:90px}.op-filter-title{align-items:flex-start}.op-filter-form{width:100%;display:grid;grid-template-columns:1fr 1fr}.op-date-input{max-width:none;min-width:0}.op-apply{grid-column:1/-1}.op-date-badge{width:100%}.op-nav a{flex:1 1 auto}.op-table th,.op-table td{padding:10px;font-size:11px}}
     @@media print{.no-print,.op-nav,.op-filter,.op-print-button{display:none!important}.op-report{margin:0}.op-panel,.op-kpi{box-shadow:none}.op-hero{background:#fff}}
