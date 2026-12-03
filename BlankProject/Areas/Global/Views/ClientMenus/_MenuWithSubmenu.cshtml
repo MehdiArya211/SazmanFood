@@ -2,16 +2,34 @@
 @using System
 @using System.Linq
 @{
+    var title = Model.Title ?? string.Empty;
+    var groupIcon = !string.IsNullOrWhiteSpace(Model.Icon) ? Model.Icon :
+        title.Contains("گزارش") ? "bar_chart" :
+        title.Contains("تنظیمات") || title.Contains("امکانات مدیریت") ? "settings_suggest" :
+        title.Contains("مدیریت غذا") ? "restaurant" :
+        title.Contains("برنامه غذایی") ? "calendar_month" :
+        title.Contains("رزرو") ? "event_available" :
+        title.Contains("لاگ") ? "assignment" : "folder_open";
     var isActiveBranch = Model.SubMenus != null && Model.SubMenus.Any(item =>
-        string.Equals(ViewBag.Area as string, item.Area, StringComparison.OrdinalIgnoreCase) &&
-        string.Equals(ViewBag.Controller as string, item.Controller, StringComparison.OrdinalIgnoreCase) &&
-        string.Equals(ViewBag.Action as string, item.Action, StringComparison.OrdinalIgnoreCase));
+        (string.Equals(ViewBag.Area as string, item.Area, StringComparison.OrdinalIgnoreCase) &&
+         string.Equals(ViewBag.Controller as string, item.Controller, StringComparison.OrdinalIgnoreCase) &&
+         string.Equals(ViewBag.Action as string, item.Action, StringComparison.OrdinalIgnoreCase)) ||
+        (item.Title != null &&
+         ((item.Title.Contains("ورود اولیه پرسنل") || item.Title.Contains("آماده‌سازی ورود")) &&
+          string.Equals(ViewBag.Controller as string, "quotacontrol", StringComparison.OrdinalIgnoreCase) &&
+          string.Equals(ViewBag.Action as string, "index", StringComparison.OrdinalIgnoreCase)) ||
+         ((item.Title.Contains("ورود چهره") || (item.Title.Contains("رزرو") && item.Title.Contains("چاپ ژتون"))) &&
+          string.Equals(ViewBag.Controller as string, "quotacontrol", StringComparison.OrdinalIgnoreCase) &&
+          string.Equals(ViewBag.Action as string, "index", StringComparison.OrdinalIgnoreCase)) ||
+         ((item.Title.Contains("عیب‌یابی چاپگر") || item.Title.Contains("عیب یابی چاپگر")) &&
+          string.Equals(ViewBag.Controller as string, "quotacontrol", StringComparison.OrdinalIgnoreCase) &&
+          string.Equals(ViewBag.Action as string, "printerdiagnostics", StringComparison.OrdinalIgnoreCase)))));
 }
 
 
 <li class="nav-item @(isActiveBranch ? "active" : "")">
     <a data-toggle="collapse" href="@("#menu" + Model.Id)" aria-expanded="@(isActiveBranch ? "true" : "false")">
-        <i class="@(Model.Icon == null ? "" : "material-icons")">@(Model.Icon ?? Model.Title.Substring(0,3))</i>
+        <i class="material-icons" aria-hidden="true">@groupIcon</i>
         <p>
             @Model.Title
             <b class="caret"></b>
