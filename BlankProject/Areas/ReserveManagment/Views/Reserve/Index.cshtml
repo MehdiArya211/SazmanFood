@@ -906,6 +906,21 @@
             outline-offset: 3px;
         }
         .kiosk-print-button[aria-disabled="true"] { cursor: not-allowed; }
+        .kiosk-mode .reserve-card { background: #f9fbfc; }
+        .kiosk-mode .reserve-content { gap: 10px; }
+        .kiosk-mode .reserve-table-wrap { border: 0; background: transparent; }
+        .kiosk-mode .reserve-table tr.meal-row { border-color: #dce5eb; box-shadow: 0 3px 12px rgba(31,45,61,.05); }
+        .kiosk-mode .reserve-table > tbody > tr.meal-row > td:first-child { background: #eef5f7; }
+        .kiosk-mode .reserve-table > tbody > tr.meal-row > td:nth-child(2) { min-height: 74px; }
+        .kiosk-mode .kiosk-food-heading { font-size: 13px; color: #355467; }
+        .kiosk-mode .chip { font-size: 14px; min-height: 44px; }
+        .kiosk-mode .reserve-sticky { margin-top: auto; }
+        .kiosk-mode .reserve-sticky-inner { background: #fff; box-shadow: 0 3px 14px rgba(31,45,61,.06); }
+        .kiosk-mode .reserve-sticky-text { font-size: 13px; line-height: 1.7; }
+        .kiosk-mode .reserve-selection-count { background: #e6f4f0; color: #155e52; }
+        .kiosk-mode .reserve-locked-status { display: flex; align-items: center; gap: 8px; color: #536474; font-size: 13px; font-weight: 700; }
+        .kiosk-mode .reserve-locked-status .material-icons { color: #aa7830; font-size: 20px; }
+        .kiosk-mode .reserve-locked-action { min-height: 44px; padding: 9px 14px; border: 1px solid #dbe3e8; border-radius: 10px; background: #f1f4f6; color: #526475; font-weight: 700; opacity: 1; cursor: not-allowed; }
         @@media (prefers-reduced-motion: reduce) {
             .cancel-reservation-btn, .chip { transition: none; }
             .chip:hover { transform: none; }
@@ -1329,12 +1344,15 @@
             <div class="reserve-sticky">
                 <div class="reserve-sticky-inner">
                     <div class="reserve-sticky-text">
-                        @(isFaceLogin && isDailyReservation && !kioskHasEditableMeal && selectedDayReservations > 0
-                            ? "ژتون هر وعده را از بخش چاپ همان وعده دریافت کنید."
-                            : "انتخاب‌ها را بررسی کنید و سپس غذا را ثبت کنید.")
-                        <span class="reserve-selection-count">
-                            <span id="selectionCount">۰</span>&nbsp;وعده انتخاب‌شده
-                        </span>
+                        @if (isDailyReservation && selectedDayHasPrintedTicket && !kioskHasEditableMeal)
+                        {
+                            <span class="reserve-locked-status"><i class="material-icons" aria-hidden="true">lock_outline</i>این وعده چاپ شده و قابل تغییر نیست. برای دریافت ژتون، از دکمهٔ چاپ کنار وعده استفاده کنید.</span>
+                        }
+                        else
+                        {
+                            <span>انتخاب‌ها را بررسی کنید و سپس غذا را ثبت کنید.</span>
+                            <span class="reserve-selection-count"><span id="selectionCount">۰</span>&nbsp;وعده انتخاب‌شده</span>
+                        }
                     </div>
                     @if (hasReservationQuota && (!isDailyReservation || kioskHasEditableMeal))
                     {
@@ -1345,7 +1363,7 @@
                     }
                     else
                     {
-                        <button type="button" class="btn btn-default btn-lg" disabled>
+                        <button type="button" class="reserve-locked-action" disabled>
                             @(isDailyReservation && selectedDayReservations > 0
                                 ? (selectedDayHasPrintedTicket ? "غذای چاپ‌شده قابل تغییر نیست" : "امکان ویرایش این روز وجود ندارد")
                                 : (reservationDeadlineEnabled || foodPolicy.BlockPastDays) && closedReservationSlotsCount > 0
