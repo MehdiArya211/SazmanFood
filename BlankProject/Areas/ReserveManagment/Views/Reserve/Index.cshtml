@@ -1556,14 +1556,13 @@
             updateSelectionCount();
 
             var result = document.getElementById('reserve-result');
-            if (result && result.dataset.kind === 'error') {
+            if (result) {
                 swal({
-                    title: 'ثبت برنامه غذایی انجام نشد',
+                    title: result.dataset.kind === 'success' ? 'عملیات با موفقیت انجام شد' : 'عملیات انجام نشد',
                     text: result.dataset.message,
-                    type: 'error',
-                    confirmButtonText: 'متوجه شدم',
-                    confirmButtonClass: 'btn btn-rose',
-                    buttonsStyling: false
+                    type: result.dataset.kind,
+                    showConfirmButton: false,
+                    timer: @foodPolicy.ReservationMessageSeconds * 1000
                 });
             }
 
