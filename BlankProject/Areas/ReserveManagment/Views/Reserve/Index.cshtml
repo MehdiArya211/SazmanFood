@@ -1577,7 +1577,14 @@
                     return;
                 }
                 if (event.data.type !== 'food-ticket-print') return;
-                // ثبت شمارنده در سرور انجام شده است؛ صفحه دوباره وضعیت مجاز چاپ را می‌خواند.
+                if (event.data.logoutAfterPrint === true) {
+                    var configuredDelay = Math.max(0, Math.min(300, Number(event.data.delaySeconds) || 0));
+                    window.setTimeout(function () {
+                        window.location.assign('@Url.Action("Logout", "Authentication", new { area = "" })');
+                    }, configuredDelay * 1000);
+                    return;
+                }
+                // شمارنده در سرور ثبت شده است؛ فقط وقتی خروج غیرفعال است صفحه را تازه می‌کنیم.
                 window.location.reload();
             });
             function toPersianNumber(value) {

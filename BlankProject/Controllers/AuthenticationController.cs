@@ -930,15 +930,20 @@ public class AuthenticationController : Controller
         var user = Session.GetUser();
         if (user != null)
         {
-
-            await Redis.db.RemoveLoginToken(user.Id);
-
-            Session.RemoveUser();
-            Session.Remove("VerifiedFaceLogin");
-
-            // پاک کردن کوکی
-            HttpContext.Response.Cookies.Delete("_session.cookie"); // توجه: اسم کوکی باید دقیق باشه
+            try
+            {
+                await Redis.db.RemoveLoginToken(user.Id);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "حذف توکن Redis هنگام خروج ناموفق بود. UserId: {UserId}", user.Id);
+            }
         }
+
+        // خطای Redis نباید پاک‌سازی نشست محلی و بازگشت به صفحه ورود را متوقف کند.
+        Session.RemoveUser();
+        Session.Remove("VerifiedFaceLogin");
+        HttpContext.Response.Cookies.Delete("_session.cookie");
 
         return RedirectToAction("IndexZP", "Authentication");
     }

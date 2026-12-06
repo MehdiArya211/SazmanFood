@@ -334,6 +334,13 @@
                     return;
                 }
                 if (event.data?.type !== 'food-ticket-print') return;
+                if (event.data.logoutAfterPrint === true) {
+                    const delaySeconds = Math.max(0, Math.min(300, Number(event.data.delaySeconds) || 0));
+                    window.setTimeout(() => {
+                        window.location.assign('@Url.Action("Logout", "Authentication", new { area = "" })');
+                    }, delaySeconds * 1000);
+                    return;
+                }
                 (event.data.items || []).forEach(printed => {
                     const item = weeklyFoodData.find(x => Number(x.FoodReserveDetaileId) === Number(printed.FoodReserveDetaileId));
                     if (!item) return;

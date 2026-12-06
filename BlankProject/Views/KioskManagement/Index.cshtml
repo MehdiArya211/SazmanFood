@@ -27,6 +27,9 @@
     .kiosk-alert.error { color:#8b2632; background:#fff0f1; }
     .kiosk-pair { display:flex; align-items:end; gap:12px; flex-wrap:wrap; }
     .kiosk-pair .form-group { min-width:260px; flex:1; margin:0; }
+    .kiosk-print-steps { margin:12px 0 16px; padding-right:22px; color:#405569; line-height:2; }
+    .kiosk-print-steps li { padding-right:4px; }
+    .kiosk-print-note { padding:11px 14px; border-radius:9px; background:#eef7f5; color:#245e55; line-height:1.9; }
     @@media(max-width:600px) { .kiosk-card { padding:16px; } }
 </style>
 
@@ -63,6 +66,18 @@
             @if (Model.PairedDeviceId.HasValue)
             { <a asp-controller="Authentication" asp-action="Logout" class="btn btn-default">خروج از مدیریت و شروع ورود چهره</a> }
         </form>
+    </section>
+
+    <section class="kiosk-card">
+        <h3><i class="material-icons" aria-hidden="true">print</i> چاپ مستقیم ژتون روی همین دستگاه</h3>
+        <p class="kiosk-help">برای چاپ بدون پنجرهٔ انتخاب چاپگر، مرورگر کیوسک باید با حالت چاپ مستقیم راه‌اندازی شود. ژتون به چاپگر پیش‌فرض ویندوز همین دستگاه ارسال می‌شود.</p>
+        <ol class="kiosk-print-steps">
+            <li>چاپگر ژتون را روی این دستگاه نصب و به‌عنوان چاپگر پیش‌فرض ویندوز تنظیم کنید؛ گزینهٔ مدیریت خودکار چاپگر پیش‌فرض ویندوز را خاموش کنید.</li>
+            <li>این فایل را <strong>روی خود کیوسک</strong> دانلود و اجرا کنید. فایل با آدرس همین سامانه ساخته می‌شود و Chrome را با پروفایل اختصاصی چاپ مستقیم باز می‌کند.</li>
+            <li>بار اول در Chrome بازشده وارد مدیریت شوید و از بخش بالا همین مرورگر را به کیوسک متصل کنید. سپس خارج شوید و ورود با چهره و چاپ آزمایشی را انجام دهید.</li>
+        </ol>
+        <p class="kiosk-print-note">مرورگر معمولی اجازهٔ حذف پنجرهٔ چاپ را به صفحهٔ وب نمی‌دهد. برای هر بار استفاده از کیوسک، سامانه را با همین فایل اجرا کنید. چاپ مستقیم همچنان تابع محدودیت‌های مجاز ژتون است.</p>
+        <a asp-action="DownloadPrintLauncher" class="btn btn-success"><i class="material-icons" aria-hidden="true">file_download</i> دانلود راه‌انداز چاپ مستقیم</a>
     </section>
 
     <section class="kiosk-card">

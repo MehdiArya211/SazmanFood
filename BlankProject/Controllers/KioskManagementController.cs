@@ -69,6 +69,36 @@ public sealed class KioskManagementController : Controller
     }
 
     [HttpGet]
+    public IActionResult DownloadPrintLauncher()
+    {
+        if (!HasKioskManagementPermission()) return Forbid();
+
+        var loginUrl = Url.Action("IndexZP", "Authentication", new { area = "" }, Request.Scheme);
+        if (string.IsNullOrWhiteSpace(loginUrl))
+            return StatusCode(StatusCodes.Status500InternalServerError);
+
+        // هر کیوسک پروفایل مستقل دارد تا Chrome بازِ کاربر پرچم چاپ بی‌پنجره را نادیده نگیرد.
+        var safeUrl = loginUrl.Replace("%", "%%").Replace("\"", "");
+        var launcher = "@echo off\r\n" +
+            "setlocal\r\n" +
+            "set \"KIOSK_URL=" + safeUrl + "\"\r\n" +
+            "set \"KIOSK_PROFILE=%LocalAppData%\\SazmanFood\\KioskChrome\"\r\n" +
+            "set \"CHROME_EXE=%ProgramFiles%\\Google\\Chrome\\Application\\chrome.exe\"\r\n" +
+            "if not exist \"%CHROME_EXE%\" set \"CHROME_EXE=%ProgramFiles(x86)%\\Google\\Chrome\\Application\\chrome.exe\"\r\n" +
+            "if not exist \"%CHROME_EXE%\" set \"CHROME_EXE=%LocalAppData%\\Google\\Chrome\\Application\\chrome.exe\"\r\n" +
+            "if not exist \"%CHROME_EXE%\" (\r\n" +
+            "  echo Google Chrome was not found on this kiosk.\r\n" +
+            "  pause\r\n" +
+            "  exit /b 1\r\n" +
+            ")\r\n" +
+            "start \"\" \"%CHROME_EXE%\" --user-data-dir=\"%KIOSK_PROFILE%\" --no-first-run --kiosk --kiosk-printing \"%KIOSK_URL%\"\r\n" +
+            "endlocal\r\n";
+
+        return File(System.Text.Encoding.ASCII.GetBytes(launcher),
+            "application/octet-stream", "SazmanFood-Kiosk-Print.cmd");
+    }
+
+    [HttpGet]
     public async Task<IActionResult> Index(long? editId, CancellationToken cancellationToken)
     {
         if (!HasKioskManagementPermission()) return Forbid();
