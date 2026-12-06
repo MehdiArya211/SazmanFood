@@ -8,6 +8,7 @@ using Domain.Entities.FoodReservation;
 using DTO.Entities;
 using DTO.Entities.FoodReservation;
 using Filters;
+using Food.Tickets;
 using Microsoft.AspNetCore.Mvc;
 using Services.RedisService;
 using Services.SessionServices;
@@ -190,11 +191,12 @@ namespace Food.Areas.ReserveManagment.Controllers
             var dayCodes = ((List<Days>)_foodPlanDayManager.GetAllDay().Model)
                 .ToDictionary(x => x.Id, x => x.Code);
             ViewBag.MaxPrintCount = printPolicy.MaxPrintCount;
+            ViewBag.UnrestrictedTicketPrint = TicketPrintPrivilege.IsUnrestricted(user);
             ViewBag.PrintableDetailIds = (!isDailyReservation ? new List<FoodReserveDetail>() :
                 existingReserveDetails ?? new List<FoodReserveDetail>())
                 .Where(d => dayCodes.TryGetValue(d.DayId, out var code) && code >= 1 && code <= 7 &&
                     (freeReservationEnabled || printSlots!.Contains((weekStartDate.AddDays(code - 1).Date, d.MealId))) &&
-                    d.PrintCount < printPolicy.MaxPrintCount &&
+                    (TicketPrintPrivilege.IsUnrestricted(user) || d.PrintCount < printPolicy.MaxPrintCount) &&
                     FoodTimingRules.CanPrint(printPolicy, weekStartDate.AddDays(code - 1), now, out _))
                 .Select(d => d.Id).ToHashSet();
             ViewBag.CancellableDetailIds = (existingReserveDetails ?? new List<FoodReserveDetail>())
