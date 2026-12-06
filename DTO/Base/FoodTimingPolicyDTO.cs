@@ -24,6 +24,9 @@ namespace DTO.Base
         /// <summary>تأخیر خروج از نشست چهره پس از پایان پنجره چاپ، بر حسب ثانیه.</summary>
         public int FaceLogoutDelaySeconds { get; set; } = 0;
 
+        /// <summary>مدت نمایش پیام نتیجهٔ رزرو و لغو، بر حسب ثانیه.</summary>
+        public int ReservationMessageSeconds { get; set; } = 1;
+
         public bool BreakfastReservable { get; set; } = true;
         public bool BreakfastVisible { get; set; } = true;
         public bool LunchReservable { get; set; } = true;

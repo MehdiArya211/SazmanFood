@@ -355,7 +355,7 @@
         .wizard-hero { position:relative; overflow:hidden; padding:28px 32px; border-radius:22px; background:linear-gradient(120deg,#173b58 0%,#176f72 55%,#4a7c69 100%); box-shadow:0 12px 30px rgba(20,59,80,.16); }
         .wizard-hero:after { content:"tune"; font-family:"Material Icons"; position:absolute; left:28px; top:12px; font-size:86px; opacity:.12; color:#fff; }
         .wizard-hero p { max-width:760px; }
-        .wizard-nav { position:sticky; top:8px; z-index:20; padding:9px; gap:7px; border:1px solid #e7edf1; border-radius:15px; box-shadow:0 8px 22px rgba(25,49,66,.08); }
+        .wizard-nav { position:sticky; top:8px; z-index:20; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); padding:9px; gap:7px; border:1px solid #e7edf1; border-radius:15px; box-shadow:0 8px 22px rgba(25,49,66,.08); }
         .wizard-nav a { display:inline-flex; align-items:center; gap:7px; padding:10px 13px; border:1px solid transparent; background:#f6f9fb; transition:background .18s ease,border-color .18s ease,color .18s ease; }
         .wizard-nav a:hover,.wizard-nav a:focus-visible { background:#e9f4f1; border-color:#cde5dd; color:#176653; }
         .settings-section { background:#fff; border:1px solid #e3eaee; border-radius:19px; padding:24px; margin:0 0 18px; box-shadow:0 8px 26px rgba(35,51,67,.055); scroll-margin-top:94px; }
@@ -377,17 +377,38 @@
         .timing-section { background:#fcfdfd; }
         .quota-policy-card { border:1px solid #e4ebee; }
         .wizard-message-card { box-shadow:0 4px 14px rgba(35,51,67,.035); }
+        /* کارت‌های تنظیمات: فقط بخش انتخاب‌شده باز می‌ماند. */
+        .quota-policy-page .settings-panel { padding:0; overflow:hidden; border:1px solid #dfe9ed; border-radius:17px; background:#fff; box-shadow:0 5px 20px rgba(30,55,70,.06); }
+        .settings-panel-toggle, .timing-subsection-toggle { display:flex; align-items:center; width:100%; gap:13px; padding:19px 22px; border:0; background:#fff; color:#27465a; text-align:right; cursor:pointer; font:inherit; }
+        .settings-panel-toggle:hover, .settings-panel-toggle:focus-visible, .timing-subsection-toggle:hover, .timing-subsection-toggle:focus-visible { background:#f3f9f8; outline:2px solid #8cc6b9; outline-offset:-2px; }
+        .settings-panel-toggle .settings-section-heading, .settings-panel-toggle h3 { margin:0; display:flex; align-items:center; gap:12px; font-size:18px; font-weight:800; color:#24465a; }
+        .settings-panel-toggle .material-icons:first-child { color:#18806b; }
+        .settings-panel-summary { color:#718391; font-size:12px; margin-right:auto; font-weight:500; }
+        .settings-panel-chevron, .timing-subsection-chevron { margin-right:auto; color:#678394; transition:transform .18s ease; }
+        .settings-panel-toggle[aria-expanded=true] .settings-panel-chevron, .timing-subsection-toggle[aria-expanded=true] .timing-subsection-chevron { transform:rotate(180deg); }
+        .settings-panel-body { padding:0 22px 22px; border-top:1px solid #edf2f4; }
+        .settings-panel-body > :first-child { margin-top:17px; }
+        .quota-policy-page .settings-panel .quota-policy-switch { margin-top:16px; }
+        .quota-policy-page .settings-panel .timing-section { padding:0; overflow:hidden; margin:10px 0; background:#fff; }
+        .timing-subsection-toggle { min-height:54px; padding:12px 16px; background:#f8fbfb; font-weight:800; }
+        .timing-subsection-body { padding:15px 18px 17px; border-top:1px solid #e8eff1; }
+        .timing-subsection-body > :first-child { margin-top:0; }
+        .quota-policy-page [hidden] { display:none !important; }
+        .wizard-nav a.is-current { background:#e5f3ee; color:#126350; border-color:#b9dfd0; }
         @@media (max-width: 767px) {
             .quota-policy-page { padding:8px 0 24px; }
             .wizard-hero { padding:22px 18px; border-radius:17px; }
             .wizard-hero h1 { font-size:21px; }
-            .wizard-nav { position:relative; top:auto; overflow-x:auto; flex-wrap:nowrap; }
-            .wizard-nav a { flex:0 0 auto; }
+            .wizard-nav { position:relative; top:auto; grid-template-columns:repeat(2,minmax(0,1fr)); }
+            .wizard-nav a { min-width:0; font-size:12px; }
             .settings-section { padding:17px 14px; border-radius:15px; }
             .general-settings-grid { grid-template-columns:minmax(0,1fr); }
             .general-setting-help { min-height:0; }
             .general-setting-controls { align-items:stretch; flex-direction:column; }
             .general-setting-controls button { justify-content:center; }
+            .settings-panel-toggle { padding:14px; flex-wrap:wrap; }
+            .settings-panel-summary { order:3; width:100%; margin-right:0; }
+            .settings-panel-body { padding:0 13px 15px; }
         }
         @@media (max-width: 767px) {
             .quota-policy-card { padding: 18px; }
@@ -599,6 +620,13 @@
                     <p class="timing-help">عدد صفر یعنی خروج بلافاصله انجام شود. مقدار مجاز: ۰ تا ۳۰۰ ثانیه.</p>
                 </section>
                 <section class="timing-section">
+                    <h4>پیام نتیجهٔ رزرو</h4>
+                    <label for="reservationMessageSeconds" class="timing-help">پیام ثبت یا لغو رزرو چند ثانیه نمایش داده شود؟</label>
+                    <input id="reservationMessageSeconds" name="ReservationMessageSeconds" type="number" min="1" max="30"
+                           class="timing-time-input" value="@timing.ReservationMessageSeconds" required />
+                    <p class="timing-help">پیام بدون نیاز به تأیید کاربر، پس از این مدت بسته می‌شود. مقدار پیش‌فرض: ۱ ثانیه.</p>
+                </section>
+                <section class="timing-section">
                     <div class="timing-section-heading">
                         <input type="checkbox" id="reservationDeadlineEnabled"
                                name="ReservationDeadlineEnabled" value="true"
@@ -791,6 +819,106 @@
 @section Scripts {
     <script>
         (function () {
+            var panels = Array.prototype.slice.call(document.querySelectorAll('.quota-policy-page > .quota-policy-card, .quota-policy-page > .settings-section, .quota-policy-page > .timing-card'));
+            var summaries = {
+                'quota-policy-settings': 'رزرو آزاد و سهمیه فردی',
+                'general-system-settings': 'تماس، رمز عبور و امنیت حساب',
+                'initial-personnel-login': 'ساخت حساب‌های جاافتاده',
+                'food-timing-settings': 'مهلت رزرو، وعده‌ها و چاپ ژتون',
+                'login-page-settings': 'متن و ظاهر پیام‌های ورود'
+            };
+            panels.forEach(function (panel) {
+                var heading = panel.querySelector('h2, h3');
+                if (!heading) return;
+                var toggle = document.createElement('button');
+                toggle.type = 'button';
+                toggle.className = 'settings-panel-toggle';
+                toggle.setAttribute('aria-expanded', 'false');
+                var body = document.createElement('div');
+                body.className = 'settings-panel-body';
+                body.id = panel.id + '-body';
+                body.hidden = true;
+                toggle.setAttribute('aria-controls', body.id);
+                while (heading.nextSibling) body.appendChild(heading.nextSibling);
+                toggle.appendChild(heading);
+                var summary = document.createElement('span');
+                summary.className = 'settings-panel-summary';
+                summary.textContent = summaries[panel.id] || '';
+                toggle.appendChild(summary);
+                var chevron = document.createElement('i');
+                chevron.className = 'material-icons settings-panel-chevron';
+                chevron.setAttribute('aria-hidden', 'true');
+                chevron.textContent = 'expand_more';
+                toggle.appendChild(chevron);
+                panel.insertBefore(toggle, panel.firstChild);
+                panel.appendChild(body);
+                panel.classList.add('settings-panel');
+                toggle.addEventListener('click', function () {
+                    var expand = body.hidden;
+                    panels.forEach(function (other) {
+                        var otherBody = other.querySelector('.settings-panel-body');
+                        var otherToggle = other.querySelector('.settings-panel-toggle');
+                        if (otherBody && otherToggle) {
+                            otherBody.hidden = true;
+                            otherToggle.setAttribute('aria-expanded', 'false');
+                        }
+                    });
+                    body.hidden = !expand;
+                    toggle.setAttribute('aria-expanded', String(expand));
+                });
+            });
+            var subsectionTitles = ['ساعت چاپ ژتون', 'سقف چاپ هر ژتون', 'خروج پس از چاپ', 'پیام نتیجهٔ رزرو', 'مهلت رزرو', 'روزهای گذشته', 'وعده‌ها و اقلام قابل رزرو'];
+            document.querySelectorAll('#food-timing-form > .timing-section').forEach(function (section, index) {
+                var toggle = document.createElement('button');
+                toggle.type = 'button';
+                toggle.className = 'timing-subsection-toggle';
+                toggle.setAttribute('aria-expanded', 'false');
+                toggle.setAttribute('aria-controls', 'timing-subsection-body-' + index);
+                toggle.appendChild(document.createTextNode(subsectionTitles[index] || 'تنظیمات'));
+                var chevron = document.createElement('i');
+                chevron.className = 'material-icons timing-subsection-chevron';
+                chevron.setAttribute('aria-hidden', 'true');
+                chevron.textContent = 'expand_more';
+                toggle.appendChild(chevron);
+                var body = document.createElement('div');
+                body.id = 'timing-subsection-body-' + index;
+                body.className = 'timing-subsection-body';
+                body.hidden = true;
+                while (section.firstChild) body.appendChild(section.firstChild);
+                section.appendChild(toggle);
+                section.appendChild(body);
+                toggle.addEventListener('click', function () {
+                    body.hidden = !body.hidden;
+                    toggle.setAttribute('aria-expanded', String(!body.hidden));
+                });
+            });
+            function openSettingsHash() {
+                var id = decodeURIComponent(window.location.hash.slice(1));
+                var panel = document.getElementById(id);
+                if (!panel || panels.indexOf(panel) < 0) panel = panels[0];
+                var toggle = panel && panel.querySelector('.settings-panel-toggle');
+                if (toggle && toggle.getAttribute('aria-expanded') !== 'true') toggle.click();
+                document.querySelectorAll('.wizard-nav a[href^="#"]').forEach(function (link) {
+                    link.classList.toggle('is-current', link.getAttribute('href') === '#' + panel.id);
+                });
+                if (id && panel.id === id) panel.scrollIntoView({ block: 'start' });
+            }
+            window.addEventListener('hashchange', openSettingsHash);
+            document.querySelectorAll('.wizard-nav a[href^="#"]').forEach(function (link) {
+                link.addEventListener('click', function () { window.setTimeout(openSettingsHash, 0); });
+            });
+            openSettingsHash();
+            var collapsibleTimingForm = document.getElementById('food-timing-form');
+            if (collapsibleTimingForm) collapsibleTimingForm.addEventListener('invalid', function (event) {
+                var section = event.target.closest('.timing-section');
+                if (!section) return;
+                var body = section.querySelector('.timing-subsection-body');
+                var toggle = section.querySelector('.timing-subsection-toggle');
+                if (body && toggle) {
+                    body.hidden = false;
+                    toggle.setAttribute('aria-expanded', 'true');
+                }
+            }, true);
             document.querySelectorAll('.system-setting-form').forEach(function (settingForm) {
                 settingForm.addEventListener('submit', async function (event) {
                     event.preventDefault();

@@ -177,7 +177,7 @@ namespace BLL
                 return new FoodTimingPolicyDTO();
 
             var sections = setting.Value.Split('|');
-            if ((sections.Length != 3 && sections.Length != 5 && sections.Length != 6 && sections.Length != 7 && sections.Length != 8) ||
+            if ((sections.Length != 3 && sections.Length != 5 && sections.Length != 6 && sections.Length != 7 && sections.Length != 8 && sections.Length != 9) ||
                 !sections[0].StartsWith("p", StringComparison.Ordinal) ||
                 !sections[1].StartsWith("r", StringComparison.Ordinal))
             {
@@ -235,6 +235,7 @@ namespace BLL
             var maxPrintCount = 3;
             var logoutFaceUserAfterPrint = false;
             var faceLogoutDelaySeconds = 0;
+            var reservationMessageSeconds = 1;
             if (sections.Length >= 6 &&
                 (!sections[5].StartsWith("c", StringComparison.Ordinal) ||
                  !int.TryParse(sections[5].Substring(1), out maxPrintCount) ||
@@ -248,7 +249,7 @@ namespace BLL
                     throw new InvalidOperationException("تنظیمات رفتار ورود چهره معتبر نیست.");
                 logoutFaceUserAfterPrint = faceOptions[1] == '1';
             }
-            else if (sections.Length == 8)
+            else if (sections.Length >= 8)
             {
                 var faceOptions = sections[6];
                 if (!faceOptions.StartsWith("f", StringComparison.Ordinal) ||
@@ -262,6 +263,11 @@ namespace BLL
                     faceLogoutDelaySeconds < 0 || faceLogoutDelaySeconds > 300)
                     throw new InvalidOperationException("تأخیر خروج پس از چاپ باید بین صفر تا ۳۰۰ ثانیه باشد.");
             }
+            if (sections.Length == 9 &&
+                (!sections[8].StartsWith("n", StringComparison.Ordinal) ||
+                 !int.TryParse(sections[8].Substring(1), out reservationMessageSeconds) ||
+                 reservationMessageSeconds < 1 || reservationMessageSeconds > 30))
+                throw new InvalidOperationException("مدت نمایش پیام رزرو باید بین ۱ تا ۳۰ ثانیه باشد.");
 
             return new FoodTimingPolicyDTO
             {
@@ -270,6 +276,7 @@ namespace BLL
                 MaxPrintCount = maxPrintCount,
                 LogoutFaceUserAfterPrint = logoutFaceUserAfterPrint,
                 FaceLogoutDelaySeconds = faceLogoutDelaySeconds,
+                ReservationMessageSeconds = reservationMessageSeconds,
                 ReservationDeadlineEnabled = sections[1] == "r1",
                 BlockPastDays = sections.Length >= 5 && sections[3] == "b1",
                 BreakfastReservable = flags[0] == '1',
@@ -296,6 +303,9 @@ namespace BLL
 
             if (policy.FaceLogoutDelaySeconds < 0 || policy.FaceLogoutDelaySeconds > 300)
                 return new BaseResult(false, "تأخیر خروج پس از چاپ باید بین ۰ تا ۳۰۰ ثانیه باشد.");
+
+            if (policy.ReservationMessageSeconds < 1 || policy.ReservationMessageSeconds > 30)
+                return new BaseResult(false, "مدت نمایش پیام رزرو باید بین ۱ تا ۳۰ ثانیه باشد.");
 
             if (policy.Days == null || policy.Days.Count != 7 ||
                 policy.Days.Select(x => x.DayOfWeek).Distinct().Count() != 7)
@@ -329,7 +339,8 @@ namespace BLL
                 }.Select(x => x ? "1" : "0")) +
                 "|c" + policy.MaxPrintCount +
                 "|f" + (policy.LogoutFaceUserAfterPrint ? "1" : "0") +
-                "|d" + policy.FaceLogoutDelaySeconds;
+                "|d" + policy.FaceLogoutDelaySeconds +
+                "|n" + policy.ReservationMessageSeconds;
 
             if (serialized.Length > 300)
                 return new BaseResult(false, "مقادیر تنظیمات زمان‌بندی بیش از حد مجاز است.");
