@@ -63,7 +63,9 @@
         route = JsonConvert.DeserializeObject<Dictionary<string, string>>(Model.Parameters);
     }
     var menuRoute = route ?? new Dictionary<string, string>();
-    if (!string.IsNullOrWhiteSpace(menuArea)) menuRoute["area"] = menuArea;
+    // Url.Action در partial مربوط به Global، محدودهٔ همان درخواست را به ارث می‌برد.
+    // برای کنترلرهای ریشه (از جمله مدیریت کیوسک) محدوده را صریحاً خالی می‌کنیم.
+    menuRoute["area"] = menuArea ?? string.Empty;
 }
 
 
