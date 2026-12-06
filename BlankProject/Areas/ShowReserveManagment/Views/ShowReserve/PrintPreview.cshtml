@@ -167,15 +167,22 @@
         }
     </div>
     <script>
-        window.addEventListener('load', function () {
-            if (window.opener) {
-                window.opener.postMessage({ type: 'food-ticket-print', items:
-                    @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Select(x => new { x.FoodReserveDetaileId, x.PrintCount })))
+        const logoutFaceAfterPrint = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(logoutFaceAfterPrint));
+        const logoutDelaySeconds = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(logoutDelaySeconds));
+        let printResultSent = false;
+        function finishPrintFlow() {
+            if (printResultSent) return;
+            printResultSent = true;
+            if (window.opener && !window.opener.closed) {
+                window.opener.postMessage({
+                    type: 'food-ticket-print',
+                    items: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Select(x => new { x.FoodReserveDetaileId, x.PrintCount }))),
+                    logoutAfterPrint: logoutFaceAfterPrint,
+                    delaySeconds: logoutDelaySeconds
                 }, window.location.origin);
             }
-            const logoutFaceAfterPrint = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(logoutFaceAfterPrint));
-            const logoutDelaySeconds = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(logoutDelaySeconds));
-            window.foodTicketLogoutAfterPrint = logoutFaceAfterPrint;
+        }
+        window.addEventListener('load', function () {
             // ارتفاع صفحهٔ چاپ برای ژتون‌های همین درخواست تنظیم می‌شود.
             const tickets = Array.from(document.querySelectorAll('.ticket'));
             if (tickets.length) {
@@ -189,14 +196,23 @@
             window.print();
         });
         window.addEventListener('afterprint', function () {
-            if (window.foodTicketLogoutAfterPrint && window.opener) {
-                window.opener.postMessage({
-                    type: 'food-ticket-printed-logout',
-                    delaySeconds: logoutDelaySeconds,
-                }, window.location.origin);
-            }
+            finishPrintFlow();
             window.close();
         });
+        if (window.matchMedia) {
+            const printMedia = window.matchMedia('print');
+            const onPrintMediaChange = function (event) {
+                if (!event.matches) {
+                    finishPrintFlow();
+                    window.close();
+                }
+            };
+            if (printMedia.addEventListener) printMedia.addEventListener('change', onPrintMediaChange);
+            else if (printMedia.addListener) printMedia.addListener(onPrintMediaChange);
+        }
+        // در مرورگرهایی که afterprint را برای چاپ بی‌صدا ارسال نمی‌کنند،
+        // بستن پنجرهٔ ژتون نیز نتیجه را به صفحهٔ اصلی برمی‌گرداند.
+        window.addEventListener('pagehide', finishPrintFlow);
     </script>
 </body>
 </html>
