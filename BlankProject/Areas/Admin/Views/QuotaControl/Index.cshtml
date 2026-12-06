@@ -599,6 +599,13 @@
                     <p class="timing-help">عدد صفر یعنی خروج بلافاصله انجام شود. مقدار مجاز: ۰ تا ۳۰۰ ثانیه.</p>
                 </section>
                 <section class="timing-section">
+                    <h4>پیام نتیجهٔ رزرو</h4>
+                    <label for="reservationMessageSeconds" class="timing-help">پیام ثبت یا لغو رزرو چند ثانیه نمایش داده شود؟</label>
+                    <input id="reservationMessageSeconds" name="ReservationMessageSeconds" type="number" min="1" max="30"
+                           class="timing-time-input" value="@timing.ReservationMessageSeconds" required />
+                    <p class="timing-help">پیام بدون نیاز به تأیید کاربر، پس از این مدت بسته می‌شود. مقدار پیش‌فرض: ۱ ثانیه.</p>
+                </section>
+                <section class="timing-section">
                     <div class="timing-section-heading">
                         <input type="checkbox" id="reservationDeadlineEnabled"
                                name="ReservationDeadlineEnabled" value="true"
