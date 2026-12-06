@@ -974,6 +974,59 @@
         .kiosk-mode .reserve-table tr.meal-row:not(.has-print) { margin-bottom: 0; }
         .kiosk-mode .reserve-locked-status { line-height: 1.6; }
         .kiosk-mode span.reserve-locked-action { display: inline-flex; align-items: center; cursor: default; }
+        /* ساختار خوانا برای مشخصات، روز، پیام‌ها و وعده‌های رزرو */
+        .reserve-page .reserve-card { border:1px solid #dce8e7; border-radius:20px; background:#f7faf9; box-shadow:0 12px 32px rgba(25,60,65,.09); }
+        .reserve-page .reserve-head { display:flex; flex-wrap:wrap; align-items:center; gap:14px; margin:12px 14px 0; padding:16px 18px; border:1px solid #d7e8e4; border-radius:17px; background:#fff; }
+        .reserve-page .reserve-head-main { flex:1 1 270px; }
+        .reserve-page .reserve-head-icon { background:#e4f4ef; color:#176653; box-shadow:none; }
+        .reserve-page .reserve-title { margin:0; color:#173c42; font-size:clamp(17px,1.7vw,22px); }
+        .reserve-page .reserve-title-line { gap:3px; }
+        .reserve-page .reserve-user-badge { gap:7px; padding:0; border:0; border-radius:0; background:transparent; color:#203e49; font-size:14px; white-space:normal; }
+        .reserve-page .reserve-user-badge .material-icons { font-size:19px; }
+        .reserve-identity-label { display:block; margin-bottom:2px; color:#73868d; font-size:11px; font-weight:700; }
+        .reserve-person { display:flex; align-items:center; gap:10px; min-width:0; padding:0 15px; border-right:1px solid #e3ebe9; }
+        .reserve-person .material-icons { flex:none; color:#1b806e; font-size:24px; }
+        .reserve-page .kiosk-range-card, .reserve-page.kiosk-mode .reserve-head .kiosk-range-card { display:flex; align-items:center; gap:10px; flex:0 1 auto; max-width:100%; padding:0 15px; border:0; border-right:1px solid #e3ebe9; border-radius:0; background:transparent; box-shadow:none; }
+        .reserve-page .kiosk-range-icon { flex:0 0 34px; background:#e7f4f1; }
+        .reserve-page .kiosk-range-dates { display:block; color:#234a50; font-size:13px; white-space:normal; }
+        .reserve-range-label { display:block; color:#73868d; font-size:11px; font-weight:700; }
+        .reserve-page .reserve-logout { min-height:44px; margin-right:auto; border-color:#eed6da; background:#fff9fa; color:#aa3650; }
+        .reserve-page .reserve-logout:hover { background:#fff0f3; color:#912840; }
+        .reserve-page .kiosk-day-navigation { margin:10px 14px 0; padding:11px 14px; border:1px solid #e0e9ed; border-radius:16px; background:#eef5f7; }
+        .reserve-day-caption { display:block; color:#617d87; font-size:11px; font-weight:700; }
+        .reserve-page .kiosk-current-day { color:#173d49; font-size:20px; line-height:1.35; }
+        .reserve-page .kiosk-current-day small { font-size:12px; font-weight:700; }
+        .reserve-page .kiosk-nav-button { min-width:116px; min-height:44px; border:1px solid #bfd4dc; border-radius:11px; font-size:13px; }
+        .reserve-page .reserve-content { padding:10px 14px; }
+        .reserve-messages { display:grid; gap:8px; flex:0 0 auto; }
+        .reserve-page .reserve-alert, .reserve-page .reserve-print-notice { display:flex; align-items:center; gap:9px; width:100%; min-height:43px; margin:0; padding:9px 13px; border:1px solid #d9e8e7; border-radius:11px; box-shadow:none; text-align:right; font-size:13px; line-height:1.7; }
+        .reserve-page .reserve-alert .material-icons { flex:none; font-size:20px; }
+        .reserve-page .reserve-print-notice { background:#edf7f7; color:#255c65; }
+        .reserve-page .reserve-alert.alert-info { background:#edf7fa; color:#265767; }
+        .reserve-page .reserve-alert.alert-warning { background:#fff8e9; color:#785821; border-color:#f1dfb8; }
+        .reserve-page.kiosk-mode .reserve-table-wrap { flex:0 1 auto; margin:0; max-height:100%; overflow-y:auto; }
+        .reserve-page.kiosk-mode .reserve-table tr.meal-row { margin:0 0 8px; border:1px solid #dce9e7; border-radius:13px; box-shadow:0 3px 12px rgba(25,60,65,.04); }
+        .reserve-page.kiosk-mode .reserve-table > tbody > tr.meal-row > td:first-child { background:#eef6f4; }
+        .reserve-page.kiosk-mode .reserve-table > tbody > tr.meal-row > td:nth-child(2) { min-height:60px; }
+        .reserve-page.kiosk-mode .reserve-sticky { margin-top:auto; }
+        @@media (max-width: 900px) {
+            .reserve-page .reserve-head { gap:10px; }
+            .reserve-page .reserve-head-main { flex-basis:100%; }
+            .reserve-page .reserve-person, .reserve-page .kiosk-range-card { padding:0 10px 0 0; }
+            .reserve-page.kiosk-mode .reserve-head .kiosk-range-card { order:0; width:auto; justify-content:flex-start; }
+            .reserve-page.kiosk-mode .reserve-logout { order:0; }
+        }
+        @@media (max-width: 575px) {
+            .reserve-page .reserve-head { margin:6px 6px 0; padding:11px; }
+            .reserve-page .reserve-person { flex:1 1 100%; padding:0; border:0; }
+            .reserve-page.kiosk-mode .reserve-head .kiosk-range-card { flex:1 1 100%; padding:0; border:0; }
+            .reserve-page .reserve-logout { margin-right:0; }
+            .reserve-page .kiosk-day-navigation { margin:7px 6px 0; padding:8px; }
+            .reserve-page .kiosk-current-day { font-size:15px; }
+            .reserve-page .kiosk-current-day small { font-size:11px; }
+            .reserve-page .kiosk-nav-button { min-width:72px; min-height:42px; padding:5px; font-size:11px; }
+            .reserve-page .reserve-content { padding:8px 6px; }
+        }
         @@media (max-width: 767px) {
             .kiosk-mode .reserve-container { padding-right: 6px; padding-left: 6px; }
             .kiosk-mode .reserve-head { gap: 8px; }
@@ -984,31 +1037,18 @@
             .kiosk-mode .reserve-sticky-inner { flex-wrap: wrap; }
             .kiosk-mode .reserve-submit { width: 100%; }
         }
+        .reserve-meal-heading { display:flex; align-items:center; gap:8px; flex:0 0 auto; padding:2px 3px; color:#24464d; font-size:14px; font-weight:900; }
+        .reserve-meal-heading .material-icons { color:#1b806e; font-size:20px; }
+        @@media (max-width: 767px) {
+            .reserve-page.kiosk-mode .reserve-head .kiosk-range-card,
+            .reserve-page.kiosk-mode .reserve-logout { order:0; }
+            .reserve-page.kiosk-mode .reserve-head .kiosk-range-card { width:auto; justify-content:flex-start; }
+        }
+        @@media (max-width: 575px) {
+            .reserve-page.kiosk-mode .reserve-head .kiosk-range-card { width:100%; }
+        }
     </style>
 }
-@if (reservationDeadlineEnabled)
-{
-    <div class="alert alert-info text-center" role="status"
-         style="font-size:13px;font-weight:700;">
-        <i class="material-icons" aria-hidden="true">schedule</i>
-        محدودیت مهلت رزرو فعال است.
-        @if (closedReservationSlotsCount > 0)
-        {
-            <span>
-                مهلت رزرو @closedReservationSlotsCount وعده از این هفته به پایان رسیده است.
-                رزروهای ثبت‌شده قبلی این روزها حذف نمی‌شوند و ژتون آن‌ها طبق شرایط چاپ قابل دریافت است.
-            </span>
-        }
-    </div>
-}
-@if (!string.IsNullOrWhiteSpace(ViewBag.QuotaError as string))
-{
-    <div class="alert alert-warning text-center" role="alert" style="font-size:16px;font-weight:bold;">
-        <i class="material-icons" aria-hidden="true">warning</i>
-        @ViewBag.QuotaError
-    </div>
-}
-
 @if (saveSuccess != null || saveError != null)
 {
     <div id="reserve-result" data-kind="@(saveSuccess != null ? "success" : "error")"
@@ -1030,16 +1070,9 @@
                     <div class="reserve-head-icon">
                         <i class="material-icons">restaurant_menu</i>
                     </div>
-                    <div>
+                    <div class="reserve-head-intro">
                         <div class="reserve-title-line">
                             <h2 class="reserve-title">@(isDailyReservation ? "رزرو غذای امروز و روزهای آینده" : "رزرو غذای هفتگی")</h2>
-                            @if (!string.IsNullOrWhiteSpace(reservationUserName))
-                            {
-                                <span class="reserve-user-badge" aria-label="کاربر واردشده">
-                                    <i class="material-icons" aria-hidden="true">person</i>
-                                    @reservationUserName
-                                </span>
-                            }
                         </div>
                         <div class="reserve-hint">
                             برای هر وعده غذای موردنظر را انتخاب کنید. انتخاب دسر و دورچین اختیاری است.
@@ -1047,17 +1080,25 @@
                     </div>
                 </div>
 
+                @if (!string.IsNullOrWhiteSpace(reservationUserName))
+                {
+                    <div class="reserve-person" aria-label="کاربر واردشده">
+                        <i class="material-icons" aria-hidden="true">person</i>
+                        <span><span class="reserve-identity-label">نام و نام خانوادگی</span><strong class="reserve-user-badge">@reservationUserName</strong></span>
+                    </div>
+                }
+
                 @if (isDailyReservation)
                 {
                     <div class="kiosk-range-card" role="status" aria-label="بازه فعلی رزرو غذا">
                         <span class="kiosk-range-icon"><i class="material-icons" aria-hidden="true">event_available</i></span>
                         @if (reservationOpenFrom.HasValue && reservationOpenTo.HasValue)
                         {
-                            <span class="kiosk-range-dates">از تاریخ <b>@Shamsi(reservationOpenFrom.Value)</b> تا تاریخ <b>@Shamsi(reservationOpenTo.Value)</b></span>
+                            <span class="kiosk-range-dates"><span class="reserve-range-label">بازه مجاز رزرو</span>از <b>@Shamsi(reservationOpenFrom.Value)</b> تا <b>@Shamsi(reservationOpenTo.Value)</b></span>
                         }
                         else
                         {
-                            <span class="kiosk-range-dates">فعلاً رزرو باز نیست.</span>
+                            <span class="kiosk-range-dates"><span class="reserve-range-label">بازه مجاز رزرو</span>فعلاً رزرو باز نیست.</span>
                         }
                     </div>
                 }
@@ -1102,6 +1143,7 @@
                         <button class="kiosk-nav-button" type="button" disabled title="رزرو روزهای گذشته امکان‌پذیر نیست">→ روز قبل</button>
                     }
                     <span class="kiosk-current-day" aria-live="polite">
+                        <span class="reserve-day-caption">روز انتخاب‌شده</span>
                         @(Model.Days.FirstOrDefault(x => x.Code == selectedDay)?.Title ?? "روز انتخاب‌شده")
                         <small>@Shamsi(shownDate)</small>
                     </span>
@@ -1143,11 +1185,35 @@
             </div>
 
             <div class="reserve-content">
+            <div class="reserve-messages" aria-label="پیام‌های رزرو">
+            @if (reservationDeadlineEnabled)
+            {
+                <div class="alert alert-info reserve-alert" role="status">
+                    <i class="material-icons" aria-hidden="true">schedule</i>
+                    <span>محدودیت مهلت رزرو فعال است.
+                        @if (closedReservationSlotsCount > 0)
+                        {
+                            <span>مهلت رزرو @closedReservationSlotsCount وعده از این هفته به پایان رسیده است. رزروهای ثبت‌شده قبلی حذف نمی‌شوند و ژتون آن‌ها طبق شرایط چاپ قابل دریافت است.</span>
+                        }
+                    </span>
+                </div>
+            }
+            @if (!string.IsNullOrWhiteSpace(ViewBag.QuotaError as string))
+            {
+                <div class="alert alert-warning reserve-alert" role="alert">
+                    <i class="material-icons" aria-hidden="true">warning</i><span>@ViewBag.QuotaError</span>
+                </div>
+            }
             @if (!isFaceLogin)
             {
                 <div class="reserve-print-notice" role="status">
                     <span>چاپ ژتون فقط در سالن غذاخوری انجام می‌شود.</span>
                 </div>
+            }
+            </div>
+            @if (isDailyReservation)
+            {
+                <div class="reserve-meal-heading"><i class="material-icons" aria-hidden="true">restaurant</i><span>وعده‌های غذایی این روز</span></div>
             }
             <div class="table-responsive reserve-table-wrap">
                 <table class="table table-bordered reserve-table">
