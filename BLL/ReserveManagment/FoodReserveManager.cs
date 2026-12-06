@@ -940,33 +940,33 @@ SELECT @@ROWCOUNT;";
                         qrBitmap = null;
                     }
 
-                    var title =
-                        "ژتون غذا";
+                    var foodDate = reserve.WeekStartDate.AddDays(detail.Day.Code - 1).Date;
+                    var calendar = new System.Globalization.PersianCalendar();
+                    var foodDateText =
+                        $"{calendar.GetYear(foodDate):0000}/{calendar.GetMonth(foodDate):00}/{calendar.GetDayOfMonth(foodDate):00}";
+                    var ticketRows = new[]
+                    {
+                        "نام: " + (fullName ?? "-"),
+                        "تاریخ: " + foodDateText,
+                        "روز هفته: " + (detail.Day.Title ?? "-"),
+                        "وعده: " + (detail.Meal?.Title ?? "-"),
+                        "غذا: " + (detail.MainFood?.Title ?? "-")
+                    };
 
-                    var printDate =
-                        "تاریخ چاپ: " +
-                        DateTime.Now
-                            .ToPersianDateTime();
-
-                    var userInfo =
-                        "کاربر: " +
-                        (fullName ?? "-");
-
-                    var mealType =
-                        "وعده: " +
-                        (detail.Meal?.Title ??
-                         "-");
-
-                    var mealDetails =
-                        $"جزئیات: {detail.Day?.Title ?? "-"} | " +
-                        $"{detail.MainFood?.Title ?? "-"} | " +
-                        $"{detail.Dessert?.Title ?? "-"} | " +
-                        $"{detail.SideDish?.Title ?? "-"}";
-
-                    var tokenNo =
-                        "شماره ژتون: " +
-                        (detail.TicketNumber?.ToString() ?? "-") +
-                        " | نوبت چاپ: " + detail.PrintCount;
+                    // درایور حرارتی ارتفاع صفحه را از PaperSize می‌خواند؛
+                    // اندازهٔ متن را پیش از چاپ محاسبه می‌کنیم تا کاغذ اضافی بیرون نیاید.
+                    using var rowFont = new System.Drawing.Font("Tahoma", 9, FontStyle.Regular);
+                    using var numberFont = new System.Drawing.Font("Tahoma", 17, FontStyle.Bold);
+                    using var measureFormat = new StringFormat(StringFormatFlags.DirectionRightToLeft);
+                    using var measureBitmap = new Bitmap(1, 1);
+                    measureBitmap.SetResolution(100, 100);
+                    using var measureGraphics = Graphics.FromImage(measureBitmap);
+                    const int paperWidth = 228; // ۵۸ میلی‌متر، در واحد صدم اینچ
+                    const int horizontalMargin = 10;
+                    var rowHeights = ticketRows.Select(text =>
+                        Math.Max(20f, measureGraphics.MeasureString(text, rowFont,
+                            paperWidth - 2 * horizontalMargin, measureFormat).Height + 3f)).ToArray();
+                    var ticketHeight = (int)Math.Ceiling(10f + 15f + 29f + 6f + rowHeights.Sum() + 10f);
 
                     Action<object, PrintPageEventArgs>
                         printerPage =
@@ -975,207 +975,30 @@ SELECT @@ROWCOUNT;";
                                 var g =
                                     e.Graphics;
 
-                                using var font =
-                                    new System.Drawing.Font(
-                                        "Tahoma",
-                                        10);
-
-                                using var boldFont =
-                                    new System.Drawing.Font(
-                                        "Tahoma",
-                                        11,
-                                        FontStyle.Bold);
-
-                                using var titleFont =
-                                    new System.Drawing.Font(
-                                        "Tahoma",
-                                        14,
-                                        FontStyle.Bold);
-
-                                var pageWidth =
-                                    e.PageBounds.Width;
-
-                                const int margin = 1;
-
-                                var contentWidth =
-                                    pageWidth -
-                                    2 * margin;
-
-                                using var rightAlign =
-                                    new StringFormat(
-                                        StringFormatFlags
-                                            .DirectionRightToLeft);
-
-                                using var centerAlign =
-                                    new StringFormat
-                                    {
-                                        Alignment =
-                                            StringAlignment
-                                                .Center,
-                                        LineAlignment =
-                                            StringAlignment
-                                                .Center
-                                    };
-
-                                var startY =
-                                    margin;
-
-                                var offset =
-                                    0;
-
-                                g.DrawString(
-                                    title,
-                                    titleFont,
-                                    Brushes.Black,
-                                    new RectangleF(
-                                        margin,
-                                        startY + offset,
-                                        contentWidth,
-                                        35),
-                                    centerAlign);
-
-                                offset += 35;
-
-                                g.DrawLine(
-                                    Pens.Black,
-                                    margin,
-                                    startY + offset,
-                                    pageWidth - margin,
-                                    startY + offset);
-
-                                offset += 10;
-
-                                g.DrawString(
-                                    tokenNo,
-                                    boldFont,
-                                    Brushes.Black,
-                                    new RectangleF(
-                                        margin,
-                                        startY + offset,
-                                        contentWidth,
-                                        20),
-                                    rightAlign);
-
-                                offset += 20;
-
-                                g.DrawString(
-                                    printDate,
-                                    font,
-                                    Brushes.Black,
-                                    new RectangleF(
-                                        margin,
-                                        startY + offset,
-                                        contentWidth,
-                                        20),
-                                    rightAlign);
-
-                                offset += 20;
-
-                                g.DrawString(
-                                    userInfo,
-                                    font,
-                                    Brushes.Black,
-                                    new RectangleF(
-                                        margin,
-                                        startY + offset,
-                                        contentWidth,
-                                        20),
-                                    rightAlign);
-
-                                offset += 20;
-
-                                g.DrawString(
-                                    mealType,
-                                    font,
-                                    Brushes.Black,
-                                    new RectangleF(
-                                        margin,
-                                        startY + offset,
-                                        contentWidth,
-                                        20),
-                                    rightAlign);
-
-                                offset += 20;
-
-                                g.DrawString(
-                                    mealDetails,
-                                    font,
-                                    Brushes.Black,
-                                    new RectangleF(
-                                        margin,
-                                        startY + offset,
-                                        contentWidth,
-                                        60),
-                                    rightAlign);
-
-                                offset += 55;
-
-                                if (qrBitmap != null)
+                                var contentWidth = e.PageBounds.Width - 2 * horizontalMargin;
+                                using var rightAlign = new StringFormat(StringFormatFlags.DirectionRightToLeft);
+                                using var centerAlign = new StringFormat
                                 {
-                                    const int qrSize =
-                                        120;
+                                    Alignment = StringAlignment.Center,
+                                    LineAlignment = StringAlignment.Center
+                                };
 
-                                    var qrX =
-                                        margin +
-                                        Math.Max(
-                                            0,
-                                            (contentWidth -
-                                             qrSize) / 2);
-
-                                    g.DrawImage(
-                                        qrBitmap,
-                                        new Rectangle(
-                                            qrX,
-                                            startY + offset,
-                                            qrSize,
-                                            qrSize));
-
-                                    offset +=
-                                        qrSize + 4;
-
-                                    g.DrawString(
-                                        "برای تحویل غذا اسکن شود",
-                                        font,
-                                        Brushes.Black,
-                                        new RectangleF(
-                                            margin,
-                                            startY + offset,
-                                            contentWidth,
-                                            22),
-                                        centerAlign);
-
-                                    offset += 25;
+                                var y = 10f;
+                                g.DrawString("شماره ژتون", rowFont, Brushes.Black,
+                                    new RectangleF(horizontalMargin, y, contentWidth, 15), centerAlign);
+                                y += 15;
+                                g.DrawString(detail.TicketNumber?.ToString() ?? "-", numberFont, Brushes.Black,
+                                    new RectangleF(horizontalMargin, y, contentWidth, 29), centerAlign);
+                                y += 29;
+                                g.DrawLine(Pens.Black, horizontalMargin, y,
+                                    e.PageBounds.Width - horizontalMargin, y);
+                                y += 6;
+                                for (var index = 0; index < ticketRows.Length; index++)
+                                {
+                                    g.DrawString(ticketRows[index], rowFont, Brushes.Black,
+                                        new RectangleF(horizontalMargin, y, contentWidth, rowHeights[index]), rightAlign);
+                                    y += rowHeights[index];
                                 }
-
-                                g.DrawLine(
-                                    Pens.Black,
-                                    margin,
-                                    startY + offset,
-                                    pageWidth - margin,
-                                    startY + offset);
-
-                                offset += 10;
-
-                                g.DrawString(
-                                    "نوش جان!",
-                                    boldFont,
-                                    Brushes.Black,
-                                    new RectangleF(
-                                        margin,
-                                        startY + offset,
-                                        contentWidth,
-                                        25),
-                                    centerAlign);
-
-                                offset += 25;
-
-                                g.DrawRectangle(
-                                    Pens.Black,
-                                    margin,
-                                    margin,
-                                    pageWidth -
-                                    2 * margin,
-                                    offset);
                             };
 
                     using var pd = new PrintDocument();
@@ -1184,9 +1007,8 @@ SELECT @@ROWCOUNT;";
                     pd.PrintController = new StandardPrintController();
                     pd.DocumentName = $"FoodTicket-{foodReserveDetaileId}";
 
-                    // اندازه کاغذ از درایور تنظیم‌شده روی سرور خوانده می‌شود.
-                    // اگر درایور روی A4 باشد، خروجی حرارتی ممکن است
-                    // بریده، بسیار بلند یا به مقصد اشتباه ارسال شود.
+                    // درایور ممکن است اندازهٔ سفارشی را نپذیرد؛ اندازهٔ اولیهٔ
+                    // کاغذ نیز برای عیب‌یابی ثبت می‌شود.
                     try
                     {
                         var paper = pd.DefaultPageSettings.PaperSize;
@@ -1209,6 +1031,8 @@ SELECT @@ROWCOUNT;";
                         _printLogger.LogWarning(paperException,
                             "خواندن اندازه کاغذ از درایور پرینتر انجام نشد.");
                     }
+                    pd.DefaultPageSettings.Margins = new Margins(0, 0, 0, 0);
+                    pd.DefaultPageSettings.PaperSize = new PaperSize("FoodTicket58mm", paperWidth, ticketHeight);
 
                     var printPageExecuted = false;
                     pd.PrintPage += (s, e) =>
