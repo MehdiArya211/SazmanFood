@@ -327,6 +327,8 @@
             const printRestrictionEnabled = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(ViewBag.PrintRestrictionEnabled == true));
             const printStartTime = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(ViewBag.PrintStartTime ?? "12:00"));
             const maxPrintCount = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(ViewBag.MaxPrintCount ?? 3));
+            const unrestrictedTicketPrint = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(ViewBag.UnrestrictedTicketPrint == true));
+            const canPrintTicket = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(ViewBag.CanPrintTicket == true));
             window.addEventListener('message', event => {
                 if (event.origin !== window.location.origin) return;
                 if (event.data?.type === 'food-ticket-printed-logout') {
@@ -345,7 +347,7 @@
                     const item = weeklyFoodData.find(x => Number(x.FoodReserveDetaileId) === Number(printed.FoodReserveDetaileId));
                     if (!item) return;
                     item.PrintCount = printed.PrintCount;
-                    if (item.PrintCount >= maxPrintCount) allowedPrintIds.delete(Number(item.FoodReserveDetaileId));
+                    if (!unrestrictedTicketPrint && item.PrintCount >= maxPrintCount) allowedPrintIds.delete(Number(item.FoodReserveDetaileId));
                 });
                 renderWeeklyFood(weeklyFoodData);
             });
@@ -617,7 +619,8 @@
                                         ? 'چاپ فقط در روز غذا'
                                         : printRestrictionEnabled && status === 'today'
                                             ? 'چاپ از ساعت ' + printStartTime
-                                            : allFoodReserveIds.some(id => weeklyFoodData.some(x =>
+                                            : !canPrintTicket ? 'چاپ فقط پس از ورود با چهره'
+                                            : !unrestrictedTicketPrint && allFoodReserveIds.some(id => weeklyFoodData.some(x =>
                                                 Number(x.FoodReserveDetaileId) === Number(id) && x.PrintCount >= maxPrintCount))
                                                 ? 'سقف چاپ ژتون پر شده'
                                                 : '❌ بدون سهمیه مجاز';
