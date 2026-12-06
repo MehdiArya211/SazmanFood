@@ -69,18 +69,36 @@
     </section>
 
     <section class="kiosk-card">
-        <h3><i class="material-icons" aria-hidden="true">print</i> چاپ مستقیم ژتون روی همین دستگاه</h3>
-        <p class="kiosk-help">برای چاپ بدون پنجرهٔ انتخاب چاپگر، مرورگر کیوسک باید با حالت چاپ مستقیم راه‌اندازی شود. ژتون به چاپگر پیش‌فرض ویندوز همین دستگاه ارسال می‌شود.</p>
+        <h3><i class="material-icons" aria-hidden="true">print</i> راه‌اندازی چاپ مستقیم کیوسک</h3>
+        <p class="kiosk-help">دستگاه و مرورگر را انتخاب کنید. فایل آماده را روی همان رایانهٔ غذاخوری اجرا کنید؛ چاپگر، اتصال مرورگر به کیوسک و ورود با چهره به ترتیب راه‌اندازی می‌شوند.</p>
+        <form asp-action="DownloadPrintLauncher" method="post">
+            @Html.AntiForgeryToken()
+            <div class="kiosk-pair">
+                <div class="form-group">
+                    <label for="setupDeviceRecordId">دستگاهی که این فایل روی آن اجرا می‌شود</label>
+                    <select id="setupDeviceRecordId" name="deviceRecordId" class="form-control" required>
+                        <option value="">دستگاه را انتخاب کنید</option>
+                        @foreach (var device in Model.PairOptions)
+                        {
+                            if (Model.PairedDeviceId == device.Id)
+                            { <option value="@device.Id" selected>@device.Title — سریال @device.SerialNumber — کیوسک @device.KioskId</option> }
+                            else
+                            { <option value="@device.Id">@device.Title — سریال @device.SerialNumber — کیوسک @device.KioskId</option> }
+                        }
+                    </select>
+                </div>
+                <div class="kiosk-actions">
+                    <button type="submit" name="browser" value="edge" class="btn btn-info"><i class="material-icons" aria-hidden="true">file_download</i> دریافت راه‌انداز Edge</button>
+                    <button type="submit" name="browser" value="chrome" class="btn btn-success"><i class="material-icons" aria-hidden="true">file_download</i> دریافت راه‌انداز Chrome</button>
+                </div>
+            </div>
+        </form>
         <ol class="kiosk-print-steps">
-            <li>چاپگر ژتون را روی این دستگاه نصب و به‌عنوان چاپگر پیش‌فرض ویندوز تنظیم کنید؛ گزینهٔ مدیریت خودکار چاپگر پیش‌فرض ویندوز را خاموش کنید.</li>
-            <li>راه‌انداز Chrome یا Edge را <strong>روی خود کیوسک</strong> دانلود و اجرا کنید. فایل با آدرس همین سامانه ساخته می‌شود و مرورگر انتخابی را با پروفایل اختصاصی چاپ مستقیم باز می‌کند.</li>
-            <li>بار اول در مرورگر بازشده وارد مدیریت شوید و از بخش بالا همین مرورگر را به کیوسک متصل کنید. سپس خارج شوید و ورود با چهره و چاپ آزمایشی را انجام دهید.</li>
+            <li>فایل را روی رایانهٔ کیوسک دانلود کنید و همان‌جا دوبار کلیک کنید. دانلود و اولین اجرا را ظرف ۱۵ دقیقه انجام دهید.</li>
+            <li>اگر یک چاپگر فیزیکی نصب باشد، خودکار انتخاب می‌شود. در صورت وجود چند چاپگر و نامشخص بودن چاپگر پیش‌فرض، شمارهٔ چاپگر ژتون را در پنجرهٔ راه‌انداز وارد کنید.</li>
+            <li>صفحهٔ ورود با چهره در مرورگر اختصاصی باز می‌شود. چاپ آزمایشی بگیرید و از این پس کیوسک را با همین فایل اجرا کنید.</li>
         </ol>
-        <p class="kiosk-print-note">مرورگر معمولی اجازهٔ حذف پنجرهٔ چاپ را به صفحهٔ وب نمی‌دهد. برای هر بار استفاده از کیوسک، سامانه را با راه‌انداز همان مرورگر اجرا کنید. در Edge نیز چاپگر پیش‌فرض را پیش از چاپ آزمایشی بررسی کنید. چاپ مستقیم همچنان تابع محدودیت‌های مجاز ژتون است.</p>
-        <div class="kiosk-actions">
-            <a asp-action="DownloadPrintLauncher" asp-route-browser="chrome" class="btn btn-success"><i class="material-icons" aria-hidden="true">file_download</i> دانلود راه‌انداز Chrome</a>
-            <a asp-action="DownloadPrintLauncher" asp-route-browser="edge" class="btn btn-info"><i class="material-icons" aria-hidden="true">file_download</i> دانلود راه‌انداز Edge</a>
-        </div>
+        <p class="kiosk-print-note">چاپگر و مرورگر باید روی ویندوز کیوسک نصب باشند. فایل راه‌انداز حاوی اتصال یک‌بارمصرف است؛ آن را فقط به مسئول همان دستگاه بدهید. اگر آدرس سامانه در مرورگر «localhost» است، فایل را از خود کیوسک دانلود کنید؛ برای رایانهٔ دیگر باید سامانه را با آدرس شبکه‌ای قابل دسترس باز کنید.</p>
     </section>
 
     <section class="kiosk-card">
