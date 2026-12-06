@@ -5,6 +5,7 @@ using DTO.User;
 using DTO.Entities.FoodReservation;
 using Domain.Constants;
 using Filters;
+using Food.Tickets;
 using Microsoft.AspNetCore.Mvc;
 using Services.RedisService;
 using Services.SessionServices;
@@ -58,7 +59,7 @@ namespace Food.Areas.ShowReserveManagment.Controllers
             var timeEligible = reservations
                 .Where(x => FoodTimingRules.CanPrint(
                     timingPolicy, x.Date, nowIran, out _) &&
-                    x.PrintCount < timingPolicy.MaxPrintCount)
+                    (TicketPrintPrivilege.IsUnrestricted(user) || x.PrintCount < timingPolicy.MaxPrintCount))
                 .ToList();
 
             if (timeEligible.Count == 0)
@@ -102,11 +103,15 @@ namespace Food.Areas.ShowReserveManagment.Controllers
                 return RedirectToAction("Login", "FaceAuth");
 
             var weeklyMeals = await _foodReserveManager.GetWeeklyFoodReserve(user.Id);
-            ViewBag.AllowedPrintIds = GetPrintableIds(user, weeklyMeals);
+            var canPrintTicket = HttpContext.Session.GetString("VerifiedFaceLogin") == "true" ||
+                TicketPrintPrivilege.IsUnrestricted(user);
+            ViewBag.AllowedPrintIds = canPrintTicket ? GetPrintableIds(user, weeklyMeals) : new HashSet<long>();
+            ViewBag.CanPrintTicket = canPrintTicket;
             var timingPolicy = _constantManager.GetFoodTimingPolicy();
             ViewBag.PrintRestrictionEnabled = timingPolicy.PrintTimeEnabled;
             ViewBag.PrintStartTime = timingPolicy.PrintStartTime;
             ViewBag.MaxPrintCount = timingPolicy.MaxPrintCount;
+            ViewBag.UnrestrictedTicketPrint = TicketPrintPrivilege.IsUnrestricted(user);
             ViewBag.IranToday = FoodTimingRules.GetIranNow().ToString("yyyy-MM-dd");
 
             // نبودن Redis نباید دسترسی کاربر به رسید رزرو و چاپ را قطع کند.
@@ -139,7 +144,8 @@ namespace Food.Areas.ShowReserveManagment.Controllers
             if (user == null)
                 return Unauthorized("نشست کاربری منقضی شده است.");
             var faceLogin = HttpContext.Session.GetString("VerifiedFaceLogin") == "true";
-            if (!faceLogin)
+            var unrestrictedTicketPrint = TicketPrintPrivilege.IsUnrestricted(user);
+            if (!faceLogin && !unrestrictedTicketPrint)
                 return StatusCode(StatusCodes.Status403Forbidden, "چاپ ژتون فقط پس از ورود با چهره مجاز است.");
 
             var facePolicy = _constantManager.GetFoodTimingPolicy();
@@ -175,8 +181,8 @@ namespace Food.Areas.ShowReserveManagment.Controllers
                 return NotFound("ژتون‌های انتخاب‌شده برای این کاربر یافت نشد.");
             }
 
-            var maxPrintCount = _constantManager.GetFoodTimingPolicy().MaxPrintCount;
-            if (printableItems.Any(x => x.PrintCount >= maxPrintCount))
+            var maxPrintCount = unrestrictedTicketPrint ? int.MaxValue : facePolicy.MaxPrintCount;
+            if (!unrestrictedTicketPrint && printableItems.Any(x => x.PrintCount >= maxPrintCount))
                 return StatusCode(StatusCodes.Status409Conflict,
                     $"سقف {maxPrintCount} نوبت چاپ برای این ژتون پر شده است.");
 
@@ -294,7 +300,8 @@ namespace Food.Areas.ShowReserveManagment.Controllers
             try
             {
                 var faceLogin = HttpContext.Session.GetString("VerifiedFaceLogin") == "true";
-                if (!faceLogin)
+                var unrestrictedTicketPrint = TicketPrintPrivilege.IsUnrestricted(user);
+                if (!faceLogin && !unrestrictedTicketPrint)
                     return StatusCode(StatusCodes.Status403Forbidden,
                         new { Status = false, Message = "چاپ ژتون فقط پس از ورود با چهره مجاز است." });
 
@@ -306,8 +313,8 @@ namespace Food.Areas.ShowReserveManagment.Controllers
 
                 var permittedIds = GetPrintableIds(user, owned);
                 var facePolicy = _constantManager.GetFoodTimingPolicy();
-                var maxPrintCount = facePolicy.MaxPrintCount;
-                if (owned.Any(x => x.PrintCount >= maxPrintCount))
+                var maxPrintCount = unrestrictedTicketPrint ? int.MaxValue : facePolicy.MaxPrintCount;
+                if (!unrestrictedTicketPrint && owned.Any(x => x.PrintCount >= maxPrintCount))
                     return StatusCode(StatusCodes.Status409Conflict,
                         new { Status = false, Message = $"سقف {maxPrintCount} نوبت چاپ برای ژتون پر شده است." });
                 if (owned.Count != ids.Count ||

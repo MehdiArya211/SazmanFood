@@ -10,6 +10,8 @@
     Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
     var Admin = Context.Session.GetUser();
     var isFaceLogin = Context.Session.Get<string>("VerifiedFaceLogin") == "true";
+    var unrestrictedTicketPrint = ViewBag.UnrestrictedTicketPrint is bool unrestricted && unrestricted;
+    var canPrintTicket = isFaceLogin || unrestrictedTicketPrint;
     var reservationUserName = ViewBag.ReservationUserName as string ?? Admin?.FullName ?? Admin?.Username ?? string.Empty;
     var allowedSlots =
         ViewBag.AllowedReservationSlots as HashSet<string> ??
@@ -1204,7 +1206,7 @@
                     <i class="material-icons" aria-hidden="true">warning</i><span>@ViewBag.QuotaError</span>
                 </div>
             }
-            @if (!isFaceLogin)
+            @if (!canPrintTicket)
             {
                 <div class="reserve-print-notice" role="status">
                     <span>چاپ ژتون فقط در سالن غذاخوری انجام می‌شود.</span>
@@ -1398,10 +1400,10 @@
                                     </td>
                                     }
                                 </tr>
-                                @if (isFaceLogin && isDailyReservation && savedDetail != null && day.Code == selectedDay)
+                                @if (canPrintTicket && isDailyReservation && savedDetail != null && day.Code == selectedDay)
                                 {
                                     var canPrintDetail = printableDetailIds.Contains(savedDetail.Id);
-                                    var printLimitReached = savedDetail.PrintCount >= maxPrintCount;
+                                    var printLimitReached = !unrestrictedTicketPrint && savedDetail.PrintCount >= maxPrintCount;
                                     var printMessage = printLimitReached
                                         ? $"سقف {maxPrintCount} بار چاپ این ژتون پر شده است."
                                         : "چاپ این ژتون اکنون مجاز نیست؛ زمان چاپ یا سهمیه را بررسی کنید.";
@@ -1473,7 +1475,7 @@
     <input type="hidden" name="selectedDay" value="@selectedDay" />
     <input type="hidden" name="mealId" value="" />
 </form>
-@if (isFaceLogin && isDailyReservation)
+@if (canPrintTicket && isDailyReservation)
 {
     <form id="kiosk-print-form" method="post" target="food-print-window"
           action="@Url.Action("PrintPreview", "ShowReserve", new { area = "ShowReserveManagment" })" hidden>
