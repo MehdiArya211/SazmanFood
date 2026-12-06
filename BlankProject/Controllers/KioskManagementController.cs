@@ -69,33 +69,42 @@ public sealed class KioskManagementController : Controller
     }
 
     [HttpGet]
-    public IActionResult DownloadPrintLauncher()
+    public IActionResult DownloadPrintLauncher(string browser = "chrome")
     {
         if (!HasKioskManagementPermission()) return Forbid();
+        var isEdge = string.Equals(browser, "edge", StringComparison.OrdinalIgnoreCase);
+        if (!isEdge && !string.Equals(browser, "chrome", StringComparison.OrdinalIgnoreCase))
+            return BadRequest("مرورگر انتخاب‌شده معتبر نیست.");
 
         var loginUrl = Url.Action("IndexZP", "Authentication", new { area = "" }, Request.Scheme);
         if (string.IsNullOrWhiteSpace(loginUrl))
             return StatusCode(StatusCodes.Status500InternalServerError);
 
-        // هر کیوسک پروفایل مستقل دارد تا Chrome بازِ کاربر پرچم چاپ بی‌پنجره را نادیده نگیرد.
+        // پروفایل مستقل مانع از آن می‌شود که مرورگر عادیِ باز، پرچم چاپ بی‌پنجره را نادیده بگیرد.
         var safeUrl = loginUrl.Replace("%", "%%").Replace("\"", "");
+        var executable = isEdge ? "msedge.exe" : "chrome.exe";
+        var installDirectory = isEdge ? "Microsoft\\Edge" : "Google\\Chrome";
+        var profile = isEdge ? "KioskEdge" : "KioskChrome";
+        var launchOptions = isEdge
+            ? "--no-first-run --kiosk \"%KIOSK_URL%\" --edge-kiosk-type=fullscreen --kiosk-printing"
+            : "--no-first-run --kiosk --kiosk-printing \"%KIOSK_URL%\"";
         var launcher = "@echo off\r\n" +
             "setlocal\r\n" +
             "set \"KIOSK_URL=" + safeUrl + "\"\r\n" +
-            "set \"KIOSK_PROFILE=%LocalAppData%\\SazmanFood\\KioskChrome\"\r\n" +
-            "set \"CHROME_EXE=%ProgramFiles%\\Google\\Chrome\\Application\\chrome.exe\"\r\n" +
-            "if not exist \"%CHROME_EXE%\" set \"CHROME_EXE=%ProgramFiles(x86)%\\Google\\Chrome\\Application\\chrome.exe\"\r\n" +
-            "if not exist \"%CHROME_EXE%\" set \"CHROME_EXE=%LocalAppData%\\Google\\Chrome\\Application\\chrome.exe\"\r\n" +
-            "if not exist \"%CHROME_EXE%\" (\r\n" +
-            "  echo Google Chrome was not found on this kiosk.\r\n" +
+            "set \"KIOSK_PROFILE=%LocalAppData%\\SazmanFood\\" + profile + "\"\r\n" +
+            "set \"BROWSER_EXE=%ProgramFiles%\\" + installDirectory + "\\Application\\" + executable + "\"\r\n" +
+            "if not exist \"%BROWSER_EXE%\" set \"BROWSER_EXE=%ProgramFiles(x86)%\\" + installDirectory + "\\Application\\" + executable + "\"\r\n" +
+            "if not exist \"%BROWSER_EXE%\" set \"BROWSER_EXE=%LocalAppData%\\" + installDirectory + "\\Application\\" + executable + "\"\r\n" +
+            "if not exist \"%BROWSER_EXE%\" (\r\n" +
+            "  echo " + (isEdge ? "Microsoft Edge" : "Google Chrome") + " was not found on this kiosk.\r\n" +
             "  pause\r\n" +
             "  exit /b 1\r\n" +
             ")\r\n" +
-            "start \"\" \"%CHROME_EXE%\" --user-data-dir=\"%KIOSK_PROFILE%\" --no-first-run --kiosk --kiosk-printing \"%KIOSK_URL%\"\r\n" +
+            "start \"\" \"%BROWSER_EXE%\" --user-data-dir=\"%KIOSK_PROFILE%\" " + launchOptions + "\r\n" +
             "endlocal\r\n";
 
         return File(System.Text.Encoding.ASCII.GetBytes(launcher),
-            "application/octet-stream", "SazmanFood-Kiosk-Print.cmd");
+            "application/octet-stream", isEdge ? "SazmanFood-Edge-Print.cmd" : "SazmanFood-Chrome-Print.cmd");
     }
 
     [HttpGet]
