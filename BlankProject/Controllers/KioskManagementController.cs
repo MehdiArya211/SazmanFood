@@ -1,4 +1,6 @@
 using System.ComponentModel.DataAnnotations;
+using System.Collections.Concurrent;
+using System.Security.Cryptography;
 using Food.Hubs.ZP;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Data.SqlClient;
@@ -10,6 +12,7 @@ public sealed class KioskManagementController : Controller
 {
     private readonly KioskRegistryOptions _options;
     private readonly FaceKioskIdentity _identity;
+    private static readonly ConcurrentDictionary<string, (long DeviceId, DateTimeOffset ExpiresAt)> SetupTickets = new();
 
     public KioskManagementController(KioskRegistryOptions options, FaceKioskIdentity identity)
     {
@@ -68,30 +71,65 @@ public sealed class KioskManagementController : Controller
         public IReadOnlyList<FaceKioskIdentity.DeviceOption> PairOptions { get; init; } = [];
     }
 
-    [HttpGet]
-    public IActionResult DownloadPrintLauncher(string browser = "chrome")
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> DownloadPrintLauncher(string browser, long deviceRecordId)
     {
         if (!HasKioskManagementPermission()) return Forbid();
         var isEdge = string.Equals(browser, "edge", StringComparison.OrdinalIgnoreCase);
         if (!isEdge && !string.Equals(browser, "chrome", StringComparison.OrdinalIgnoreCase))
             return BadRequest("مرورگر انتخاب‌شده معتبر نیست.");
+        var device = (await _identity.GetDevicesAsync(_options.ConnectionString!, HttpContext.RequestAborted))
+            .FirstOrDefault(x => x.Id == deviceRecordId);
+        if (device == null || device.KioskId is < 100000 or > 999999)
+            return BadRequest("دستگاه انتخاب‌شده یا شناسه شش‌رقمی آن معتبر نیست.");
 
         var loginUrl = Url.Action("IndexZP", "Authentication", new { area = "" }, Request.Scheme);
         if (string.IsNullOrWhiteSpace(loginUrl))
             return StatusCode(StatusCodes.Status500InternalServerError);
 
+        foreach (var old in SetupTickets.Where(x => x.Value.ExpiresAt < DateTimeOffset.UtcNow))
+            SetupTickets.TryRemove(old.Key, out _);
+        var setupToken = Convert.ToHexString(RandomNumberGenerator.GetBytes(24));
+        SetupTickets[setupToken] = (deviceRecordId, DateTimeOffset.UtcNow.AddMinutes(15));
+        var setupUrl = Url.Action(nameof(ActivatePrintLauncher), "KioskManagement",
+            new { area = "", token = setupToken }, Request.Scheme)!;
+
         // پروفایل مستقل مانع از آن می‌شود که مرورگر عادیِ باز، پرچم چاپ بی‌پنجره را نادیده بگیرد.
         var safeUrl = loginUrl.Replace("%", "%%").Replace("\"", "");
+        var safeSetupUrl = setupUrl.Replace("%", "%%").Replace("\"", "");
         var executable = isEdge ? "msedge.exe" : "chrome.exe";
         var installDirectory = isEdge ? "Microsoft\\Edge" : "Google\\Chrome";
-        var profile = isEdge ? "KioskEdge" : "KioskChrome";
+        var profile = (isEdge ? "KioskEdge-" : "KioskChrome-") + deviceRecordId;
         var launchOptions = isEdge
-            ? "--no-first-run --kiosk \"%KIOSK_URL%\" --edge-kiosk-type=fullscreen --kiosk-printing"
-            : "--no-first-run --kiosk --kiosk-printing \"%KIOSK_URL%\"";
+            ? "--no-first-run --kiosk \"%START_URL%\" --edge-kiosk-type=fullscreen --kiosk-printing"
+            : "--no-first-run --kiosk --kiosk-printing \"%START_URL%\"";
+        var printerSetup = """
+            $ErrorActionPreference = 'Stop'
+            try {
+                $printers = @(Get-CimInstance Win32_Printer | Where-Object { $_.Name -notmatch 'Microsoft Print to PDF|Microsoft XPS|OneNote|Fax|PDF|XPS' })
+                if ($printers.Count -eq 0) { Write-Host 'No ticket printer is installed. Install the printer and try again.'; exit 1 }
+                $selected = $printers | Where-Object { $_.Default } | Select-Object -First 1
+                if (-not $selected -and $printers.Count -eq 1) { $selected = $printers[0] }
+                if (-not $selected) {
+                    for ($i = 0; $i -lt $printers.Count; $i++) { Write-Host "$(($i + 1)). $($printers[$i].Name)" }
+                    $choice = 0
+                    $answer = Read-Host 'Enter the number of the ticket printer'
+                    if (-not [int]::TryParse($answer, [ref]$choice) -or $choice -lt 1 -or $choice -gt $printers.Count) { exit 1 }
+                    $selected = $printers[$choice - 1]
+                }
+                if (-not $selected.Default) { (New-Object -ComObject WScript.Network).SetDefaultPrinter($selected.Name) }
+                Write-Host "Ticket printer: $($selected.Name)"
+            } catch { Write-Host "Printer setup failed: $($_.Exception.Message)"; exit 1 }
+            """;
+        var encodedPrinterSetup = Convert.ToBase64String(System.Text.Encoding.Unicode.GetBytes(printerSetup));
         var launcher = "@echo off\r\n" +
             "setlocal\r\n" +
             "set \"KIOSK_URL=" + safeUrl + "\"\r\n" +
+            "set \"SETUP_URL=" + safeSetupUrl + "\"\r\n" +
             "set \"KIOSK_PROFILE=%LocalAppData%\\SazmanFood\\" + profile + "\"\r\n" +
+            "powershell.exe -NoProfile -ExecutionPolicy Bypass -EncodedCommand " + encodedPrinterSetup + "\r\n" +
+            "if errorlevel 1 (pause & exit /b 1)\r\n" +
             "set \"BROWSER_EXE=%ProgramFiles%\\" + installDirectory + "\\Application\\" + executable + "\"\r\n" +
             "if not exist \"%BROWSER_EXE%\" set \"BROWSER_EXE=%ProgramFiles(x86)%\\" + installDirectory + "\\Application\\" + executable + "\"\r\n" +
             "if not exist \"%BROWSER_EXE%\" set \"BROWSER_EXE=%LocalAppData%\\" + installDirectory + "\\Application\\" + executable + "\"\r\n" +
@@ -100,11 +138,32 @@ public sealed class KioskManagementController : Controller
             "  pause\r\n" +
             "  exit /b 1\r\n" +
             ")\r\n" +
+            "set \"START_URL=%SETUP_URL%\"\r\n" +
             "start \"\" \"%BROWSER_EXE%\" --user-data-dir=\"%KIOSK_PROFILE%\" " + launchOptions + "\r\n" +
             "endlocal\r\n";
 
+        Response.Headers["Cache-Control"] = "no-store";
         return File(System.Text.Encoding.ASCII.GetBytes(launcher),
-            "application/octet-stream", isEdge ? "SazmanFood-Edge-Print.cmd" : "SazmanFood-Chrome-Print.cmd");
+            "application/octet-stream", isEdge ? "SazmanFood-Edge-Setup.cmd" : "SazmanFood-Chrome-Setup.cmd");
+    }
+
+    [HttpGet]
+    [ResponseCache(Location = ResponseCacheLocation.None, NoStore = true)]
+    public IActionResult ActivatePrintLauncher(string token)
+    {
+        if (!string.IsNullOrWhiteSpace(token) && SetupTickets.TryRemove(token, out var ticket) &&
+            ticket.ExpiresAt >= DateTimeOffset.UtcNow)
+        {
+            _identity.PairBrowser(HttpContext, ticket.DeviceId);
+            return RedirectToAction("IndexZP", "Authentication", new { area = "" });
+        }
+
+        if (_identity.GetPairedDeviceRecordId(HttpContext).HasValue)
+            return RedirectToAction("IndexZP", "Authentication", new { area = "" });
+
+        Response.StatusCode = StatusCodes.Status410Gone;
+        return Content("مهلت راه‌اندازی این کیوسک تمام شده است. مدیر سامانه باید فایل راه‌انداز تازه‌ای از مدیریت کیوسک‌ها دانلود کند.",
+            "text/plain; charset=utf-8");
     }
 
     [HttpGet]
