@@ -102,7 +102,7 @@
             text-align: right;
         }
         @@media print {
-            @@page { size: 80mm 65mm; margin: 0; }
+            @@page { margin: 0; }
             html, body {
                 background: #fff;
                 margin: 0;
@@ -122,12 +122,10 @@
                 max-width: 72mm;
                 break-inside: avoid;
                 page-break-inside: avoid;
+            }
+            .ticket:not(:last-child) {
                 break-after: page;
                 page-break-after: always;
-            }
-            .ticket:last-child {
-                break-after: auto;
-                page-break-after: auto;
             }
         }
     </style>
@@ -182,19 +180,9 @@
                 }, window.location.origin);
             }
         }
-        window.addEventListener('load', async function () {
-            // Match the 80 mm roll; the SRP-E300's printable width is about 72 mm.
-            // Measure after fonts and layout settle so the @page rule is ready before printing.
-            if (document.fonts && document.fonts.ready) await document.fonts.ready;
-            const tickets = Array.from(document.querySelectorAll('.ticket'));
-            if (tickets.length) {
-                const maxHeightPx = Math.max(...tickets.map(ticket => ticket.getBoundingClientRect().height));
-                const heightMm = Math.min(110, Math.max(55, Math.ceil(maxHeightPx * 25.4 / 96) + 8));
-                const paperStyle = document.createElement('style');
-                paperStyle.textContent = '@@media print { @@page { size: 80mm ' + heightMm + 'mm; margin: 0; } }';
-                document.head.appendChild(paperStyle);
-                await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-            }
+        window.addEventListener('load', function () {
+            // Let the thermal printer's configured roll length control paper feed.
+            // Avoid an injected @page height derived from screen pixels.
             window.print();
         });
         window.addEventListener('afterprint', function () {
