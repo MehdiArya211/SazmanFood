@@ -95,14 +95,15 @@ public sealed class KioskManagementController : Controller
         var setupUrl = Url.Action(nameof(ActivatePrintLauncher), "KioskManagement",
             new { area = "", token = setupToken }, Request.Scheme)!;
 
-        // پروفایل مستقل مانع از آن می‌شود که مرورگر عادیِ باز، پرچم چاپ بی‌پنجره را نادیده بگیرد.
+        // Edge kiosk runs InPrivate and loses the protected kiosk pairing cookie on exit.
+        // A persistent profile plus the Edge silent-print policy keeps pairing across launches.
         var safeUrl = loginUrl.Replace("%", "%%").Replace("\"", "");
         var safeSetupUrl = setupUrl.Replace("%", "%%").Replace("\"", "");
         var executable = isEdge ? "msedge.exe" : "chrome.exe";
         var installDirectory = isEdge ? "Microsoft\\Edge" : "Google\\Chrome";
         var profile = (isEdge ? "KioskEdge-" : "KioskChrome-") + deviceRecordId;
         var launchOptions = isEdge
-            ? "--no-first-run --kiosk \"%START_URL%\" --edge-kiosk-type=fullscreen --kiosk-printing"
+            ? "--no-first-run --new-window \"%START_URL%\""
             : "--no-first-run --kiosk --kiosk-printing \"%START_URL%\"";
         var printerSetup = """
             $ErrorActionPreference = 'Stop'
@@ -122,6 +123,8 @@ public sealed class KioskManagementController : Controller
                 Write-Host "Ticket printer: $($selected.Name)"
             } catch { Write-Host "Printer setup failed: $($_.Exception.Message)"; exit 1 }
             """;
+        if (isEdge)
+            printerSetup += "\n" + EdgeSilentPolicySetup;
         var encodedPrinterSetup = Convert.ToBase64String(System.Text.Encoding.Unicode.GetBytes(printerSetup));
         var launcher = "@echo off\r\n" +
             "setlocal\r\n" +
@@ -145,6 +148,61 @@ public sealed class KioskManagementController : Controller
         Response.Headers["Cache-Control"] = "no-store";
         return File(System.Text.Encoding.ASCII.GetBytes(launcher),
             "application/octet-stream", isEdge ? "SazmanFood-Edge-Setup.cmd" : "SazmanFood-Chrome-Setup.cmd");
+    }
+
+    private const string EdgeSilentPolicySetup = """
+        $edgeCandidates = @(
+            "${env:ProgramFiles}\Microsoft\Edge\Application\msedge.exe",
+            "${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe",
+            "${env:LocalAppData}\Microsoft\Edge\Application\msedge.exe"
+        )
+        $edgePath = $edgeCandidates | Where-Object { Test-Path $_ } | Select-Object -First 1
+        if (-not $edgePath) { Write-Host 'Microsoft Edge is not installed.'; exit 1 }
+        if ((Get-Item $edgePath).VersionInfo.FileMajorPart -lt 144) {
+            Write-Host 'Silent printing requires Microsoft Edge version 144 or newer. Update Edge and retry.'
+            exit 1
+        }
+        try {
+            $policyPath = 'HKCU:\Software\Policies\Microsoft\Edge'
+            New-Item -Path $policyPath -Force | Out-Null
+            New-ItemProperty -Path $policyPath -Name 'SilentPrintingEnabled' -Value 1 -PropertyType DWord -Force | Out-Null
+            Write-Host 'Edge silent printing enabled for this Windows account. Close all Edge windows and reopen Edge if print preview still appears.'
+        } catch { Write-Host "Edge policy setup failed: $($_.Exception.Message)"; exit 1 }
+        """;
+
+    [HttpGet]
+    [ResponseCache(Location = ResponseCacheLocation.None, NoStore = true)]
+    public IActionResult DownloadEdgeSilentPrintSetup()
+    {
+        if (!HasKioskManagementPermission()) return Forbid();
+        var setup = """
+            $ErrorActionPreference = 'Stop'
+            try {
+                $printers = @(Get-CimInstance Win32_Printer | Where-Object { $_.Name -notmatch 'Microsoft Print to PDF|Microsoft XPS|OneNote|Fax|PDF|XPS' })
+                if ($printers.Count -eq 0) { Write-Host 'Install the ticket printer on this computer first.'; exit 1 }
+                $bixolon = @($printers | Where-Object { $_.Name -like 'BIXOLON SRP-E300*' })
+                if ($bixolon.Count -eq 1) { $selected = $bixolon[0] }
+                elseif ($printers.Count -eq 1) { $selected = $printers[0] }
+                else {
+                    for ($i = 0; $i -lt $printers.Count; $i++) { Write-Host "$(($i + 1)). $($printers[$i].Name)" }
+                    $answer = Read-Host 'Enter the number of the ticket printer'
+                    $choice = 0
+                    if (-not [int]::TryParse($answer, [ref]$choice) -or $choice -lt 1 -or $choice -gt $printers.Count) { exit 1 }
+                    $selected = $printers[$choice - 1]
+                }
+                if (-not $selected.Default) { (New-Object -ComObject WScript.Network).SetDefaultPrinter($selected.Name) }
+                Write-Host "Default ticket printer: $($selected.Name)"
+            } catch { Write-Host "Printer setup failed: $($_.Exception.Message)"; exit 1 }
+            """ + "\n" + EdgeSilentPolicySetup;
+        var encoded = Convert.ToBase64String(System.Text.Encoding.Unicode.GetBytes(setup));
+        var batch = "@echo off\r\n" +
+            "powershell.exe -NoProfile -ExecutionPolicy Bypass -EncodedCommand " + encoded + "\r\n" +
+            "if errorlevel 1 (echo Setup failed. & pause & exit /b 1)\r\n" +
+            "echo Setup complete. Close all Edge windows, reopen your reservation page, and test printing.\r\n" +
+            "echo Check edge://policy for SilentPrintingEnabled = true if the dialog remains.\r\n" +
+            "pause\r\n";
+        return File(System.Text.Encoding.ASCII.GetBytes(batch), "application/octet-stream",
+            "SazmanFood-Enable-Edge-Silent-Print.cmd");
     }
 
     [HttpGet]
