@@ -1,0 +1,86 @@
+@model Food.Models.PersonnelPhotos.PersonnelPhotosPage
+@using Food.Areas.Admin.Controllers
+@{
+    Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
+    ViewData["Title"] = "ثبت عکس پرسنل";
+}
+@section styles {
+    <link rel="stylesheet" href="~/css/personnel-photos.css" asp-append-version="true" />
+}
+<main class="pp" dir="rtl">
+    <header class="pp-hero">
+        <span class="pp-hero-icon"><i class="fa fa-id-card-o" aria-hidden="true"></i></span>
+        <div><span class="pp-eyebrow">عکس و اطلاعات پرسنلی</span><h1>ثبت عکس پرسنل</h1><p>مشخصات را وارد کنید، عکس را بررسی کنید و پرونده را ثبت کنید.</p></div>
+        <a class="pp-button pp-light" href="@Url.Action("Export", new { search = Model.Search })"><i class="fa fa-file-excel-o" aria-hidden="true"></i> دریافت Excel</a>
+    </header>
+    @if (TempData["PersonnelPhotoSuccess"] is string success)
+    { <div class="pp-notice" role="status">@success</div> }
+    @if (TempData["PersonnelPhotoError"] is string error)
+    { <div class="pp-notice pp-error" role="alert">@error</div> }
+    <div asp-validation-summary="All" class="pp-notice pp-error" role="alert"></div>
+    <section class="pp-panel" aria-labelledby="pp-form-title">
+        <div class="pp-heading"><div><h2 id="pp-form-title">پروندهٔ جدید</h2><p>عکس، نام، نام خانوادگی و کد پرسنلی همگی الزامی هستند.</p></div><span class="pp-badge">۴ فیلد ضروری</span></div>
+        <form asp-action="Save" method="post" enctype="multipart/form-data" id="pp-form">
+            @Html.AntiForgeryToken()
+            <div class="pp-form-grid">
+                <div class="pp-fields">
+                    <div class="pp-two-fields">
+                        <div class="pp-field"><label for="pp-first-name">نام <span aria-hidden="true">*</span></label><input id="pp-first-name" name="FirstName" value="@Model.Form.FirstName" required maxlength="80" autocomplete="given-name" placeholder="نام را وارد کنید" />@Html.ValidationMessage("FirstName")</div>
+                        <div class="pp-field"><label for="pp-last-name">نام خانوادگی <span aria-hidden="true">*</span></label><input id="pp-last-name" name="LastName" value="@Model.Form.LastName" required maxlength="80" autocomplete="family-name" placeholder="نام خانوادگی را وارد کنید" />@Html.ValidationMessage("LastName")</div>
+                    </div>
+                    <div class="pp-field"><label for="pp-personnel-code">کد پرسنلی <span aria-hidden="true">*</span></label><input id="pp-personnel-code" name="PersonnelCode" value="@Model.Form.PersonnelCode" required maxlength="20" inputmode="numeric" pattern="[0-9]{1,20}" dir="ltr" autocomplete="off" placeholder="مثال: 009503599" aria-describedby="pp-code-help" />@Html.ValidationMessage("PersonnelCode")<small id="pp-code-help">کد را دقیق وارد کنید؛ صفرهای ابتدای آن حفظ می‌شوند.</small></div>
+                    <div class="pp-filename"><i class="fa fa-file-image-o" aria-hidden="true"></i><div><span>نام عکس پس از ثبت</span><strong id="pp-filename" dir="ltr">کد پرسنلی + پسوند عکس</strong></div></div>
+                    <p class="pp-help"><i class="fa fa-info-circle" aria-hidden="true"></i>هر کد پرسنلی فقط یک پرونده دارد. عکس انتخاب‌شده و مشخصات را پیش از ثبت بررسی کنید.</p>
+                    <div class="pp-save-row"><button type="submit" id="pp-submit" class="pp-button"><i class="fa fa-check" aria-hidden="true"></i> ثبت عکس و اطلاعات</button><span id="pp-save-status" role="status" aria-live="polite"></span></div>
+                </div>
+                <div class="pp-photo-field">
+                    <label class="pp-photo-label" for="pp-photo">عکس پرسنلی <span aria-hidden="true">*</span></label>
+                    <label class="pp-photo-picker" for="pp-photo">
+                        <span id="pp-photo-placeholder"><i class="fa fa-user-circle-o" aria-hidden="true"></i><strong>عکس را انتخاب کنید</strong><small>پیش‌نمایش عکس همین‌جا نمایش داده می‌شود</small></span>
+                        <img id="pp-photo-preview" alt="پیش‌نمایش عکس انتخاب‌شده" hidden />
+                        <input id="pp-photo" name="Photo" type="file" accept="image/jpeg,image/png,image/webp" required aria-describedby="pp-photo-help pp-photo-status" />
+                    </label>
+                    <label for="pp-photo" class="pp-change-photo"><i class="fa fa-camera" aria-hidden="true"></i> انتخاب / تغییر عکس</label>
+                    <small id="pp-photo-help">JPG، PNG یا WebP · حداکثر ۵ مگابایت</small>
+                    <span id="pp-photo-status" role="status" aria-live="polite"></span>
+                    @Html.ValidationMessage("Photo")
+                </div>
+            </div>
+        </form>
+    </section>
+    <section class="pp-panel" aria-labelledby="pp-list-title">
+        <div class="pp-heading"><div><h2 id="pp-list-title">@(Model.IsAdmin ? "عکس‌های ثبت‌شدهٔ پرسنل" : "پرونده‌های ثبت‌شدهٔ شما")</h2><p>@(Model.IsAdmin ? "مدیر همهٔ ثبت‌ها را می‌بیند و می‌تواند اطلاعات آن‌ها را در Excel دریافت کند." : "فقط عکس‌ها و اطلاعاتی که خودتان ثبت کرده‌اید نمایش داده می‌شوند.")</p></div><span class="pp-badge">@Model.Matches از @Model.Total پرونده</span></div>
+        <div class="pp-list-tools">
+            <form method="get" class="pp-search" role="search"><label class="pp-sr-only" for="pp-search">جست‌وجو در نام یا کد پرسنلی</label><input id="pp-search" name="search" value="@Model.Search" maxlength="180" placeholder="نام، نام خانوادگی یا کد پرسنلی…" /><button type="submit" aria-label="جست‌وجو"><i class="fa fa-search" aria-hidden="true"></i></button></form>
+            <a class="pp-button pp-secondary" href="@Url.Action("Export", new { search = Model.Search })"><i class="fa fa-file-excel-o" aria-hidden="true"></i> خروجی Excel این فهرست</a>
+            @if (Model.Search.Length > 0) { <a href="@Url.Action("Index")" class="pp-clear-search">حذف جست‌وجو</a> }
+        </div>
+        @if (Model.Records.Count == 0)
+        { <div class="pp-empty"><i class="fa fa-address-card-o" aria-hidden="true"></i><h3>@(Model.Total == 0 ? "هنوز عکسی ثبت نشده است" : "پرونده‌ای پیدا نشد")</h3><p>@(Model.Total == 0 ? "چهار فیلد بالا را تکمیل و اولین پرونده را ثبت کنید." : "نام یا کد دیگری جست‌وجو کنید.")</p></div> }
+        else
+        {
+            <div class="pp-table-scroll"><table class="pp-table"><thead><tr><th>عکس</th><th>نام</th><th>نام خانوادگی</th><th>کد پرسنلی</th><th>نام فایل عکس</th><th>تاریخ ثبت</th><th>عملیات</th></tr></thead><tbody>
+            @foreach (var record in Model.Records)
+            {
+                <tr>
+                    <td><button class="pp-thumbnail" type="button" data-preview="@Url.Action("Photo", new { id = record.Id })" data-name="@(record.FirstName + " " + record.LastName)" aria-label="نمایش عکس @(record.FirstName + " " + record.LastName)"><img src="@Url.Action("Photo", new { id = record.Id })" loading="lazy" alt="@(record.FirstName + " " + record.LastName)" /></button></td>
+                    <td>@record.FirstName</td><td>@record.LastName</td><td><bdi class="pp-code">@record.PersonnelCode</bdi></td><td><bdi>@record.PhotoName</bdi></td><td><time>@FileManagerController.PersianDate(record.CreatedUtc)</time></td>
+                    <td><div class="pp-row-actions"><a href="@Url.Action("Photo", new { id = record.Id, download = true })" title="دریافت عکس" aria-label="دریافت عکس @record.PersonnelCode"><i class="fa fa-download" aria-hidden="true"></i></a><a href="@Url.Action("DetailsFile", new { id = record.Id })" title="دریافت فایل مشخصات" aria-label="دریافت مشخصات @record.PersonnelCode"><i class="fa fa-id-card-o" aria-hidden="true"></i></a><form asp-action="Delete" method="post" class="pp-delete-form" data-name="@(record.FirstName + " " + record.LastName)">@Html.AntiForgeryToken()<input name="id" type="hidden" value="@record.Id" /><button type="submit" title="حذف پرونده" aria-label="حذف پرونده @record.PersonnelCode"><i class="fa fa-trash-o" aria-hidden="true"></i></button></form></div></td>
+                </tr>
+            }
+            </tbody></table></div>
+        }
+        @if (Model.Pages > 1)
+        {
+            <nav class="pp-pagination" aria-label="صفحه‌بندی پرونده‌ها">
+                @if (Model.Page > 1) { <a href="@Url.Action("Index", new { search = Model.Search, page = Model.Page - 1 })">صفحهٔ قبل</a> }
+                <span>صفحهٔ @Model.Page از @Model.Pages</span>
+                @if (Model.Page < Model.Pages) { <a href="@Url.Action("Index", new { search = Model.Search, page = Model.Page + 1 })">صفحهٔ بعد</a> }
+            </nav>
+        }
+    </section>
+    <dialog id="pp-preview-dialog" class="pp-preview-dialog" aria-labelledby="pp-preview-title"><header><h2 id="pp-preview-title">پیش‌نمایش عکس</h2><button type="button" id="pp-preview-close" aria-label="بستن"><i class="fa fa-times" aria-hidden="true"></i></button></header><img id="pp-full-photo" alt="" /></dialog>
+</main>
+@section Scripts {
+    <script src="~/js/personnel-photos.js" asp-append-version="true"></script>
+}
