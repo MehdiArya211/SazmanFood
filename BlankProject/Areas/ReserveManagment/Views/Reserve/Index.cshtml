@@ -1477,7 +1477,8 @@
 </form>
 @if (canPrintTicket && isDailyReservation)
 {
-    <form id="kiosk-print-form" method="post" target="food-print-window"
+    <div id="kiosk-print-status" class="reserve-print-notice" role="status" aria-live="polite"></div>
+    <form id="kiosk-print-form" method="post"
           action="@Url.Action("PrintPreview", "ShowReserve", new { area = "ShowReserveManagment" })" hidden>
         @Html.AntiForgeryToken()
         <input type="hidden" name="foodReserveDetaileIds" />
@@ -1526,6 +1527,7 @@
 }
 
 @section Scripts {
+    <script src="~/js/food-ticket-print.js" asp-append-version="true"></script>
     <script>
         $(document).ready(function () {
             var kioskMode = @(isDailyReservation ? "true" : "false");
@@ -1559,35 +1561,9 @@
                         type: 'warning', confirmButtonText: 'متوجه شدم' });
                     return;
                 }
-                var printWindow = window.open('', 'food-print-window');
-                if (!printWindow) {
-                    swal({ title: 'پنجره چاپ باز نشد', text: 'اجازه باز شدن پنجره چاپ را در مرورگر فعال کنید.',
-                        type: 'warning', confirmButtonText: 'متوجه شدم' });
-                    return;
-                }
-                var printForm = document.getElementById('kiosk-print-form');
-                printForm.elements.namedItem('foodReserveDetaileIds').value = button.dataset.detailId;
-                printForm.submit();
-            });
-            if (kioskMode) window.addEventListener('message', function (event) {
-                if (event.origin !== window.location.origin || !event.data) return;
-                if (event.data.type === 'food-ticket-printed-logout') {
-                    var logoutDelaySeconds = Math.max(0, Math.min(300, Number(event.data.delaySeconds) || 0));
-                    window.setTimeout(function () {
-                        window.location.assign('/Authentication/Logout');
-                    }, logoutDelaySeconds * 1000);
-                    return;
-                }
-                if (event.data.type !== 'food-ticket-print') return;
-                if (event.data.logoutAfterPrint === true) {
-                    var configuredDelay = Math.max(0, Math.min(300, Number(event.data.delaySeconds) || 0));
-                    window.setTimeout(function () {
-                        window.location.assign('@Url.Action("Logout", "Authentication", new { area = "" })');
-                    }, configuredDelay * 1000);
-                    return;
-                }
-                // شمارنده در سرور ثبت شده است؛ فقط وقتی خروج غیرفعال است صفحه را تازه می‌کنیم.
-                window.location.reload();
+                window.FoodTicketPrint.run(document.getElementById('kiosk-print-form'),
+                    [button.dataset.detailId], button, document.getElementById('kiosk-print-status'),
+                    '@Url.Action("Logout", "Authentication", new { area = "" })');
             });
             function toPersianNumber(value) {
                 return String(value).replace(/\d/g, function (digit) {
