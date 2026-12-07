@@ -42,9 +42,12 @@ function harness(failChunk=false) {
  assert.equal(h.elements['fm-upload-button'].disabled,false);
  assert(h.elements['fm-feedback'].textContent.includes('نیازمند'));
  console.log('PASS: failed chunk cancels temporary upload, never finalizes, exposes failure and enables explicit retry.');
- h=harness();h.select([h.file('too-large.zip',251*1024*1024)]);await h.click();
+ h=harness();h.select([h.file('too-large.zip',501*1024*1024)]);await h.click();
  assert.equal(h.requests.length,0);assert.equal(h.elements['fm-queue'].children.length,0);
- console.log('PASS: oversized file rejected before any upload.');
+ console.log('PASS: file over 500 MiB rejected before any upload.');
+ h=harness();h.select([h.file('installer-500mb.exe',500*1024*1024)]);
+ assert.equal(h.elements['fm-queue'].children.length,1);assert.equal(h.requests.length,0);
+ console.log('PASS: 500 MiB boundary file accepted into the upload queue.');
  h=harness();h.select([h.file('<img onerror=alert(1)>.txt',12)]);
  assert.equal(h.elements['fm-queue'].children[0].children[0].textContent,'<img onerror=alert(1)>.txt');
  h.elements['fm-cancel-button'].listeners.click();assert.equal(h.elements['fm-queue'].children.length,0);
