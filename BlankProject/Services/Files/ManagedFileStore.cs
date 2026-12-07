@@ -7,7 +7,7 @@ namespace Food.Services.Files;
 public sealed class ManagedFileStore
 {
     public const int ChunkBytes = 5 * 1024 * 1024;
-    public const long MaxFileBytes = 250L * 1024 * 1024;
+    public const long MaxFileBytes = 500L * 1024 * 1024;
     private readonly string _root;
     private readonly ILogger<ManagedFileStore> _logger;
     private readonly SemaphoreSlim _gate = new(1, 1);
@@ -50,7 +50,7 @@ public sealed class ManagedFileStore
     public async Task<Guid> StartAsync(string name, long size, long userId, string userName)
     {
         name = CleanName(name);
-        if (size <= 0 || size > MaxFileBytes) throw new InvalidOperationException("حجم هر فایل باید بین ۱ بایت و ۲۵۰ مگابایت باشد.");
+        if (size <= 0 || size > MaxFileBytes) throw new InvalidOperationException("حجم هر فایل باید بین ۱ بایت و ۵۰۰ مگابایت باشد.");
         await _gate.WaitAsync();
         try
         {
