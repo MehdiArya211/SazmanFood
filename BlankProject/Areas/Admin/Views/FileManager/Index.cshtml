@@ -1,0 +1,128 @@
+@model Food.Models.Files.FileManagerPage
+@using Food.Areas.Admin.Controllers
+@{
+    Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
+    ViewData["Title"] = "مدیریت فایل‌ها";
+    var kinds = new[] {
+        (Key: "all", Title: "همهٔ فایل‌ها", Icon: "folder-open"),
+        (Key: "images", Title: "تصاویر", Icon: "picture-o"),
+        (Key: "documents", Title: "اسناد و PDF", Icon: "file-text-o"),
+        (Key: "programs", Title: "برنامه‌ها", Icon: "desktop"),
+        (Key: "archives", Title: "فایل‌های فشرده", Icon: "file-archive-o"),
+        (Key: "other", Title: "سایر فایل‌ها", Icon: "file-o")
+    };
+}
+@section styles {
+    <link rel="stylesheet" href="~/css/file-manager.css" asp-append-version="true" />
+}
+<main class="fm" dir="rtl" id="file-manager"
+      data-start="@Url.Action("Start")" data-chunk="@Url.Action("Chunk")"
+      data-complete="@Url.Action("Complete")" data-cancel="@Url.Action("Cancel")" data-delete="@Url.Action("Delete")">
+    <header class="fm-hero">
+        <div class="fm-hero-icon"><i class="fa fa-folder-open-o" aria-hidden="true"></i></div>
+        <div><span class="fm-eyebrow">فضای فایل‌های مدیریت</span><h1>مدیریت فایل‌ها</h1><p>تصاویر، اسناد و برنامه‌های موردنیاز را یک‌جا نگه دارید و به‌آسانی پیدا کنید.</p></div>
+        <a href="#upload-panel" class="fm-button fm-button-light"><i class="fa fa-plus" aria-hidden="true"></i> افزودن فایل</a>
+    </header>
+    @if (ViewBag.StorageError is string storageError)
+    { <div class="fm-notice fm-error" role="alert">@storageError</div> }
+    <div id="fm-feedback" class="fm-notice" role="status" aria-live="polite" hidden></div>
+    <section class="fm-stats" aria-label="خلاصهٔ فایل‌ها">
+        <div class="fm-stat"><span class="fm-symbol"><i class="fa fa-files-o" aria-hidden="true"></i></span><div><span>تعداد فایل‌ها</span><strong>@Model.Total.ToString("N0")</strong></div></div>
+        <div class="fm-stat"><span class="fm-symbol fm-blue"><i class="fa fa-hdd-o" aria-hidden="true"></i></span><div><span>فضای مصرف‌شده</span><strong dir="ltr">@FileManagerController.Size(Model.TotalBytes)</strong></div></div>
+        <div class="fm-stat"><span class="fm-symbol fm-purple"><i class="fa fa-picture-o" aria-hidden="true"></i></span><div><span>تصاویر</span><strong>@Model.Counts.GetValueOrDefault("images", 0).ToString("N0")</strong></div></div>
+        <div class="fm-stat"><span class="fm-symbol fm-amber"><i class="fa fa-desktop" aria-hidden="true"></i></span><div><span>برنامه‌ها</span><strong>@Model.Counts.GetValueOrDefault("programs", 0).ToString("N0")</strong></div></div>
+    </section>
+    <section class="fm-panel" id="upload-panel" aria-labelledby="upload-title">
+        <div class="fm-section-heading"><div><h2 id="upload-title">افزودن فایل جدید</h2><p>هر نوع فایل، از عکس و PDF تا فایل نصب مرورگر و ZIP</p></div><span class="fm-badge">هر فایل تا ۲۵۰ مگابایت</span></div>
+        <form id="fm-upload-form">
+            @Html.AntiForgeryToken()
+            <label class="fm-dropzone" id="fm-dropzone" for="fm-file-input">
+                <span class="fm-upload-icon"><i class="fa fa-cloud-upload" aria-hidden="true"></i></span>
+                <strong>فایل‌ها را اینجا رها کنید یا برای انتخاب کلیک کنید</strong>
+                <span>انتخاب هم‌زمان چند فایل · حداکثر ۱۰ فایل در هر نوبت</span>
+                <input type="file" id="fm-file-input" multiple />
+            </label>
+            <div class="fm-queue" id="fm-queue" aria-live="polite"></div>
+            <div class="fm-upload-actions" id="fm-upload-actions" hidden>
+                <span id="fm-selection-summary"></span>
+                <button class="fm-button" id="fm-upload-button" type="button"><i class="fa fa-upload" aria-hidden="true"></i> شروع بارگذاری</button>
+                <button class="fm-button fm-secondary" id="fm-cancel-button" type="button">پاک‌کردن انتخاب‌ها</button>
+            </div>
+        </form>
+    </section>
+    <section class="fm-panel" aria-labelledby="files-title">
+        <div class="fm-section-heading"><div><h2 id="files-title">فایل‌های شما</h2><p>جدیدترین فایل‌ها ابتدا نمایش داده می‌شوند.</p></div><span class="fm-badge">@Model.Matches.ToString("N0") فایل</span></div>
+        <div class="fm-tools">
+            <nav class="fm-categories" aria-label="نوع فایل">
+                @foreach (var kind in kinds)
+                {
+                    <a class="fm-category @(Model.Category == kind.Key ? "is-active" : "")"
+                       href="@Url.Action("Index", new { category = kind.Key, search = Model.Search })"
+                       aria-current="@(Model.Category == kind.Key ? "page" : null)">
+                        <i class="fa fa-@kind.Icon" aria-hidden="true"></i> @kind.Title
+                    </a>
+                }
+            </nav>
+            <form method="get" class="fm-search" role="search">
+                <input type="hidden" name="category" value="@Model.Category" />
+                <label class="fm-sr-only" for="fm-search-input">جست‌وجو در نام فایل‌ها</label>
+                <input id="fm-search-input" name="search" value="@Model.Search" maxlength="180" placeholder="نام فایل را جست‌وجو کنید…" />
+                <button type="submit" aria-label="جست‌وجو"><i class="fa fa-search" aria-hidden="true"></i></button>
+            </form>
+        </div>
+        @if (Model.Files.Count == 0)
+        {
+            <div class="fm-empty"><i class="fa fa-folder-open-o" aria-hidden="true"></i>
+                <h3>@(Model.Total == 0 ? "هنوز فایلی بارگذاری نشده است" : "فایلی با این مشخصات پیدا نشد")</h3>
+                <p>@(Model.Total == 0 ? "از کادر بالا، اولین فایل خود را اضافه کنید." : "نام دیگری جست‌وجو کنید یا دسته‌بندی را تغییر دهید.")</p>
+                @if (Model.Total > 0) { <a href="@Url.Action("Index")" class="fm-button fm-secondary">نمایش همهٔ فایل‌ها</a> }
+            </div>
+        }
+        <div class="fm-files">
+            @foreach (var file in Model.Files)
+            {
+                var kind = kinds.FirstOrDefault(k => k.Key == file.Category);
+                var preview = FileManagerController.CanPreview(file);
+                <article class="fm-file" data-file-id="@file.Id">
+                    <div class="fm-file-cover fm-cover-@file.Category">
+                        @if (file.Category == "images")
+                        { <img src="@Url.Action("Preview", new { id = file.Id })" alt="" loading="lazy" /> }
+                        else { <i class="fa fa-@(file.ContentType == "application/pdf" ? "file-pdf-o" : kind.Icon)" aria-hidden="true"></i><span>@System.IO.Path.GetExtension(file.Name).TrimStart('.').ToUpperInvariant()</span> }
+                        <span class="fm-file-kind">@kind.Title</span>
+                    </div>
+                    <div class="fm-file-info"><h3 title="@file.Name"><bdi>@file.Name</bdi></h3>
+                        <div class="fm-file-meta"><span dir="ltr">@FileManagerController.Size(file.Size)</span><time>@FileManagerController.PersianDate(file.CreatedUtc)</time></div>
+                        <p class="fm-owner" title="بارگذاری‌کننده"><i class="fa fa-user-o" aria-hidden="true"></i> @file.UploadedByName</p>
+                    </div>
+                    <div class="fm-file-actions">
+                        <a class="fm-download" href="@Url.Action("Download", new { id = file.Id })"><i class="fa fa-download" aria-hidden="true"></i> دانلود</a>
+                        @if (preview)
+                        { <button type="button" class="fm-preview-button" data-url="@Url.Action("Preview", new { id = file.Id })" data-name="@file.Name" data-type="@file.ContentType" aria-label="پیش‌نمایش @file.Name"><i class="fa fa-eye" aria-hidden="true"></i></button> }
+                        <button type="button" class="fm-delete-button" data-id="@file.Id" data-name="@file.Name" aria-label="حذف @file.Name"><i class="fa fa-trash-o" aria-hidden="true"></i></button>
+                    </div>
+                </article>
+            }
+        </div>
+        @if (Model.Pages > 1)
+        {
+            <nav class="fm-pagination" aria-label="صفحه‌بندی فایل‌ها">
+                @if (Model.Page > 1) { <a href="@Url.Action("Index", new { search = Model.Search, category = Model.Category, page = Model.Page - 1 })">صفحهٔ قبل</a> }
+                <span>صفحهٔ @Model.Page از @Model.Pages</span>
+                @if (Model.Page < Model.Pages) { <a href="@Url.Action("Index", new { search = Model.Search, category = Model.Category, page = Model.Page + 1 })">صفحهٔ بعد</a> }
+            </nav>
+        }
+    </section>
+    <dialog id="fm-preview-dialog" class="fm-dialog" aria-labelledby="fm-preview-title">
+        <header><h2 id="fm-preview-title"></h2><button type="button" data-close aria-label="بستن پیش‌نمایش"><i class="fa fa-times" aria-hidden="true"></i></button></header>
+        <div class="fm-preview-content" id="fm-preview-content"></div>
+        <p class="fm-preview-help">اگر پیش‌نمایش PDF در مرورگر نمایش داده نمی‌شود، فایل را دانلود کنید.</p>
+    </dialog>
+    <dialog id="fm-delete-dialog" class="fm-dialog fm-confirm" aria-labelledby="fm-delete-title">
+        <header><h2 id="fm-delete-title">حذف فایل</h2><button type="button" data-close aria-label="بستن"><i class="fa fa-times" aria-hidden="true"></i></button></header>
+        <p>فایل <strong id="fm-delete-name"></strong> حذف شود؟ این کار قابل بازگشت نیست.</p>
+        <div class="fm-confirm-actions"><button type="button" id="fm-confirm-delete" class="fm-button fm-danger">حذف فایل</button><button type="button" data-close class="fm-button fm-secondary">انصراف</button></div>
+    </dialog>
+</main>
+@section Scripts {
+    <script src="~/js/file-manager.js" asp-append-version="true"></script>
+}
