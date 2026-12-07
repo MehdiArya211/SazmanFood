@@ -55,12 +55,10 @@ namespace Food.Areas.Global.Controllers
                 ViewBag.AddFileManagerShortcut = ViewBag.CanControlQuota == true &&
                     !HasVisibleMenu(Menus, "admin", "filemanager");
 
-                // منوهای رزرو و چاپ برای همه نقش‌های واردشده نمایش داده شوند.
-                // اگر قبلاً در نقش تعریف شده‌اند، لینک تکراری اضافه نکنیم.
+                // Reservation remains a shortcut; the invoice page is rendered only
+                // from the menus explicitly assigned to the user's role.
                 ViewBag.AddReserveShortcut =
                     !HasVisibleMenu(Menus, "reservemanagment", "reserve");
-                ViewBag.AddPrintShortcut =
-                    !HasVisibleMenu(Menus, "showreservemanagment", "showreserve");
 
                 ViewData["IsRootMenu"] = true;
                 return PartialView("_Menus", Menus);
