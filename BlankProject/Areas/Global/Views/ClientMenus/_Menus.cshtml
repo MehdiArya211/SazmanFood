@@ -85,6 +85,16 @@
     </li>
 }
 
+@if (rootMenu && ViewBag.AddFileManagerShortcut == true)
+{
+    <li class="nav-item @(ViewBag.Controller == "filemanager" ? "active" : "")">
+        <a class="nav-link" asp-area="Admin" asp-controller="FileManager" asp-action="Index">
+            <i class="material-icons" aria-hidden="true">folder_open</i>
+            <p>مدیریت فایل‌ها</p>
+        </a>
+    </li>
+}
+
 @if (rootMenu && ViewBag.AddPrintShortcut == true)
 {
     <li class="nav-item">
