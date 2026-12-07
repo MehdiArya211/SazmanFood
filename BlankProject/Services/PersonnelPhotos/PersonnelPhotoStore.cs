@@ -22,8 +22,12 @@ public sealed class PersonnelPhotoStore
     }
 
     private string DirectoryFor(Guid id) => Path.Combine(_root, id.ToString("N"));
+    private string RegistrationMarker(long userId) => Path.Combine(_root, ".registered-user-" + userId + ".lock");
     public string PhotoPath(PersonnelPhoto photo) => Path.Combine(DirectoryFor(photo.Id), photo.PhotoName);
     public string InfoPath(PersonnelPhoto photo) => Path.Combine(DirectoryFor(photo.Id), photo.PersonnelCode + ".json");
+
+    public bool HasSubmitted(long userId) =>
+        File.Exists(RegistrationMarker(userId)) || List().Any(photo => photo.UploadedBy == userId);
 
     public static string NormalizeCode(string? input)
     {
@@ -61,7 +65,8 @@ public sealed class PersonnelPhotoStore
         return photo != null && photo.Id == id && File.Exists(PhotoPath(photo)) ? photo : null;
     }
 
-    public async Task<PersonnelPhoto> SaveAsync(PersonnelPhotoForm form, long userId, CancellationToken cancellation)
+    public async Task<PersonnelPhoto> SaveAsync(PersonnelPhotoForm form, long userId, CancellationToken cancellation,
+        bool enforceSingleSubmission = false)
     {
         var code = NormalizeCode(form.PersonnelCode);
         if (code.Length is < 1 or > 20 || code.Any(c => c < '0' || c > '9'))
@@ -77,8 +82,10 @@ public sealed class PersonnelPhotoStore
         var staging = "";
         try
         {
+            if (enforceSingleSubmission && HasSubmitted(userId))
+                throw new InvalidOperationException("شما قبلاً یک‌بار اطلاعات و عکس خود را ثبت کرده‌اید؛ امکان ثبت دوباره وجود ندارد.");
             if (List().Any(p => p.PersonnelCode == code))
-                throw new InvalidOperationException("برای این کد پرسنلی قبلاً عکس ثبت شده است. برای اصلاح آن، ثبت قبلی را حذف کنید یا با مدیر سامانه تماس بگیرید.");
+                throw new InvalidOperationException("برای این کد پرسنلی قبلاً عکس ثبت شده است؛ برای بررسی یا اصلاح، با مدیر سامانه تماس بگیرید.");
             var id = Guid.NewGuid();
             staging = Path.Combine(_root, ".pending-" + id.ToString("N"));
             Directory.CreateDirectory(staging);
@@ -94,6 +101,8 @@ public sealed class PersonnelPhotoStore
             await File.WriteAllTextAsync(Path.Combine(staging, code + ".json"), JsonSerializer.Serialize(record,
                 new JsonSerializerOptions { WriteIndented = true, Encoder = System.Text.Encodings.Web.JavaScriptEncoder.Create(System.Text.Unicode.UnicodeRanges.All) }), cancellation);
             Directory.Move(staging, DirectoryFor(id));
+            if (enforceSingleSubmission)
+                await File.WriteAllTextAsync(RegistrationMarker(userId), DateTime.UtcNow.ToString("O"), cancellation);
             return record;
         }
         finally
@@ -126,6 +135,11 @@ public sealed class PersonnelPhotoStore
             var record = Find(id);
             if (record == null || (!isAdmin && record.UploadedBy != userId))
                 throw new InvalidOperationException("ثبت موردنظر پیدا نشد یا اجازهٔ حذف آن را ندارید.");
+            // Keep a permanent lock for the original submitter, even if an administrator
+            // later removes the photo record.
+            Directory.CreateDirectory(_root);
+            if (!File.Exists(RegistrationMarker(record.UploadedBy)))
+                File.WriteAllText(RegistrationMarker(record.UploadedBy), DateTime.UtcNow.ToString("O"));
             Directory.Delete(DirectoryFor(id), true);
         }
         finally { _gate.Release(); }
