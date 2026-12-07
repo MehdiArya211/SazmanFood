@@ -52,7 +52,7 @@
         var incoming = Array.from(files);
         if (selected.length + incoming.length > 10) { notice('در هر نوبت حداکثر ۱۰ فایل انتخاب کنید.', true); return; }
         incoming.forEach(function (file) {
-            if (file.size === 0 || file.size > 250 * 1024 * 1024) { notice('فایل «' + file.name + '» خالی یا بزرگ‌تر از ۲۵۰ مگابایت است.', true); return; }
+            if (file.size === 0 || file.size > 500 * 1024 * 1024) { notice('فایل «' + file.name + '» خالی یا بزرگ‌تر از ۵۰۰ مگابایت است.', true); return; }
             if (!selected.some(function (item) { return item.file.name === file.name && item.file.size === file.size && item.file.lastModified === file.lastModified; })) selected.push({ file: file });
         });
         input.value = '';
