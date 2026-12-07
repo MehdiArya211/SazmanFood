@@ -395,6 +395,7 @@ namespace BLL.ReserveManagment
                     DayTitle = d.Day.Title,
                     FoodReserveDetaileId = d.Id,
                     PrintCount = d.PrintCount,
+                    TicketNumber = d.TicketNumber,
                     MealId = d.MealId,
                     MealTitle = d.Meal.Title,
                     MainFood = d.MainFood != null ? d.MainFood.Title : "-",

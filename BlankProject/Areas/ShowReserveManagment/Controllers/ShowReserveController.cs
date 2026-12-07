@@ -7,6 +7,9 @@ using Domain.Constants;
 using Filters;
 using Food.Tickets;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Razor;
+using Microsoft.AspNetCore.Mvc.Rendering;
+using Microsoft.AspNetCore.Mvc.ViewFeatures;
 using Services.RedisService;
 using Services.SessionServices;
 
@@ -146,103 +149,126 @@ namespace Food.Areas.ShowReserveManagment.Controllers
         [ResponseCache(Location = ResponseCacheLocation.None, NoStore = true)]
         public async Task<IActionResult> PrintPreview(string foodReserveDetaileIds)
         {
-            var user = HttpContext.Session.GetUser();
-            if (user == null)
-                return Unauthorized("نشست کاربری منقضی شده است.");
-            var faceLogin = HttpContext.Session.GetString("VerifiedFaceLogin") == "true";
-            var unrestrictedTicketPrint = TicketPrintPrivilege.IsUnrestricted(user);
-            if (!faceLogin && !unrestrictedTicketPrint)
-                return StatusCode(StatusCodes.Status403Forbidden, "چاپ ژتون فقط پس از ورود با چهره مجاز است.");
-
-            var facePolicy = _constantManager.GetFoodTimingPolicy();
-
-            var ids = (foodReserveDetaileIds ?? string.Empty)
-                .Split(',', StringSplitOptions.RemoveEmptyEntries)
-                .Select(value => long.TryParse(value, out var id) ? id : 0)
-                .Where(id => id > 0)
-                .Distinct()
-                .ToHashSet();
-
-            if (ids.Count == 0 || ids.Count > 30)
-                return BadRequest("شناسه ژتون‌های انتخاب‌شده معتبر نیست.");
-
-            // داده‌ها فقط از رزروهای همین کاربر خوانده می‌شوند؛
-            // شناسه‌های ارسالی مرورگر به تنهایی مجوز چاپ ایجاد نمی‌کنند.
-            var userReservations =
-                await _foodReserveManager.GetFoodReservesForPrint(user.Id, ids);
-
-            var printableItems = userReservations
-                .Where(item => ids.Contains(item.FoodReserveDetaileId))
-                .OrderBy(item => item.Date)
-                .ThenBy(item => item.MealTitle)
-                .ToList();
-
-            if (printableItems.Count == 0 ||
-                printableItems.Count != ids.Count)
+            var stage = "بررسی نشست و مجوز چاپ";
+            try
             {
-                _logger.LogWarning(
-                    "درخواست چاپ مرورگری با شناسه نامعتبر یا متعلق به کاربر دیگر. UserId: {UserId}, Ids: {Ids}",
+                var user = HttpContext.Session.GetUser();
+                if (user == null)
+                    return Unauthorized("نشست کاربری منقضی شده است.");
+                var faceLogin = HttpContext.Session.GetString("VerifiedFaceLogin") == "true";
+                var unrestrictedTicketPrint = TicketPrintPrivilege.IsUnrestricted(user);
+                if (!faceLogin && !unrestrictedTicketPrint)
+                    return StatusCode(StatusCodes.Status403Forbidden, "چاپ ژتون فقط پس از ورود با چهره مجاز است.");
+
+                var facePolicy = _constantManager.GetFoodTimingPolicy();
+
+                var ids = (foodReserveDetaileIds ?? string.Empty)
+                    .Split(',', StringSplitOptions.RemoveEmptyEntries)
+                    .Select(value => long.TryParse(value, out var id) ? id : 0)
+                    .Where(id => id > 0)
+                    .Distinct()
+                    .ToHashSet();
+
+                if (ids.Count == 0 || ids.Count > 30)
+                    return BadRequest("شناسه ژتون‌های انتخاب‌شده معتبر نیست.");
+
+                // داده‌ها فقط از رزروهای همین کاربر خوانده می‌شوند؛
+                // شناسه‌های ارسالی مرورگر به تنهایی مجوز چاپ ایجاد نمی‌کنند.
+                stage = "خواندن رزرو از بانک اطلاعاتی";
+                var userReservations =
+                    await _foodReserveManager.GetFoodReservesForPrint(user.Id, ids);
+
+                var printableItems = userReservations
+                    .Where(item => ids.Contains(item.FoodReserveDetaileId))
+                    .OrderBy(item => item.Date)
+                    .ThenBy(item => item.MealTitle)
+                    .ToList();
+
+                if (printableItems.Count == 0 ||
+                    printableItems.Count != ids.Count)
+                {
+                    _logger.LogWarning(
+                        "درخواست چاپ مرورگری با شناسه نامعتبر یا متعلق به کاربر دیگر. UserId: {UserId}, Ids: {Ids}",
+                        user.Id,
+                        string.Join(",", ids));
+                    return NotFound("ژتون‌های انتخاب‌شده برای این کاربر یافت نشد.");
+                }
+
+                var maxPrintCount = unrestrictedTicketPrint ? int.MaxValue : facePolicy.MaxPrintCount;
+                if (!unrestrictedTicketPrint && printableItems.Any(x => x.PrintCount >= maxPrintCount))
+                    return StatusCode(StatusCodes.Status409Conflict,
+                        $"سقف {maxPrintCount} نوبت چاپ برای این ژتون پر شده است.");
+
+                var permittedIds = GetPrintableIds(user, printableItems);
+                if (!ids.IsSubsetOf(permittedIds))
+                {
+                    var policy = _constantManager.GetFoodTimingPolicy();
+                    var nowIran = FoodTimingRules.GetIranNow();
+                    var timingError = printableItems
+                        .Select(item =>
+                        {
+                            FoodTimingRules.CanPrint(policy, item.Date, nowIran, out var message);
+                            return message;
+                        })
+                        .FirstOrDefault(message => !string.IsNullOrWhiteSpace(message));
+
+                    _logger.LogWarning(
+                        "چاپ مرورگری بدون سهمیه یا خارج از ساعت مجاز رد شد. UserId: {UserId}, Ids: {Ids}",
+                        user.Id, string.Join(",", ids));
+                    return StatusCode(StatusCodes.Status403Forbidden,
+                        timingError ?? "برای چاپ این ژتون سهمیه فعال ندارید.");
+                }
+
+                stage = "ثبت شمارنده و شمارهٔ ژتون";
+                var printAttempt = _foodReserveManager.RecordPrintAttempt(
+                    ids, user.Id, maxPrintCount);
+                if (!printAttempt.Status)
+                    return StatusCode(StatusCodes.Status409Conflict, printAttempt.Message);
+
+                if (printAttempt.Model is not Dictionary<long, int> printCounts || ids.Any(id => !printCounts.ContainsKey(id)))
+                    throw new InvalidOperationException("Print counter result is incomplete.");
+                // بعد از تخصیص شماره، رسید را دوباره می‌خوانیم تا شماره دائمی ژتون نمایش داده شود.
+                stage = "خواندن شمارهٔ نهایی ژتون";
+                var numberedItems = await _foodReserveManager.GetFoodReservesForPrint(user.Id, ids);
+                var numberedById = numberedItems.ToDictionary(x => x.FoodReserveDetaileId);
+                foreach (var item in printableItems)
+                {
+                    item.PrintCount = printCounts![item.FoodReserveDetaileId];
+                    item.TicketNumber = numberedById[item.FoodReserveDetaileId].TicketNumber;
+                }
+
+                ViewBag.PrintUserName = user.FullName;
+                ViewBag.FaceLoginLogoutAfterPrint = true;
+                ViewBag.FaceLoginLogoutDelaySeconds =
+                    Math.Clamp(facePolicy.FaceLogoutDelaySeconds, 0, 300);
+                _logger.LogInformation(
+                    "پیش‌نمایش چاپ ژتون در مرورگر ایجاد شد. UserId: {UserId}, DetailIds: {DetailIds}",
                     user.Id,
                     string.Join(",", ids));
-                return NotFound("ژتون‌های انتخاب‌شده برای این کاربر یافت نشد.");
+
+                stage = "ساخت قالب چاپ ژتون";
+                var engine = HttpContext.RequestServices.GetRequiredService<IRazorViewEngine>();
+                var view = engine.FindView(ControllerContext, "PrintPreview", isMainPage: false);
+                if (!view.Success) throw new InvalidOperationException("PrintPreview view was not found.");
+                ViewData.Model = printableItems;
+                using var writer = new System.IO.StringWriter();
+                var viewContext = new ViewContext(ControllerContext, view.View, ViewData, TempData,
+                    writer, new HtmlHelperOptions());
+                await view.View.RenderAsync(viewContext);
+                return Content(writer.ToString(), "text/html; charset=utf-8");
             }
-
-            var maxPrintCount = unrestrictedTicketPrint ? int.MaxValue : facePolicy.MaxPrintCount;
-            if (!unrestrictedTicketPrint && printableItems.Any(x => x.PrintCount >= maxPrintCount))
-                return StatusCode(StatusCodes.Status409Conflict,
-                    $"سقف {maxPrintCount} نوبت چاپ برای این ژتون پر شده است.");
-
-            var permittedIds = GetPrintableIds(user, printableItems);
-            if (!ids.IsSubsetOf(permittedIds))
+            catch (Exception ex)
             {
-                var policy = _constantManager.GetFoodTimingPolicy();
-                var nowIran = FoodTimingRules.GetIranNow();
-                var timingError = printableItems
-                    .Select(item =>
-                    {
-                        FoodTimingRules.CanPrint(policy, item.Date, nowIran, out var message);
-                        return message;
-                    })
-                    .FirstOrDefault(message => !string.IsNullOrWhiteSpace(message));
-
-                _logger.LogWarning(
-                    "چاپ مرورگری بدون سهمیه یا خارج از ساعت مجاز رد شد. UserId: {UserId}, Ids: {Ids}",
-                    user.Id, string.Join(",", ids));
-                return StatusCode(StatusCodes.Status403Forbidden,
-                    timingError ?? "برای چاپ این ژتون سهمیه فعال ندارید.");
+                var trackingId = Guid.NewGuid().ToString("N")[..12].ToUpperInvariant();
+                _logger.LogError(ex,
+                    "Ticket print preparation failed. TrackingId: {TrackingId}, Stage: {Stage}, UserId: {UserId}, Path: {Path}",
+                    trackingId, stage, HttpContext.Session.GetUser()?.Id, Request.Path.Value);
+                return StatusCode(StatusCodes.Status500InternalServerError, new
+                {
+                    status = false,
+                    message = $"آماده‌سازی ژتون در مرحلهٔ «{stage}» انجام نشد. شناسهٔ پیگیری: {trackingId}. جزئیات در گزارش خطاها ثبت شد."
+                });
             }
-
-            var siteBaseUrl = $"{Request.Scheme}://{Request.Host}{Request.PathBase}";
-            var deliveryQrImages = _foodReserveManager.GetLegacyDeliveryQrImages(
-                ids, user.Id, siteBaseUrl);
-
-            var printAttempt = _foodReserveManager.RecordPrintAttempt(
-                ids, user.Id, maxPrintCount);
-            if (!printAttempt.Status)
-                return StatusCode(StatusCodes.Status409Conflict, printAttempt.Message);
-
-            var printCounts = printAttempt.Model as Dictionary<long, int>;
-            // بعد از تخصیص شماره، رسید را دوباره می‌خوانیم تا شماره دائمی ژتون نمایش داده شود.
-            var numberedItems = await _foodReserveManager.GetFoodReservesForPrint(user.Id, ids);
-            var numberedById = numberedItems.ToDictionary(x => x.FoodReserveDetaileId);
-            foreach (var item in printableItems)
-            {
-                item.PrintCount = printCounts![item.FoodReserveDetaileId];
-                item.TicketNumber = numberedById[item.FoodReserveDetaileId].TicketNumber;
-            }
-
-            ViewBag.PrintUserName = user.FullName;
-            ViewBag.FaceLoginLogoutAfterPrint =
-                faceLogin && facePolicy.LogoutFaceUserAfterPrint;
-            ViewBag.FaceLoginLogoutDelaySeconds =
-                faceLogin ? Math.Clamp(facePolicy.FaceLogoutDelaySeconds, 0, 300) : 0;
-            ViewBag.DeliveryQrImages = deliveryQrImages;
-            _logger.LogInformation(
-                "پیش‌نمایش چاپ ژتون در مرورگر ایجاد شد. UserId: {UserId}, DetailIds: {DetailIds}",
-                user.Id,
-                string.Join(",", ids));
-
-            return View(printableItems);
         }
 
         [HttpPost]

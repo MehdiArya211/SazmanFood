@@ -16,6 +16,8 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>چاپ ژتون غذا</title>
+    <meta name="food-ticket-document" content="ready" />
+    <meta name="food-ticket-logout-delay" content="@logoutDelaySeconds" />
     <style>
         * { box-sizing: border-box; }
         html, body { margin: 0; padding: 0; }
@@ -182,7 +184,7 @@
         }
         window.addEventListener('load', function () {
             // Let the thermal printer's configured roll length control paper feed.
-            // Avoid an injected @page height derived from screen pixels.
+            // Leave paper height under the thermal printer driver settings.
             window.print();
         });
         window.addEventListener('afterprint', function () {
