@@ -291,7 +291,7 @@
 }
 
 <div class="food-print-page">
-    <form id="local-print-form" method="post" target="food-print-window"
+    <form id="local-print-form" method="post"
           action="@Url.Action("PrintPreview", "ShowReserve", new { area = "ShowReserveManagment" })" hidden>
         @Html.AntiForgeryToken()
         <input type="hidden" name="foodReserveDetaileIds" />
@@ -311,12 +311,13 @@
             </div>
         }
 
-        <div id="printMessage" class="print-message"></div>
+        <div id="printMessage" class="print-message" role="status" aria-live="polite"></div>
         <div id="weeklyFoodContainer"></div>
     </div>
 </div>
 
 @section Scripts {
+    <script src="~/js/food-ticket-print.js" asp-append-version="true"></script>
     <script>
         (function () {
             const weeklyFoodData = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model ?? new List<WeeklyFoodReserveDTO>()));
@@ -329,29 +330,6 @@
             const maxPrintCount = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(ViewBag.MaxPrintCount ?? 3));
             const unrestrictedTicketPrint = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(ViewBag.UnrestrictedTicketPrint == true));
             const canPrintTicket = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(ViewBag.CanPrintTicket == true));
-            window.addEventListener('message', event => {
-                if (event.origin !== window.location.origin) return;
-                if (event.data?.type === 'food-ticket-printed-logout') {
-                    window.location.assign('/Authentication/Logout');
-                    return;
-                }
-                if (event.data?.type !== 'food-ticket-print') return;
-                if (event.data.logoutAfterPrint === true) {
-                    const delaySeconds = Math.max(0, Math.min(300, Number(event.data.delaySeconds) || 0));
-                    window.setTimeout(() => {
-                        window.location.assign('@Url.Action("Logout", "Authentication", new { area = "" })');
-                    }, delaySeconds * 1000);
-                    return;
-                }
-                (event.data.items || []).forEach(printed => {
-                    const item = weeklyFoodData.find(x => Number(x.FoodReserveDetaileId) === Number(printed.FoodReserveDetaileId));
-                    if (!item) return;
-                    item.PrintCount = printed.PrintCount;
-                    if (!unrestrictedTicketPrint && item.PrintCount >= maxPrintCount) allowedPrintIds.delete(Number(item.FoodReserveDetaileId));
-                });
-                renderWeeklyFood(weeklyFoodData);
-            });
-
             function getDayStatus(date) {
                 // تاریخ مستقل از ساعت محلی مرورگر با روز رسمی ایران مقایسه می‌شود.
                 const dayKey = String(date || '').split('T')[0];
@@ -424,32 +402,11 @@
                         : 'چاپ ژتون انجام نشد.');
             }
 
-            function openLocalPrintPreview(ids) {
-                if (!ids || !ids.length) {
-                    showPrintMessage('ژتونی برای چاپ انتخاب نشده است.', false);
-                    return;
-                }
-
-                // این دستور در رویداد کلیک اجرا می‌شود تا پنجره توسط مرورگر مسدود نشود.
-                const printWindow = window.open('', 'food-print-window');
-
-                if (!printWindow) {
-                    showPrintMessage(
-                        'مرورگر پنجره چاپ را مسدود کرده است. اجازه باز شدن پنجره جدید را بدهید.',
-                        false
-                    );
-                    return;
-                }
-
-                const form = document.getElementById('local-print-form');
-                form.elements.namedItem('foodReserveDetaileIds').value = ids.join(',');
-                form.submit();
-
-                showPrintMessage(
-                    'چاپ روی همین دستگاه آغاز شد. در صورت نمایش پنجره چاپ، چاپگر متصل به این دستگاه را انتخاب کنید.',
-                    true,
-                    true
-                );
+            function openLocalPrintPreview(ids, button) {
+                showPrintMessage('در حال آماده‌سازی چاپ…', true, true);
+                window.FoodTicketPrint.run(document.getElementById('local-print-form'), ids, button,
+                    document.getElementById('printMessage'),
+                    '@Url.Action("Logout", "Authentication", new { area = "" })');
             }
 
             function renderWeeklyFood(data) {
@@ -608,7 +565,7 @@
                             printButton.textContent = '🖨️ چاپ فاکتور با پرینتر همین دستگاه';
                             printButton.title = 'فاکتور فقط به چاپگر همین دستگاه فرستاده می‌شود.';
                             printButton.addEventListener('click', function () {
-                                openLocalPrintPreview(foodReserveIds);
+                                openLocalPrintPreview(foodReserveIds, printButton);
                             });
                             printSection.appendChild(printButton);
                         } else {
