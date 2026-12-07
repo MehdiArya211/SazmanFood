@@ -92,6 +92,9 @@ namespace Food.Areas.ShowReserveManagment.Controllers
             if (user == null)
                 return RedirectToAction("Login", "FaceAuth");
 
+            if (!FoodInvoiceAccess.CanViewPage(user))
+                return StatusCode(StatusCodes.Status403Forbidden, "دسترسی به صفحهٔ پرینت فاکتور برای نقش شما فعال نیست.");
+
             var weeklyMeals = await _foodReserveManager.GetWeeklyFoodReserve(user.Id);
             return View(weeklyMeals);
         }
@@ -101,6 +104,9 @@ namespace Food.Areas.ShowReserveManagment.Controllers
             var user = HttpContext.Session.GetUser();
             if (user == null)
                 return RedirectToAction("Login", "FaceAuth");
+
+            if (!FoodInvoiceAccess.CanViewPage(user))
+                return StatusCode(StatusCodes.Status403Forbidden, "دسترسی به صفحهٔ پرینت فاکتور برای نقش شما فعال نیست.");
 
             var weeklyMeals = await _foodReserveManager.GetWeeklyFoodReserve(user.Id);
             var canPrintTicket = HttpContext.Session.GetString("VerifiedFaceLogin") == "true" ||
