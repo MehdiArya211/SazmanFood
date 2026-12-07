@@ -166,6 +166,7 @@ public sealed class KioskManagementController : Controller
             $policyPath = 'HKCU:\Software\Policies\Microsoft\Edge'
             New-Item -Path $policyPath -Force | Out-Null
             New-ItemProperty -Path $policyPath -Name 'SilentPrintingEnabled' -Value 1 -PropertyType DWord -Force | Out-Null
+            New-ItemProperty -Path $policyPath -Name 'PrintPreviewUseSystemDefaultPrinter' -Value 1 -PropertyType DWord -Force | Out-Null
             Write-Host 'Edge silent printing enabled for this Windows account. Close all Edge windows and reopen Edge if print preview still appears.'
         } catch { Write-Host "Edge policy setup failed: $($_.Exception.Message)"; exit 1 }
         """;

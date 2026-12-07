@@ -51,7 +51,7 @@
         .tickets { padding: 16px 8px; display: flex; flex-direction: column; align-items: center; }
         .ticket {
             background: #fff;
-            width: 54mm;
+            width: 72mm;
             max-width: 100%;
             margin: 0 auto 10px;
             padding: 2mm;
@@ -102,15 +102,15 @@
             text-align: right;
         }
         @@media print {
-            @@page { size: 58mm 65mm; margin: 0; }
+            @@page { margin: 0; }
             html, body {
                 background: #fff;
                 margin: 0;
                 padding: 0;
-                width: 58mm;
+                width: 80mm;
             }
             .print-toolbar { display: none !important; }
-            .tickets { padding: 0; }
+            .tickets { padding: 0; width: 80mm; display: block; }
             .ticket {
                 display: block;
                 border: 0;
@@ -118,16 +118,14 @@
                 box-shadow: none;
                 margin: 0 auto;
                 padding: 2mm;
-                width: 58mm;
-                max-width: 58mm;
+                width: 72mm;
+                max-width: 72mm;
                 break-inside: avoid;
                 page-break-inside: avoid;
+            }
+            .ticket:not(:last-child) {
                 break-after: page;
                 page-break-after: always;
-            }
-            .ticket:last-child {
-                break-after: auto;
-                page-break-after: auto;
             }
         }
     </style>
@@ -137,7 +135,7 @@
         <strong>پیش‌نمایش ژتون غذا</strong>
         <p>
             فاکتور با چاپگر همین دستگاه چاپ می‌شود. اگر پنجره چاپ باز شد، چاپگر متصل به این دستگاه را انتخاب کنید.
-            اندازه کاغذ چاپگر حرارتی را روی ۵۸ میلی‌متر تنظیم کنید.
+            اندازه کاغذ چاپگر حرارتی را روی رول ۸۰ میلی‌متری و طول کوتاه رسید تنظیم کنید.
         </p>
         <p>هر بار درخواست چاپ، یک نوبت از سقف مجاز ژتون را مصرف می‌کند.</p>
     </div>
@@ -183,16 +181,8 @@
             }
         }
         window.addEventListener('load', function () {
-            // ارتفاع صفحهٔ چاپ برای ژتون‌های همین درخواست تنظیم می‌شود.
-            const tickets = Array.from(document.querySelectorAll('.ticket'));
-            if (tickets.length) {
-                const maxHeightPx = Math.max(...tickets.map(ticket => ticket.getBoundingClientRect().height));
-                const heightMm = Math.max(45, Math.ceil(maxHeightPx * 25.4 / 96) + 4);
-                const paperStyle = document.createElement('style');
-                paperStyle.textContent = '@@media print { @@page { size: 58mm ' + heightMm + 'mm; margin: 0; } }';
-                document.head.appendChild(paperStyle);
-            }
-            // مرورگر روی همان دستگاهی که کاربر وارد شده است چاپ را شروع می‌کند.
+            // Let the thermal printer's configured roll length control paper feed.
+            // Avoid an injected @page height derived from screen pixels.
             window.print();
         });
         window.addEventListener('afterprint', function () {
