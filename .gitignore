@@ -42,6 +42,7 @@ bld/
 Generated\ Files/
 
 # MSTest test Results
+**/App_Data/ManagedFiles/
 [Tt]est[Rr]esult*/
 [Bb]uild[Ll]og.*
 
