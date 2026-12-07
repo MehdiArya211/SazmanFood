@@ -52,6 +52,8 @@ namespace Food.Areas.Global.Controllers
                 ViewBag.Action = CAction;
                 ViewBag.Area = CArea;
                 ViewBag.CanControlQuota = User?.RoleId == RoleConstant.Admin && User.IsEnabled;
+                ViewBag.AddFileManagerShortcut = ViewBag.CanControlQuota == true &&
+                    !HasVisibleMenu(Menus, "admin", "filemanager");
 
                 // منوهای رزرو و چاپ برای همه نقش‌های واردشده نمایش داده شوند.
                 // اگر قبلاً در نقش تعریف شده‌اند، لینک تکراری اضافه نکنیم.
