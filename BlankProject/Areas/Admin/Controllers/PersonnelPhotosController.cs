@@ -20,11 +20,13 @@ public sealed class PersonnelPhotosController : Controller
     public PersonnelPhotosController(PersonnelPhotoStore store, ILogger<PersonnelPhotosController> logger)
     { _store = store; _logger = logger; }
     private bool IsAdmin => HttpContext.Session.GetUser()?.RoleId == RoleConstant.Admin;
+    private bool IsMealBooker => HttpContext.Session.GetUser()?.RoleId == RoleConstant.MealBooker;
 
     public override void OnActionExecuting(ActionExecutingContext context)
     {
-        if (HttpContext.Session.GetUser()?.IsEnabled != true)
-            context.Result = StatusCode(403, "برای این بخش باید با حساب فعال وارد شوید.");
+        var user = HttpContext.Session.GetUser();
+        if (user?.IsEnabled != true || (user.RoleId != RoleConstant.Admin && user.RoleId != RoleConstant.MealBooker))
+            context.Result = StatusCode(403, "این بخش فقط برای مدیر سامانه و رزروکنندهٔ غذا در دسترس است.");
         base.OnActionExecuting(context);
     }
 
@@ -35,7 +37,7 @@ public sealed class PersonnelPhotosController : Controller
         var code = PersonnelPhotoStore.NormalizeCode(query);
         return _store.List().Where(r => (IsAdmin || r.UploadedBy == user.Id) &&
             (query.Length == 0 || (r.FirstName + " " + r.LastName).Contains(query, StringComparison.OrdinalIgnoreCase) ||
-             r.PersonnelCode.Contains(code, StringComparison.Ordinal)))
+             (code.Length > 0 && r.PersonnelCode.Contains(code, StringComparison.Ordinal))))
             .OrderByDescending(r => r.CreatedUtc).ThenBy(r => r.Id).ToList();
     }
 
@@ -51,8 +53,9 @@ public sealed class PersonnelPhotosController : Controller
             page = Math.Clamp(page, 1, pages);
             return new PersonnelPhotosPage
             {
-                Form = form ?? new(), Records = matching.Skip((page - 1) * 20).Take(20).ToList(),
-                Search = search, Page = page, Pages = pages, Matches = matching.Count, Total = all.Count, IsAdmin = IsAdmin
+                Form = form ?? NewFormForCurrentUser(), Records = matching.Skip((page - 1) * 20).Take(20).ToList(),
+                Search = search, Page = page, Pages = pages, Matches = matching.Count, Total = all.Count,
+                IsAdmin = IsAdmin, HasSubmitted = IsMealBooker && _store.HasSubmitted(HttpContext.Session.GetUser().Id)
             };
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
@@ -66,22 +69,80 @@ public sealed class PersonnelPhotosController : Controller
     [HttpGet]
     public IActionResult Index(string? search, int page = 1) => View(PageModel(search: search, page: page));
 
+    private PersonnelPhotoForm NewFormForCurrentUser()
+    {
+        var user = HttpContext.Session.GetUser();
+        if (user?.RoleId != RoleConstant.MealBooker) return new PersonnelPhotoForm();
+        var fullNameParts = (user.FullName ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        return new PersonnelPhotoForm
+        {
+            FirstName = fullNameParts.FirstOrDefault() ?? "",
+            LastName = string.Join(" ", fullNameParts.Skip(1)),
+            PersonnelCode = CurrentUserPersonnelCode()
+        };
+    }
+
+    private string CurrentUserPersonnelCode()
+    {
+        var user = HttpContext.Session.GetUser();
+        var username = PersonnelPhotoStore.NormalizeCode(user?.Username);
+        if (username.Length is >= 1 and <= 20 && username.All(char.IsAsciiDigit)) return username;
+        return user?.PersonCode?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "";
+    }
+
+    private static string NormalizePersonName(string? value)
+    {
+        var normalized = (value ?? "").Normalize(System.Text.NormalizationForm.FormKC)
+            .Replace('ي', 'ی').Replace('ك', 'ک');
+        return string.Join(" ", normalized.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
+    }
+
     [HttpPost, RequestSizeLimit(6 * 1024 * 1024)]
     [RequestFormLimits(MultipartBodyLengthLimit = 6 * 1024 * 1024)]
     public async Task<IActionResult> Save(PersonnelPhotoForm form)
     {
+        var user = HttpContext.Session.GetUser();
+        if (IsMealBooker)
+        {
+            try
+            {
+                if (_store.HasSubmitted(user.Id))
+                {
+                    TempData["PersonnelPhotoError"] = "شما فقط یک‌بار می‌توانید اطلاعات و عکس خودتان را ثبت کنید؛ ثبت قبلی شما محفوظ است.";
+                    return RedirectToAction(nameof(Index));
+                }
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                _logger.LogError(ex, "Could not check one-time personnel photo registration. UserId: {UserId}", user.Id);
+                ModelState.AddModelError("", "امکان بررسی سابقهٔ ثبت وجود ندارد؛ لطفاً بعداً دوباره تلاش کنید.");
+                return View("Index", PageModel(form));
+            }
+        }
         form.FirstName = (form.FirstName ?? "").Trim();
         form.LastName = (form.LastName ?? "").Trim();
         form.PersonnelCode = PersonnelPhotoStore.NormalizeCode(form.PersonnelCode);
         ModelState.Clear();
         TryValidateModel(form);
+        if (IsMealBooker)
+        {
+            var ownCode = CurrentUserPersonnelCode();
+            if (string.IsNullOrWhiteSpace(ownCode))
+                ModelState.AddModelError("PersonnelCode", "کد پرسنلی حساب شما مشخص نیست؛ برای تکمیل اطلاعات با مدیر سامانه تماس بگیرید.");
+            else if (!string.Equals(form.PersonnelCode, ownCode, StringComparison.Ordinal))
+                ModelState.AddModelError("PersonnelCode", "فقط می‌توانید اطلاعات و عکس مربوط به کد پرسنلی حساب خودتان را ثبت کنید.");
+
+            var ownName = NormalizePersonName(user.FullName);
+            var submittedName = NormalizePersonName(form.FirstName + " " + form.LastName);
+            if (ownName.Length == 0 || !string.Equals(submittedName, ownName, StringComparison.Ordinal))
+                ModelState.AddModelError("FirstName", "نام و نام خانوادگی باید مطابق اطلاعات حساب کاربری شما باشد.");
+        }
         if (form.Photo != null && (form.Photo.Length == 0 || form.Photo.Length > PersonnelPhotoStore.MaxPhotoBytes))
             ModelState.AddModelError("Photo", "عکس باید بین ۱ بایت و ۵ مگابایت باشد.");
         if (!ModelState.IsValid) return View("Index", PageModel(form));
         try
         {
-            var user = HttpContext.Session.GetUser();
-            var record = await _store.SaveAsync(form, user.Id, HttpContext.RequestAborted);
+            var record = await _store.SaveAsync(form, user.Id, HttpContext.RequestAborted, enforceSingleSubmission: IsMealBooker);
             _logger.LogInformation("Personnel photo saved. PhotoId: {PhotoId}, UserId: {UserId}", record.Id, user.Id);
             TempData["PersonnelPhotoSuccess"] = $"اطلاعات و عکس با نام «{record.PhotoName}» ثبت شد.";
             return RedirectToAction(nameof(Index));
@@ -120,9 +181,10 @@ public sealed class PersonnelPhotosController : Controller
     }
 
     [HttpGet]
-    public IActionResult Export(string? search)
+    public IActionResult Export()
     {
-        var records = VisibleRecords(search);
+        if (!IsAdmin) return StatusCode(403, "خروجی کلی فقط برای مدیر سامانه در دسترس است.");
+        var records = VisibleRecords();
         using var workbook = new XLWorkbook();
         var sheet = workbook.Worksheets.Add("اطلاعات عکس پرسنل");
         sheet.RightToLeft = true;
@@ -153,6 +215,8 @@ public sealed class PersonnelPhotosController : Controller
     [HttpPost]
     public async Task<IActionResult> Delete(Guid id)
     {
+        if (!IsAdmin)
+            return StatusCode(403, "ثبت اطلاعات فقط یک‌بار انجام می‌شود و امکان حذف آن توسط کاربر وجود ندارد.");
         try
         {
             var user = HttpContext.Session.GetUser();
