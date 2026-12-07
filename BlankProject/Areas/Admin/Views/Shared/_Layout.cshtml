@@ -122,6 +122,8 @@
                         </a>
                     </li>
 
+                    @if (Food.Tickets.FoodInvoiceAccess.CanViewPage(User))
+                    {
                     <li class="nav-item @(CController == "showreserve" ? "active" : "")">
                         <a class="nav-link"
                            asp-area="ShowReserveManagment"
@@ -133,6 +135,7 @@
                             <span class="sidebar-normal">پرینت فاکتور</span>
                         </a>
                     </li>
+                    }
                 </ul>
             </div>
         </div>

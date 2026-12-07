@@ -44,6 +44,7 @@ internal class Program
 
         // Add services to the container.
         var services = builder.Services;
+        services.AddSingleton<Food.Services.Files.ManagedFileStore>();
         services.Configure<PrinterOptions>(
     builder.Configuration.GetSection("Printer"));
 
