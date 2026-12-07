@@ -23,6 +23,7 @@ public sealed class PersonnelPhotosPage
     public IReadOnlyList<PersonnelPhoto> Records { get; init; } = [];
     public string Search { get; init; } = "";
     public bool IsAdmin { get; init; }
+    public bool HasSubmitted { get; init; }
     public int Page { get; init; } = 1;
     public int Pages { get; init; } = 1;
     public int Matches { get; init; }
