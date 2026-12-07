@@ -33,7 +33,7 @@
         <div class="fm-stat"><span class="fm-symbol fm-amber"><i class="fa fa-desktop" aria-hidden="true"></i></span><div><span>برنامه‌ها</span><strong>@Model.Counts.GetValueOrDefault("programs", 0).ToString("N0")</strong></div></div>
     </section>
     <section class="fm-panel" id="upload-panel" aria-labelledby="upload-title">
-        <div class="fm-section-heading"><div><h2 id="upload-title">افزودن فایل جدید</h2><p>هر نوع فایل، از عکس و PDF تا فایل نصب مرورگر و ZIP</p></div><span class="fm-badge">هر فایل تا ۲۵۰ مگابایت</span></div>
+        <div class="fm-section-heading"><div><h2 id="upload-title">افزودن فایل جدید</h2><p>هر نوع فایل، از عکس و PDF تا فایل نصب مرورگر و ZIP</p></div><span class="fm-badge">هر فایل تا ۵۰۰ مگابایت</span></div>
         <form id="fm-upload-form">
             @Html.AntiForgeryToken()
             <label class="fm-dropzone" id="fm-dropzone" for="fm-file-input">
