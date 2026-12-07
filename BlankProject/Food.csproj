@@ -20,6 +20,8 @@
 
 	<ItemGroup>
 	  <Compile Remove="Hubs\KioskHub.cs" />
+	  <Content Remove="App_Data\ManagedFiles\**" />
+	  <None Remove="App_Data\ManagedFiles\**" />
 	</ItemGroup>
 
 	<ItemGroup>
