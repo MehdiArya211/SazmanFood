@@ -94,3 +94,13 @@
         </a>
     </li>
 }
+
+@if (rootMenu && ViewBag.AddPersonnelPhotosShortcut == true)
+{
+    <li class="nav-item @(ViewBag.Controller == "personnelphotos" ? "active" : "")">
+        <a class="nav-link" asp-area="Admin" asp-controller="PersonnelPhotos" asp-action="Index">
+            <i class="material-icons" aria-hidden="true">photo_camera</i>
+            <p>ثبت عکس پرسنل</p>
+        </a>
+    </li>
+}

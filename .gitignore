@@ -43,6 +43,7 @@ Generated\ Files/
 
 # MSTest test Results
 **/App_Data/ManagedFiles/
+**/App_Data/PersonnelPhotos/
 [Tt]est[Rr]esult*/
 [Bb]uild[Ll]og.*
 

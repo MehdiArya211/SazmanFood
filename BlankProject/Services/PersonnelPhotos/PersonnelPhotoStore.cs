@@ -1,0 +1,133 @@
+using System.Text.Json;
+using Food.Models.PersonnelPhotos;
+
+namespace Food.Services.PersonnelPhotos;
+
+public sealed class PersonnelPhotoStore
+{
+    public const long MaxPhotoBytes = 5L * 1024 * 1024;
+    private readonly string _root;
+    private readonly SemaphoreSlim _gate = new(1, 1);
+    private readonly ILogger<PersonnelPhotoStore> _logger;
+
+    public PersonnelPhotoStore(IWebHostEnvironment environment, IConfiguration configuration, ILogger<PersonnelPhotoStore> logger)
+    {
+        _root = Path.GetFullPath(configuration["PersonnelPhotos:StoragePath"] ??
+            Path.Combine(environment.ContentRootPath, "App_Data", "PersonnelPhotos"));
+        var webRoot = Path.GetFullPath(environment.WebRootPath ?? Path.Combine(environment.ContentRootPath, "wwwroot"));
+        if (_root.Equals(webRoot, StringComparison.OrdinalIgnoreCase) ||
+            _root.StartsWith(webRoot + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException("محل نگهداری عکس پرسنل باید بیرون از wwwroot باشد.");
+        _logger = logger;
+    }
+
+    private string DirectoryFor(Guid id) => Path.Combine(_root, id.ToString("N"));
+    public string PhotoPath(PersonnelPhoto photo) => Path.Combine(DirectoryFor(photo.Id), photo.PhotoName);
+    public string InfoPath(PersonnelPhoto photo) => Path.Combine(DirectoryFor(photo.Id), photo.PersonnelCode + ".json");
+
+    public static string NormalizeCode(string? input)
+    {
+        return new string((input ?? "").Trim().Select(c => c >= '۰' && c <= '۹' ? (char)('0' + c - '۰') :
+            c >= '٠' && c <= '٩' ? (char)('0' + c - '٠') : c).ToArray());
+    }
+
+    public IReadOnlyList<PersonnelPhoto> List()
+    {
+        Directory.CreateDirectory(_root);
+        var result = new List<PersonnelPhoto>();
+        foreach (var directory in Directory.EnumerateDirectories(_root))
+        {
+            if (!Guid.TryParseExact(Path.GetFileName(directory), "N", out var id)) continue;
+            try
+            {
+                var info = Directory.EnumerateFiles(directory, "*.json").SingleOrDefault();
+                if (info == null) continue;
+                var photo = JsonSerializer.Deserialize<PersonnelPhoto>(File.ReadAllText(info));
+                if (photo != null && photo.Id == id && File.Exists(PhotoPath(photo))) result.Add(photo);
+            }
+            catch (Exception ex) when (ex is IOException or JsonException)
+            { _logger.LogWarning(ex, "Could not read personnel photo metadata. Id: {PhotoId}", id); }
+        }
+        return result;
+    }
+
+    public PersonnelPhoto? Find(Guid id)
+    {
+        var directory = DirectoryFor(id);
+        if (!Directory.Exists(directory)) return null;
+        var info = Directory.EnumerateFiles(directory, "*.json").SingleOrDefault();
+        if (info == null) return null;
+        var photo = JsonSerializer.Deserialize<PersonnelPhoto>(File.ReadAllText(info));
+        return photo != null && photo.Id == id && File.Exists(PhotoPath(photo)) ? photo : null;
+    }
+
+    public async Task<PersonnelPhoto> SaveAsync(PersonnelPhotoForm form, long userId, CancellationToken cancellation)
+    {
+        var code = NormalizeCode(form.PersonnelCode);
+        if (code.Length is < 1 or > 20 || code.Any(c => c < '0' || c > '9'))
+            throw new InvalidOperationException("کد پرسنلی معتبر نیست.");
+        var firstName = (form.FirstName ?? "").Trim();
+        var lastName = (form.LastName ?? "").Trim();
+        if (firstName.Length is < 1 or > 80 || lastName.Length is < 1 or > 80)
+            throw new InvalidOperationException("نام و نام خانوادگی الزامی هستند و هر کدام باید حداکثر ۸۰ نویسه باشند.");
+        if (form.Photo == null || form.Photo.Length <= 0 || form.Photo.Length > MaxPhotoBytes)
+            throw new InvalidOperationException("عکس الزامی است و باید حداکثر ۵ مگابایت باشد.");
+
+        await _gate.WaitAsync(cancellation);
+        var staging = "";
+        try
+        {
+            if (List().Any(p => p.PersonnelCode == code))
+                throw new InvalidOperationException("برای این کد پرسنلی قبلاً عکس ثبت شده است. برای اصلاح آن، ثبت قبلی را حذف کنید یا با مدیر سامانه تماس بگیرید.");
+            var id = Guid.NewGuid();
+            staging = Path.Combine(_root, ".pending-" + id.ToString("N"));
+            Directory.CreateDirectory(staging);
+            var temporary = Path.Combine(staging, "photo.tmp");
+            await using (var stream = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+                await form.Photo.CopyToAsync(stream, cancellation);
+            if (new FileInfo(temporary).Length != form.Photo.Length)
+                throw new InvalidOperationException("عکس به‌طور کامل دریافت نشده است؛ دوباره تلاش کنید.");
+            var (extension, contentType) = DetectPhoto(temporary, form.Photo.FileName);
+            var record = new PersonnelPhoto(id, firstName, lastName, code, code + extension,
+                contentType, form.Photo.Length, DateTime.UtcNow, userId);
+            File.Move(temporary, Path.Combine(staging, record.PhotoName));
+            await File.WriteAllTextAsync(Path.Combine(staging, code + ".json"), JsonSerializer.Serialize(record,
+                new JsonSerializerOptions { WriteIndented = true, Encoder = System.Text.Encodings.Web.JavaScriptEncoder.Create(System.Text.Unicode.UnicodeRanges.All) }), cancellation);
+            Directory.Move(staging, DirectoryFor(id));
+            return record;
+        }
+        finally
+        {
+            if (staging.Length > 0 && Directory.Exists(staging))
+                try { Directory.Delete(staging, true); }
+                catch (IOException ex) { _logger.LogWarning(ex, "Could not clean incomplete personnel photo"); }
+            _gate.Release();
+        }
+    }
+
+    private static (string Extension, string ContentType) DetectPhoto(string path, string name)
+    {
+        var extension = Path.GetExtension(name).ToLowerInvariant();
+        using var stream = File.OpenRead(path);
+        var header = new byte[12];
+        var count = stream.Read(header);
+        bool Starts(params byte[] value) => count >= value.Length && header.Take(value.Length).SequenceEqual(value);
+        if ((extension is ".jpg" or ".jpeg") && Starts(255, 216, 255)) return (".jpg", "image/jpeg");
+        if (extension == ".png" && Starts(137, 80, 78, 71, 13, 10, 26, 10)) return (".png", "image/png");
+        if (extension == ".webp" && count == 12 && Starts(82, 73, 70, 70) && header.Skip(8).SequenceEqual(new byte[] { 87, 69, 66, 80 })) return (".webp", "image/webp");
+        throw new InvalidOperationException("فقط عکس با فرمت JPG، PNG یا WebP پذیرفته می‌شود. محتوای فایل باید با نوع عکس مطابقت داشته باشد.");
+    }
+
+    public async Task DeleteAsync(Guid id, long userId, bool isAdmin)
+    {
+        await _gate.WaitAsync();
+        try
+        {
+            var record = Find(id);
+            if (record == null || (!isAdmin && record.UploadedBy != userId))
+                throw new InvalidOperationException("ثبت موردنظر پیدا نشد یا اجازهٔ حذف آن را ندارید.");
+            Directory.Delete(DirectoryFor(id), true);
+        }
+        finally { _gate.Release(); }
+    }
+}

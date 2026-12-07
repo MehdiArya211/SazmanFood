@@ -22,6 +22,8 @@
 	  <Compile Remove="Hubs\KioskHub.cs" />
 	  <Content Remove="App_Data\ManagedFiles\**" />
 	  <None Remove="App_Data\ManagedFiles\**" />
+	  <Content Remove="App_Data\PersonnelPhotos\**" />
+	  <None Remove="App_Data\PersonnelPhotos\**" />
 	</ItemGroup>
 
 	<ItemGroup>
