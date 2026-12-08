@@ -1,0 +1,54 @@
+@model Food.Models.Notifications.FoodNotificationManagePage
+@using Food.Areas.Admin.Controllers
+@{
+    Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
+    ViewData["Title"] = "مدیریت اعلان‌ها";
+}
+<main class="fn-page" dir="rtl">
+    <header class="fn-hero fn-admin-hero">
+        <span class="fn-hero-icon"><i class="fa fa-bullhorn" aria-hidden="true"></i></span>
+        <div><span class="fn-eyebrow">ارتباط با کاربران</span><h1>مدیریت اعلان‌ها</h1><p>اعلان ثبت‌شده برای همهٔ کاربران ارسال می‌شود و تا زمان مشاهده، هنگام ورود دوباره نمایش داده خواهد شد.</p></div>
+        <span class="fn-count"><b>@Model.Items.Count</b><small>اعلان ثبت‌شده</small></span>
+    </header>
+    @if (TempData["FoodNotificationSuccess"] is string success) { <div class="fn-flash fn-success" role="status"><i class="fa fa-check-circle"></i> @success</div> }
+    @if (TempData["FoodNotificationError"] is string error) { <div class="fn-flash fn-error" role="alert"><i class="fa fa-exclamation-circle"></i> @error</div> }
+    @if (!ViewData.ModelState.IsValid) { <div asp-validation-summary="All" class="fn-flash fn-error" role="alert"></div> }
+
+    <section class="fn-panel fn-compose">
+        <div class="fn-panel-title"><span class="fn-section-icon"><i class="fa fa-pencil-square-o"></i></span><div><h2>ثبت اعلان جدید</h2><p>عنوان و متن اجباری است؛ افزودن عکس و یک فایل پیوست اختیاری است.</p></div></div>
+        <form asp-area="Admin" asp-controller="Notifications" asp-action="Create" method="post" enctype="multipart/form-data" class="fn-form">
+            @Html.AntiForgeryToken()
+            <div class="fn-field"><label asp-for="Form.Title">عنوان اعلان <span>*</span></label><input asp-for="Form.Title" maxlength="200" placeholder="مثلاً تغییر ساعت سرویس غذاخوری" autocomplete="off" /><span asp-validation-for="Form.Title" class="fn-validation"></span></div>
+            <div class="fn-field"><label asp-for="Form.Body">متن کامل اعلان <span>*</span></label><textarea asp-for="Form.Body" rows="6" maxlength="20000" placeholder="متن کامل پیام را بنویسید..."></textarea><span asp-validation-for="Form.Body" class="fn-validation"></span></div>
+            <div class="fn-upload-grid">
+                <div class="fn-upload-field"><label asp-for="Form.Image"><i class="fa fa-picture-o"></i> تصویر (اختیاری)</label><input asp-for="Form.Image" type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" /><small>JPG، PNG یا WebP؛ حداکثر ۱۰ مگابایت. تصویر در مودال نمایش داده می‌شود.</small><span asp-validation-for="Form.Image" class="fn-validation"></span></div>
+                <div class="fn-upload-field"><label asp-for="Form.Attachment"><i class="fa fa-paperclip"></i> فایل پیوست (اختیاری)</label><input asp-for="Form.Attachment" type="file" /><small>حداکثر ۲۵ مگابایت. فایل هنگام مشاهده قابل دانلود است؛ فایل اجرایی و اسکریپت مجاز نیست.</small><span asp-validation-for="Form.Attachment" class="fn-validation"></span></div>
+            </div>
+            <div class="fn-form-footer"><span><i class="fa fa-info-circle"></i> کاربران اعلان را تا زمانی که دکمهٔ «متوجه شدم» را بزنند، در ورودهای بعدی خواهند دید.</span><button type="submit" class="fn-button fn-primary"><i class="fa fa-send"></i> ثبت و ارسال اعلان</button></div>
+        </form>
+    </section>
+
+    <section class="fn-panel">
+        <div class="fn-panel-title"><span class="fn-section-icon fn-blue"><i class="fa fa-history"></i></span><div><h2>اعلان‌های ثبت‌شده</h2><p>تعداد مشاهده‌ها، فایل‌ها و وضعیت هر اعلان را ببینید.</p></div></div>
+        @if (Model.Items.Count == 0)
+        {
+            <div class="fn-empty"><i class="fa fa-inbox"></i><h3>هنوز اعلانی ثبت نشده است</h3><p>از فرم بالا برای ارسال اولین اعلان استفاده کنید.</p></div>
+        }
+        else
+        {
+            <div class="fn-admin-list">
+                @foreach (var item in Model.Items)
+                {
+                    <article class="fn-admin-item">
+                        <div class="fn-admin-item-main"><div class="fn-card-heading"><h3>@item.Title</h3><span class="fn-view-count"><i class="fa fa-eye"></i> @item.ReadCount مشاهده</span></div><p>@(item.Body.Length > 300 ? item.Body[..300] + "…" : item.Body)</p>
+                            <div class="fn-card-meta"><time>@FileManagerController.PersianDate(item.CreatedAtUtc)</time>@if (item.ImageOriginalName != null) { <span><i class="fa fa-picture-o"></i> @item.ImageOriginalName</span> }@if (item.AttachmentOriginalName != null) { <span><i class="fa fa-paperclip"></i> @item.AttachmentOriginalName</span> }</div>
+                        </div>
+                        <form asp-area="Admin" asp-controller="Notifications" asp-action="Delete" method="post" class="fn-delete-form" data-confirm="این اعلان از صندوق همهٔ کاربران و فایل‌های پیوست آن حذف شود؟">
+                            @Html.AntiForgeryToken()<input type="hidden" name="id" value="@item.Id" /><button type="submit" class="fn-button fn-danger" title="حذف اعلان"><i class="fa fa-trash"></i><span>حذف</span></button>
+                        </form>
+                    </article>
+                }
+            </div>
+        }
+    </section>
+</main>

@@ -44,6 +44,7 @@ Generated\ Files/
 # MSTest test Results
 **/App_Data/ManagedFiles/
 **/App_Data/PersonnelPhotos/
+**/App_Data/FoodNotifications/
 [Tt]est[Rr]esult*/
 [Bb]uild[Ll]og.*
 

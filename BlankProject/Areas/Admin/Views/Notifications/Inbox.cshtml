@@ -1,0 +1,40 @@
+@model IReadOnlyList<Food.Models.Notifications.FoodNotificationItem>
+@using Food.Areas.Admin.Controllers
+@{
+    Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
+    ViewData["Title"] = "اعلان‌های من";
+}
+<main class="fn-page" dir="rtl">
+    <header class="fn-hero fn-user-hero">
+        <span class="fn-hero-icon"><i class="fa fa-bell-o" aria-hidden="true"></i></span>
+        <div><span class="fn-eyebrow">پیام‌های سامانه</span><h1>اعلان‌های من</h1><p>اعلان‌های جدید را باز کنید؛ اعلان‌های خوانده‌نشده هنگام ورود دوباره نمایش داده می‌شوند.</p></div>
+        <span class="fn-count"><b>@Model.Count</b><small>اعلان</small></span>
+    </header>
+    @if (TempData["FoodNotificationSuccess"] is string success) { <div class="fn-flash fn-success" role="status">@success</div> }
+    <section class="fn-panel">
+        <div class="fn-panel-title"><div><h2>فهرست اعلان‌ها</h2><p>برای خواندن متن کامل و دیدن پیوست‌ها، اعلان را باز کنید.</p></div></div>
+        @if (Model.Count == 0)
+        {
+            <div class="fn-empty"><i class="fa fa-inbox" aria-hidden="true"></i><h3>اعلانی برای نمایش وجود ندارد</h3><p>اگر اعلان تازه‌ای ثبت شود، اینجا و هنگام ورود به سامانه نمایش داده می‌شود.</p></div>
+        }
+        else
+        {
+            <div class="fn-list">
+                @foreach (var item in Model)
+                {
+                    <article class="fn-card @(item.IsRead ? "fn-read" : "fn-unread")">
+                        <span class="fn-status-icon"><i class="fa @(item.IsRead ? "fa-check" : "fa-bell")" aria-hidden="true"></i></span>
+                        <div class="fn-card-content"><div class="fn-card-heading"><h3>@item.Title</h3><span class="fn-status">@(item.IsRead ? "خوانده‌شده" : "خوانده‌نشده")</span></div>
+                            <p>@(item.Body.Length > 220 ? item.Body[..220] + "…" : item.Body)</p>
+                            <div class="fn-card-meta"><time>@FileManagerController.PersianDate(item.CreatedAtUtc)</time>
+                                @if (item.ImageStoredName != null) { <span><i class="fa fa-picture-o" aria-hidden="true"></i> عکس</span> }
+                                @if (item.AttachmentStoredName != null) { <span><i class="fa fa-paperclip" aria-hidden="true"></i> فایل پیوست</span> }
+                            </div>
+                        </div>
+                        <button type="button" class="fn-button fn-open-notification" data-id="@item.Id"><i class="fa fa-eye" aria-hidden="true"></i> نمایش کامل</button>
+                    </article>
+                }
+            </div>
+        }
+    </section>
+</main>
