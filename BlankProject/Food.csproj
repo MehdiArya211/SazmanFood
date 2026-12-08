@@ -24,6 +24,8 @@
 	  <None Remove="App_Data\ManagedFiles\**" />
 	  <Content Remove="App_Data\PersonnelPhotos\**" />
 	  <None Remove="App_Data\PersonnelPhotos\**" />
+	  <Content Remove="App_Data\FoodNotifications\**" />
+	  <None Remove="App_Data\FoodNotifications\**" />
 	</ItemGroup>
 
 	<ItemGroup>
