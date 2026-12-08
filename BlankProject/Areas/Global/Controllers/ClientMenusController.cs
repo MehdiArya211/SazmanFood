@@ -54,9 +54,6 @@ namespace Food.Areas.Global.Controllers
                 ViewBag.CanControlQuota = User?.RoleId == RoleConstant.Admin && User.IsEnabled;
                 ViewBag.AddFileManagerShortcut = ViewBag.CanControlQuota == true &&
                     !HasVisibleMenu(Menus, "admin", "filemanager");
-                ViewBag.AddPersonnelPhotosShortcut = User?.IsEnabled == true &&
-                    !HasVisibleMenu(Menus, "admin", "personnelphotos");
-
                 // Reservation remains a shortcut; the invoice page is rendered only
                 // from the menus explicitly assigned to the user's role.
                 ViewBag.AddReserveShortcut =

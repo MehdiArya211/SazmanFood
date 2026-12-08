@@ -64,9 +64,15 @@ var user = {
                         data: null,
                         className: "text-left",
                         render: function (data, type, row) {
+                            var resetPasswordButton = '';
+                            var canResetPassword = $('#datatables').attr('data-can-reset-password') === 'true';
+                            var hasPersonnelCode = row.personCode !== null && row.personCode !== undefined && Number(row.personCode) > 0;
+                            if (canResetPassword && hasPersonnelCode) {
+                                resetPasswordButton = "<a onclick='user.resetPassword.loadForm(" + row.id + ")' class='btn btn-simple btn-warning btn-icon' title='بازنشانی رمز به کد پرسنلی' data-toggle='tooltip'><i class='material-icons'>vpn_key</i></a>";
+                            }
                             var btns = "<a onclick='user.edit.loadForm(" + data.id + ")' class='btn btn-simple btn-info btn-icon' title='ویرایش' data-toggle='tooltip'><i class='material-icons'>edit</i></a>"
                                 + "<a onclick='user.changePassword.loadForm(" + data.id + ")' class='btn btn-simple btn-primary btn-icon' title='تغییر کلمه عبور' data-toggle='tooltip'><i class='material-icons'>lock</i></a>"
-                                //+ "<a onclick='user.resetPassword.loadForm(" + data.id + ")' class='btn btn-simple btn-primary btn-icon' title='ریست کردن کلمه عبور' data-toggle='tooltip'><i class='material-icons'>lock</i></a>"
+                                + resetPasswordButton
                                 + "<a onclick='user.delete.loadForm(" + data.id + ")' class='btn btn-simple btn-danger btn-icon' title='حذف' data-toggle='tooltip'><i class='material-icons'>close</i></a>";
 
                             return btns;
@@ -654,7 +660,7 @@ var user = {
             else
                 swal({
                     title: 'آیا مطمئنید ؟',
-                    text: "کلمه عبور کاربر ریست می شود و کاربر باید بعد از ورود به سامانه کلمه عبور خود را تعویض نماید.",
+                    text: "رمز این کاربر به کد پرسنلی ثبت‌شده برای او تغییر می‌کند و در ورود بعدی باید رمز جدید انتخاب کند.",
                     type: 'warning',
                     showCancelButton: true,
                     confirmButtonClass: 'btn btn-danger',
@@ -669,13 +675,15 @@ var user = {
         },
 
         confirm: function (id) {
-            $.post("/AuthSystem/users/resetPassword/" + id,
+            var token = $('input[name="__RequestVerificationToken"]').first().val();
+            $.post("/AuthSystem/users/ResetPassword/" + id,
+                { __RequestVerificationToken: token },
                 function (res) {
                     if (res.status) {
                         user.list.reload();
                         swal({
-                            title: 'ریست شد !',
-                            text: 'کلمه عبور پرسنل مورد نظر با موفقیت ریست شد.',
+                            title: 'رمز بازنشانی شد',
+                            text: res.message || 'رمز کاربر به کد پرسنلی بازنشانی شد؛ در ورود بعدی باید رمز را تغییر دهد.',
                             type: 'success',
                             confirmButtonClass: "btn btn-success",
                             confirmButtonText: "باشه",
@@ -685,17 +693,19 @@ var user = {
                     else {
                         swal({
                             title: 'ریست نشد !',
-                            text: res.message,
+                            text: res.message || res.Message || 'بازنشانی رمز انجام نشد.',
                             type: 'error',
                             confirmButtonClass: "btn btn-danger",
                             confirmButtonText: "باشه",
                             buttonsStyling: false
                         });
                     }
-                }).fail(function () {
+                }).fail(function (xhr) {
+                    var message = xhr && xhr.responseJSON &&
+                        (xhr.responseJSON.message || xhr.responseJSON.Message);
                     swal({
                         title: 'ریست نشد !',
-                        text: 'ریست کلمه عبور پرسنل با خطا همراه بوده است. مجددا اقدام کنید!',
+                        text: message || 'ریست کلمه عبور با خطا همراه بوده است. صفحه را تازه‌سازی و دوباره تلاش کنید.',
                         type: 'error',
                         confirmButtonClass: "btn btn-danger",
                         confirmButtonText: "باشه",

@@ -117,6 +117,9 @@ namespace BLL.Interface
         /// <returns></returns>
         BaseResult ChangePassword(UserChangePasswordDTO model);
 
+        /// <summary>بازنشانی رمز کاربر به کد پرسنلی و اجبار تغییر رمز در ورود بعدی.</summary>
+        BaseResult ResetPasswordToPersonnelCode(long userId);
+
 
 
         /// <summary>

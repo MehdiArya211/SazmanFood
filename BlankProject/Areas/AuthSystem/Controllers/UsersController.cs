@@ -601,6 +601,21 @@ namespace Food.Areas.AuthSystem.Controllers
             );
         }
 
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public IActionResult ResetPassword(long id)
+        {
+            if (!CanImportMealBookers())
+                return StatusCode(StatusCodes.Status403Forbidden,
+                    new { status = false, message = "فقط مدیر سامانه اجازهٔ بازنشانی رمز کاربران را دارد." });
+
+            var result = UserManager.ResetPasswordToPersonnelCode(id);
+            if (result.Status)
+                _logger.LogInformation("Administrator reset a user's password to personnel code. TargetUserId: {UserId}, AdminId: {AdminId}",
+                    id, Session.GetUser()?.Id);
+            return Json(new { result.Status, result.Message });
+        }
+
         #endregion
 
 
