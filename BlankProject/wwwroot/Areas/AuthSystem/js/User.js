@@ -468,6 +468,36 @@ var user = {
 
     // تغییر کلمه عبور کاربر
     profileChangePassword: {
+        isPasswordStrength: function (password) {
+            password = (password || '').toString().trim().replace(/[۰-۹٠-٩]/g, function (digit) {
+                var code = digit.charCodeAt(0);
+                return String.fromCharCode(code >= 0x06F0 ? code - 0x06F0 + 48 : code - 0x0660 + 48);
+            });
+
+            var rules = [
+                { id: '#password-rule-length', valid: password.length >= 8 && password.length <= 50 },
+                { id: '#password-rule-lower', valid: /[a-z]/.test(password) },
+                { id: '#password-rule-upper', valid: /[A-Z]/.test(password) },
+                { id: '#password-rule-number', valid: /[0-9]/.test(password) },
+                { id: '#password-rule-special', valid: /[!@%*#?&]/.test(password) }
+            ];
+            var passed = 0;
+            $.each(rules, function (_, rule) {
+                var $rule = $(rule.id);
+                $rule.toggleClass('is-valid', rule.valid);
+                $rule.find('i').toggleClass('fa-check-circle', rule.valid).toggleClass('fa-circle-o', !rule.valid);
+                if (rule.valid) passed++;
+            });
+
+            var $bar = $('#password-strength-bar');
+            var $track = $bar.parent();
+            var $label = $('#password-strength-label');
+            $bar.css('width', (passed * 20) + '%').toggleClass('is-medium', passed >= 3 && passed < 5).toggleClass('is-strong', passed === 5);
+            $track.attr('aria-valuenow', passed);
+            $label.text(!password ? 'قدرت رمز' : passed <= 2 ? 'ضعیف' : passed < 5 ? 'متوسط' : 'قوی');
+            return passed === rules.length;
+        },
+
         save: function (e) {
             if (startSubmition)
                 return false;
@@ -516,6 +546,7 @@ var user = {
                         $('#OldPassword').val('');
                         $('#Password').val('');
                         $('#RePassword').val('');
+                        user.profileChangePassword.isPasswordStrength('');
                         $('.password-visibility-toggle').attr('aria-pressed', 'false').each(function () {
                             var target = document.getElementById($(this).attr('data-target'));
                             if (target) target.type = 'password';
