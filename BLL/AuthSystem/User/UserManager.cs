@@ -247,6 +247,40 @@ namespace BLL
             return res;
         }
 
+        /// <summary>
+        /// بازنشانی رمز به کد پرسنلی؛ کاربر در ورود بعدی باید رمز را تغییر دهد.
+        /// </summary>
+        public BaseResult ResetPasswordToPersonnelCode(long userId)
+        {
+            var user = GetById(userId);
+            if (user == null || user.IsDeleted != false)
+                return new BaseResult(false, "کاربر فعال و معتبری پیدا نشد.");
+
+            if (!user.PersonCode.HasValue || user.PersonCode.Value <= 0)
+                return new BaseResult(false, "برای این کاربر کد پرسنلی ثبت نشده است؛ رمز بازنشانی نشد.");
+
+            var personnelCode = user.PersonCode.Value.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            var usernameCode = user.Username?.Trim().ToEnglishNumber();
+            if (!string.IsNullOrWhiteSpace(usernameCode) &&
+                usernameCode.Length <= 20 && usernameCode.All(char.IsAsciiDigit) &&
+                int.TryParse(usernameCode, System.Globalization.NumberStyles.None,
+                    System.Globalization.CultureInfo.InvariantCulture, out var parsedCode) &&
+                parsedCode == user.PersonCode.Value)
+            {
+                // Keep leading zeroes when the account name still stores the personnel code.
+                personnelCode = usernameCode;
+            }
+
+            user.Password = personnelCode.GetHash();
+            user.PasswordIsChanged = false;
+            user.RegisteredIpAddress = null;
+            user.RegisteredIpDate = null;
+            var result = base.Update(user);
+            if (result.Status)
+                result.Message = "رمز کاربر به کد پرسنلی بازنشانی شد؛ در ورود بعدی باید رمز جدید انتخاب کند.";
+            return result;
+        }
+
 
         /// <summary>
         ///  گرفتن تعداد کل کاربران
