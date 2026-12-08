@@ -9,6 +9,8 @@
     var User = Context.Session.GetUser();
     var signedFaceLogin = Context.Session.GetString("VerifiedFaceLogin") == "true";
     var hideFaceMenus = signedFaceLogin;
+    var notificationEnabled = User?.IsEnabled == true;
+    var notificationAutoShow = !(CArea == "admin" && CController == "profile" && CAction == "changepassword");
 }
 
 <!doctype html>
@@ -38,6 +40,10 @@
     <link href="~/assets/css/bootstrap-rtl.min.css" rel="stylesheet" />
     <link href="~/assets/css/my-rtl-custom-style.css" rel="stylesheet" />
     <link href="~/assets/animate/animate.css" rel="stylesheet" />
+    @if (notificationEnabled)
+    {
+        <link rel="stylesheet" href="~/css/food-notifications.css" asp-append-version="true" />
+    }
 
     <script src="~/assets/js/jquery-3.1.1.min.js" type="text/javascript"></script>
     <style>
@@ -373,6 +379,39 @@
         </div>
     </div>
 
+    @if (notificationEnabled)
+    {
+        <div id="food-notification-host"
+             data-next-url="@Url.Action("NextUnread", "Notifications", new { area = "Admin" })"
+             data-details-url="@Url.Action("Details", "Notifications", new { area = "Admin" })"
+             data-read-url="@Url.Action("MarkRead", "Notifications", new { area = "Admin" })"
+             data-auto-show="@notificationAutoShow.ToString().ToLowerInvariant()"></div>
+        @Html.AntiForgeryToken()
+        <div class="modal fade fn-modal" id="food-notification-modal" tabindex="-1" role="dialog" aria-labelledby="fn-modal-title" aria-hidden="true">
+            <div class="modal-dialog modal-md" role="document">
+                <div class="modal-content" dir="rtl">
+                    <div class="modal-header">
+                        <h2 class="modal-title" id="fn-modal-title">اعلان سامانه</h2>
+                    </div>
+                    <div class="modal-body">
+                        <time class="fn-modal-date" id="fn-modal-date"></time>
+                        <div class="fn-modal-body" id="fn-modal-body"></div>
+                        <a id="fn-modal-image-link" href="#" target="_blank" rel="noopener" title="باز کردن تصویر در صفحهٔ جداگانه" style="display:none">
+                            <img class="fn-modal-image" id="fn-modal-image" src="" alt="تصویر اعلان" />
+                        </a>
+                        <a id="fn-modal-attachment" class="fn-modal-attachment" href="#" style="display:none">
+                            <i class="fa fa-download" aria-hidden="true"></i><span class="fn-attachment-name">دانلود فایل پیوست</span>
+                        </a>
+                        <div class="fn-modal-error" id="fn-modal-error" role="alert" style="display:none"></div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="fn-button fn-primary" id="fn-modal-ack">متوجه شدم</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+
     <!--   Core JS Files   -->
     <script src="~/assets/js/jquery-ui.min.js" type="text/javascript"></script>
     <script src="~/assets/js/bootstrap.min.js" type="text/javascript"></script>
@@ -409,6 +448,11 @@
     <script src="~/assets/main.js"></script>
 
     @RenderSection("Scripts", required: false)
+
+    @if (notificationEnabled)
+    {
+        <script src="~/js/food-notifications.js" asp-append-version="true"></script>
+    }
 
 
     <script src="~/assets/ETS-panel.js"></script>
