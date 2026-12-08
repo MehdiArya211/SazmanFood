@@ -139,22 +139,31 @@ namespace Food.Areas.Admin.Controllers
                 return Json(new { Status = false, Message = "کد امنیتی صحیح نیست!" });
             }
 
+            // ورودی رمز با همان روالی نرمال شود که موقع ذخیره و ورود استفاده می‌شود؛
+            // این کار مقایسهٔ تکرار رمز و اعتبارسنجی ارقام فارسی/عربی را هماهنگ می‌کند.
+            model.OldPassword = model.OldPassword?.Trim().ToEnglishNumber();
+            model.Password = model.Password?.Trim().ToEnglishNumber();
+            model.RePassword = model.RePassword?.Trim().ToEnglishNumber();
+            ModelState.Clear();
+            TryValidateModel(model);
+
             if (ModelState.IsValid)
             {
-                // چک میشود که پسورد ورودی برابر سه تا پسورد اخر نباشد
-                bool CheckRepitLatThreePassword = PasswordHistoryManager.CheckPasswordHistory(model.Id, model.Password, true);
                 var res = new BaseResult();
 
-                if (CheckRepitLatThreePassword == false)
+                // پیش از تغییر رمز فقط سابقه بررسی می‌شود؛ رمز ناموفق نباید به‌عنوان رمز استفاده‌شده ثبت شود.
+                if (!PasswordHistoryManager.IsPasswordInHistory(model.Id, model.Password))
                 {
                     res = userManager.ProfileChangePassword(model);
+                    if (res.Status)
+                        PasswordHistoryManager.CheckPasswordHistory(model.Id, model.Password, true);
                 }
                 else
                 {
                     return Json(new
                     {
                         Status = false,
-                        Message = string.Join("</br>", " پسورد شما نباید با سه تا پسورد آخر برابر باشد لطفا پسورد جدیدی وارد کنید")
+                        Message = "کلمه عبور جدید نباید با رمزهای قبلی شما یکسان باشد. رمز دیگری انتخاب کنید."
                     });
                 }
                  

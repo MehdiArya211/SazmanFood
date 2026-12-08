@@ -8,9 +8,10 @@
 
     var User = Context.Session.GetUser();
     var signedFaceLogin = Context.Session.GetString("VerifiedFaceLogin") == "true";
+    var faceAuthenticatedSession = signedFaceLogin || Context.Session.GetString("LoginMethod") == "Face";
     var hideFaceMenus = signedFaceLogin;
-    var notificationEnabled = User?.IsEnabled == true;
-    var notificationAutoShow = !(CArea == "admin" && CController == "profile" && CAction == "changepassword");
+    var notificationEnabled = User?.IsEnabled == true && !faceAuthenticatedSession;
+    var notificationAutoShow = notificationEnabled && !(CArea == "admin" && CController == "profile" && CAction == "changepassword");
 }
 
 <!doctype html>

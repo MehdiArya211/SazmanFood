@@ -345,6 +345,8 @@ public class AuthenticationController : Controller
 
         // ورود با نام کاربری نباید از مجوز نشست ورود چهره قبلی استفاده کند.
         HttpContext.Session.Remove("VerifiedFaceLogin");
+        if (MenuId == null)
+            HttpContext.Session.SetString("LoginMethod", "Password");
 
         // کاربری که با کد پرسنلی ساخته شده، پیش از دسترسی به سامانه
         // باید رمز اولیه خود را تغییر دهد.
@@ -877,6 +879,7 @@ public class AuthenticationController : Controller
             HttpContext.SetCookieUserToken(token);
             HttpContext.Session.SetUser(user);
             HttpContext.Session.SetString("VerifiedFaceLogin", "true");
+            HttpContext.Session.SetString("LoginMethod", "Face");
         }
         catch (Exception ex)
         {
@@ -884,6 +887,7 @@ public class AuthenticationController : Controller
             // خطای Redis نباید اجازه دهد نشست نیمه‌کاره به‌عنوان ورود موفق بماند.
             HttpContext.Session.RemoveUser();
             HttpContext.Session.Remove("VerifiedFaceLogin");
+            HttpContext.Session.Remove("LoginMethod");
 
             _logger.LogError(ex,
                 "تکمیل نشست ورود چهره ناموفق بود. UserId: {UserId}", user.Id);
@@ -943,6 +947,7 @@ public class AuthenticationController : Controller
         // خطای Redis نباید پاک‌سازی نشست محلی و بازگشت به صفحه ورود را متوقف کند.
         Session.RemoveUser();
         Session.Remove("VerifiedFaceLogin");
+        Session.Remove("LoginMethod");
         HttpContext.Response.Cookies.Delete("_session.cookie");
 
         return RedirectToAction("IndexZP", "Authentication");

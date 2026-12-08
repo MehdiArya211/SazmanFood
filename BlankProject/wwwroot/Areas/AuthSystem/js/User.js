@@ -468,83 +468,60 @@ var user = {
 
     // تغییر کلمه عبور کاربر
     profileChangePassword: {
-
-        isPasswordStrength: function (password) {
-            var password_strength = $("#password-text");
-
-            //TextBox left blank.
-            if (password.length == 0) {
-                password_strength.removeClass('btn-warning btn-success btn-danger').css('width', '1%').html('');
-                return false;
-            }
-
-            //Regular Expressions.
-            var regex = new Array();
-            regex.push("[A-Z]"); //Uppercase Alphabet.
-            regex.push("[a-z]"); //Lowercase Alphabet.
-            regex.push("[0-9]"); //Digit.
-            regex.push("[$@$!%*#?&]"); //Special Character.
-
-            var passed = 0;
-
-            //Validate for each Regular Expression.
-            for (var i = 0; i < regex.length; i++) {
-                if (new RegExp(regex[i]).test(password)) {
-                    passed++;
-                }
-            }
-
-            switch (passed) {
-                case 0:
-                    password_strength.removeClass('btn-warning btn-success').addClass('btn-danger').css('width', '30%').html('ضعیف');
-                    break;
-                case 1:
-                    password_strength.removeClass('btn-warning btn-success').addClass('btn-danger').css('width', '30%').html('ضعیف');
-                    break;
-                case 2:
-                    password_strength.removeClass('btn-warning btn-success').addClass('btn-danger').css('width', '30%').html('ضعیف');
-                    break;
-                case 3:
-                    password_strength.removeClass('btn-danger btn-success').addClass('btn-warning').css('width', '60%').html('متوسط');
-                    break;
-                case 4:
-                    password_strength.removeClass('btn-danger btn-warning').addClass('btn-success').css('width', '100%').html('قوی');
-                    break;
-
-            }
-
-        },
-
-
         save: function (e) {
-            e.preventDefault();
-            var targetUrl = $(".change-pass-form").attr("action");
-
-            /*ولیدیت کردن فرم*/
-            var $form = $("form");
-            $form.validate();
-            if (!$form.valid())
+            if (startSubmition)
                 return false;
 
-            var captcha = $('#captcha').val();
+            e.preventDefault();
+            startSubmition = true;
+            var $form = $(".change-pass-form");
+            var targetUrl = $form.attr("action");
+            var $submitButton = $form.find('button[type="submit"]');
+            var originalButtonHtml = $submitButton.html();
+            $submitButton.prop("disabled", true).addClass("disabled");
+
+            $form.find(".password-field").each(function () {
+                this.value = this.value.trim().replace(/[۰-۹٠-٩]/g, function (digit) {
+                    var code = digit.charCodeAt(0);
+                    return String.fromCharCode(code >= 0x06F0 ? code - 0x06F0 + 48 : code - 0x0660 + 48);
+                });
+            });
+
+            $form.validate();
+            if (!$form.valid()) {
+                startSubmition = false;
+                $submitButton.prop("disabled", false).removeClass("disabled");
+                return false;
+            }
+
+            var captcha = ($('#captcha').val() || '').toString().trim();
             if (!captcha) {
                 showNotification('کد امنیتی را وارد کنید!', 'danger');
+                startSubmition = false;
+                $submitButton.prop("disabled", false).removeClass("disabled");
                 return false;
             }
 
-            /*جمع آوری دیتای فرم*/
-            var data = $(".change-pass-form").serialize();
-
-            /*ثبت فرم با اجکس*/
-            $.post(targetUrl,
-                data,
-                function (res) {
+            $.ajax({
+                url: targetUrl,
+                type: "POST",
+                data: $form.serialize(),
+                dataType: "json"
+            }).done(function (res) {
+                    var succeeded = res && (res.status !== undefined ? res.status : res.Status);
+                    var responseModel = res && (res.model !== undefined ? res.model : res.Model);
                     changeCaptcha();
-                    if (res.status) {
+                    if (succeeded) {
                         $('.change-password-aler').remove();
                         $('#OldPassword').val('');
                         $('#Password').val('');
                         $('#RePassword').val('');
+                        $('.password-visibility-toggle').attr('aria-pressed', 'false').each(function () {
+                            var target = document.getElementById($(this).attr('data-target'));
+                            if (target) target.type = 'password';
+                            $(this).attr('aria-label', $(this).attr('data-show-label')).attr('title', 'نمایش کلمه عبور')
+                                .find('i').removeClass('fa-eye-slash').addClass('fa-eye');
+                        });
                         swal({
                             title: 'تغییر یافت.',
                             text: 'کلمه عبور با موفقیت تغییر یافت.',
@@ -553,18 +530,18 @@ var user = {
                             confirmButtonText: "باشه",
                             buttonsStyling: false
                         }).then(function (isConfirm) {
-                            if (res.model === true)
+                            if (responseModel === true)
                                 window.location.href = "/ReserveManagment/Reserve";
                         });
 
-                        if (res.model === true) {
+                        if (responseModel === true) {
                             setTimeout(() => {
                                 window.location.href = "/ReserveManagment/Reserve";
                             }, 3000);
                         }
                     }
                     else {
-                        showNotification(res.message, 'danger');
+                        showNotification((res && (res.message || res.Message)) || 'کلمه عبور تغییر نکرد؛ اطلاعات را بررسی کنید.', 'danger');
                     }
                 }).fail(function (xhr) {
                     changeCaptcha();
@@ -577,6 +554,9 @@ var user = {
                             : 'تغییر کلمه عبور با خطا همراه بوده است!'),
                         'danger'
                     );
+                }).always(function () {
+                    startSubmition = false;
+                    $submitButton.prop("disabled", false).removeClass("disabled").html(originalButtonHtml);
                 });
             return false;
         }

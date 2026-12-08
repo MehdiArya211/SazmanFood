@@ -18,39 +18,53 @@ namespace BLL
         }
 
         public bool CheckPasswordHistory(long UserId, string Password, bool StatusSave)
-        { 
+        {
+            var normalizedPassword = Password?.Trim().ToEnglishNumber();
+            var repeated = IsPasswordInHistory(UserId, normalizedPassword);
+            if (repeated || string.IsNullOrWhiteSpace(normalizedPassword))
+                return repeated;
 
+            var limit = Math.Max(0, UOW.Constants.GetCountPasswordHistoryRepaed() ?? 3);
+            if (limit == 0)
+                return false;
 
+            // پس از ثبت رمز جدید فقط آخرین N سابقه نگه داشته شود.
+            var history = UOW.PasswordHistorys.GetAll()
+                .Where(x => x.UserId == UserId)
+                .OrderBy(x => x.Id)
+                .ToList();
+            var removeCount = Math.Max(0, history.Count - limit + 1);
+            foreach (var oldEntry in history.Take(removeCount))
+                UOW.PasswordHistorys.Remove(oldEntry);
 
-
-
-
-
-
-            var PasswordHash = Password.EncodePasswordMd5();
-            int? CountRepeadPass= UOW.Constants.GetCountPasswordHistoryRepaed();
-            var PasswordHistorys = UOW.PasswordHistorys.GetAll().Where(_ => _.UserId == UserId).ToList();
-           
-            if (PasswordHistorys.Count()> CountRepeadPass)
+            var entry = new UserPasswordHistory
             {
-                UOW.PasswordHistorys.Remove(PasswordHistorys.FirstOrDefault());
-            }
+                UserId = UserId,
+                StatusSave = StatusSave,
+                ExpPassword = false,
+                Password = normalizedPassword.EncodePasswordMd5(),
+                ChangDate = DateTime.Now,
+            };
+            base.Create(entry);
+            return false;
+        }
 
-            // چک میشود که پسورد ورودی برابر سه تا پسورد اخر نباشد
-            bool CheckRepitLatThreePassword = PasswordHistorys.OrderByDescending(p => p.Id).Take(CountRepeadPass.Value).Any(p => p.UserId == UserId && p.Password == PasswordHash);
-            if (CheckRepitLatThreePassword == false)
-            {
-                var UserPassHis = new UserPasswordHistory()
-                {
-                    UserId = UserId,
-                    StatusSave = StatusSave,
-                    ExpPassword = false,
-                    Password = PasswordHash,
-                    ChangDate = DateTime.Now,
-                };
-                base.Create(UserPassHis);
-            }
-            return CheckRepitLatThreePassword;
+        public bool IsPasswordInHistory(long UserId, string Password)
+        {
+            var normalizedPassword = Password?.Trim().ToEnglishNumber();
+            if (string.IsNullOrWhiteSpace(normalizedPassword))
+                return false;
+
+            var limit = Math.Max(0, UOW.Constants.GetCountPasswordHistoryRepaed() ?? 3);
+            if (limit == 0)
+                return false;
+
+            var passwordHash = normalizedPassword.EncodePasswordMd5();
+            return UOW.PasswordHistorys.GetAll()
+                .Where(x => x.UserId == UserId)
+                .OrderByDescending(x => x.Id)
+                .Take(limit)
+                .Any(x => x.Password == passwordHash);
         }
 
     }

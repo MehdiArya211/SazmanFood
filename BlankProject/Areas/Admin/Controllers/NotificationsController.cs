@@ -20,11 +20,16 @@ public sealed class NotificationsController : Controller
     { _store = store; _logger = logger; }
 
     private bool IsAdmin => HttpContext.Session.GetUser()?.RoleId == RoleConstant.Admin;
+    private bool IsFaceAuthenticatedSession =>
+        HttpContext.Session.GetString("VerifiedFaceLogin") == "true" ||
+        HttpContext.Session.GetString("LoginMethod") == "Face";
 
     public override void OnActionExecuting(ActionExecutingContext context)
     {
         if (HttpContext.Session.GetUser()?.IsEnabled != true)
             context.Result = StatusCode(StatusCodes.Status403Forbidden, "برای مشاهدهٔ اعلان‌ها باید با حساب فعال وارد شوید.");
+        else if (IsFaceAuthenticatedSession)
+            context.Result = StatusCode(StatusCodes.Status403Forbidden, "اعلان‌ها فقط پس از ورود با نام کاربری و کلمهٔ عبور نمایش داده می‌شوند.");
         base.OnActionExecuting(context);
     }
 
