@@ -27,6 +27,7 @@ namespace Food.Areas.Admin.Controllers
     {
         private readonly IUserManager userManager;
         private readonly IUserPasswordHistoryManager PasswordHistoryManager;
+        private readonly IConstantManager constantManager;
 
         private readonly ISession session;
         private readonly IRedisManager Redis;
@@ -35,12 +36,13 @@ namespace Food.Areas.Admin.Controllers
         private readonly IDataTableManager dataTableManager;
 
         public ProfileController(IUserManager _userManager, IHttpContextAccessor _httpContextAccessor, IUserPasswordHistoryManager _PasswordHistoryManager, IRedisManager _Redis,
-                                 IUserLogManager _logManager, IDataTableManager _dataTableManager)
+                                 IUserLogManager _logManager, IDataTableManager _dataTableManager, IConstantManager _constantManager)
         {
             logManager = _logManager;
             dataTableManager = _dataTableManager;
             userManager = _userManager;
             PasswordHistoryManager = _PasswordHistoryManager;
+            constantManager = _constantManager;
             httpContextAccessor = _httpContextAccessor;
             Redis = _Redis;
             session = _httpContextAccessor.HttpContext.Session;
@@ -112,6 +114,7 @@ namespace Food.Areas.Admin.Controllers
         {
             var user = session.GetUser();
             ViewBag.FullName = user.FullName;
+            ViewBag.PasswordAllowedSameCharacters = constantManager.GetPasswordAllowedSameCharacters() ?? 4;
             var model = new UserProfileChangePasswordDTO() { Id = user.Id, PasswordIsChanged = user.PasswordIsChanged };
             return View(model);
         }
@@ -149,23 +152,9 @@ namespace Food.Areas.Admin.Controllers
 
             if (ModelState.IsValid)
             {
-                var res = new BaseResult();
-
-                // پیش از تغییر رمز فقط سابقه بررسی می‌شود؛ رمز ناموفق نباید به‌عنوان رمز استفاده‌شده ثبت شود.
-                if (!PasswordHistoryManager.IsPasswordInHistory(model.Id, model.Password))
-                {
-                    res = userManager.ProfileChangePassword(model);
-                    if (res.Status)
-                        PasswordHistoryManager.CheckPasswordHistory(model.Id, model.Password, true);
-                }
-                else
-                {
-                    return Json(new
-                    {
-                        Status = false,
-                        Message = "کلمه عبور جدید نباید با رمزهای قبلی شما یکسان باشد. رمز دیگری انتخاب کنید."
-                    });
-                }
+                var res = userManager.ProfileChangePassword(model);
+                if (res.Status)
+                    PasswordHistoryManager.CheckPasswordHistory(model.Id, model.Password, true);
                  
                 _ = Redis.db.SetLog(Redis.ContextAccessor, ActionType.ChangePassword, MenuType.Profile, res.Status, $"کاربر با آیدی {model.Id} : " + res.Message, model.Id, FajrActionType.changePassword).Result;
                 return Json(res);
