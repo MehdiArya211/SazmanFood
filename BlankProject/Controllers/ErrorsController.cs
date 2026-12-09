@@ -8,6 +8,7 @@ using Infrastructure.Data;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Data.SqlClient;
 using Services.RedisService;
 using Services.SessionServices;
 
@@ -39,7 +40,7 @@ namespace Food.Controllers
         {
             var exception = HttpContext.Features.Get<IExceptionHandlerFeature>()?.Error;
             if (exception == null)
-                return StatusCode(StatusCodes.Status500InternalServerError, "خطای نامشخص رخ داده است.");
+                exception = new InvalidOperationException("The error endpoint was reached without an exception details feature.");
 
             var code = exception is HttpStatusException httpException
                 ? (int)httpException.Status
@@ -100,16 +101,83 @@ namespace Food.Controllers
 
             Response.StatusCode = code;
             ViewBag.MainSiteUrl = mainSiteUrl;
-            var safeMessage = $"خطایی هنگام پردازش درخواست رخ داد. شناسه پیگیری: {diagnosticId}. " +
-                              "مدیر سامانه می‌تواند جزئیات را در گزارش خطاها بررسی کند.";
+            var explanation = ExplainInPersian(exception);
+            var errorMessage = $"{explanation}\nپیام اصلی سیستم: {exception.Message}\nشناسه پیگیری: {diagnosticId}.";
+            var errorPage = new ErrorPageDTO(code.ToString(), title, errorMessage)
+            {
+                DiagnosticId = diagnosticId,
+                PersianExplanation = explanation,
+                SystemMessage = exception.Message,
+                TechnicalDetails = exception.ToString(),
+                RequestPath = path,
+                ShowTechnicalDetails = true
+            };
 
             var wantsJson = HttpContext.Request.Headers["X-Requested-With"] == "XMLHttpRequest" ||
                             HttpContext.Request.Headers["Accept"].Any(value =>
                                 value?.Contains("application/json", StringComparison.OrdinalIgnoreCase) == true);
             if (wantsJson)
-                return Json(new BaseResult(false, safeMessage));
+                return Json(new BaseResult(false, errorMessage, new
+                {
+                    DiagnosticId = diagnosticId,
+                    PersianExplanation = explanation,
+                    SystemMessage = exception.Message,
+                    TechnicalDetails = exception.ToString(),
+                    RequestPath = path
+                }));
 
-            return View("ErrorPage", new ErrorPageDTO(code.ToString(), title, safeMessage));
+            return View("ErrorPage", errorPage);
+        }
+
+        private static string ExplainInPersian(Exception exception)
+        {
+            var errors = GetExceptionChain(exception).ToArray();
+            if (errors.Any(error => error is TimeoutException))
+                return "درخواست بیش از زمان مجاز طول کشیده است؛ معمولاً سرویس یا پایگاه داده پاسخ‌گو نبوده یا ارتباط کند شده است.";
+
+            if (errors.Any(error => error is SqlException))
+            {
+                var sqlError = errors.First(error => error is SqlException);
+                var message = sqlError.Message;
+                if (message.Contains("network-related", StringComparison.OrdinalIgnoreCase) ||
+                    message.Contains("server was not found", StringComparison.OrdinalIgnoreCase) ||
+                    message.Contains("Login failed", StringComparison.OrdinalIgnoreCase) ||
+                    message.Contains("timeout", StringComparison.OrdinalIgnoreCase))
+                    return "برنامه نتوانسته به پایگاه دادهٔ SQL Server وصل شود یا ورود به آن موفق نبوده است. نشانی سرور، نام پایگاه داده، دسترسی کاربر و وضعیت سرویس SQL Server باید بررسی شود.";
+
+                return "پایگاه داده هنگام اجرای درخواست خطا داده است؛ ممکن است دادهٔ نامعتبر، محدودیت جدول یا ناسازگاری ساختار پایگاه داده علت باشد. پیام SQL در بخش فنی آمده است.";
+            }
+
+            if (errors.Any(error => error is DbUpdateException))
+                return "ذخیرهٔ اطلاعات در پایگاه داده انجام نشد؛ مقدارهای ارسالی و محدودیت‌های جدول (مثل فیلد اجباری یا کلید تکراری) باید بررسی شوند.";
+            if (errors.Any(error => error is NullReferenceException))
+                return "برنامه به مقداری دسترسی پیدا کرده که وجود ندارد (مقدار null است). ورودی درخواست یا اطلاعات مرتبط در پایگاه داده باید بررسی شود.";
+
+            var requestError = errors.FirstOrDefault(error => error is HttpRequestException);
+            if (requestError != null)
+            {
+                if (requestError.Message.Contains("requested name is valid", StringComparison.OrdinalIgnoreCase) ||
+                    requestError.Message.Contains("name resolution", StringComparison.OrdinalIgnoreCase) ||
+                    requestError.Message.Contains("No such host is known", StringComparison.OrdinalIgnoreCase))
+                    return "نام سرور سرویس هویت در DNS به نشانی IP تبدیل نشده است. آدرس سرویس ممکن است اشتباه یا از دسترس خارج باشد، یا DNS/شبکهٔ این رایانه به آن دسترسی نداشته باشد. این خطا از اعتبار نام کاربری یا رمز عبور نیست.";
+
+                return "ارتباط با یک سرویس یا سامانهٔ دیگر برقرار نشده است؛ آدرس سرویس، شبکه و پاسخ سرویس مقصد را بررسی کنید.";
+            }
+
+            if (errors.Any(error => error is UnauthorizedAccessException))
+                return "برنامه برای دسترسی به فایل، پوشه یا منبع موردنیاز مجوز کافی ندارد.";
+            if (errors.Any(error => error is FormatException || error is ArgumentException))
+                return "یکی از مقدارهای ورودی یا تنظیمات با قالب مورد انتظار برنامه سازگار نیست.";
+            if (errors.Any(error => error is InvalidOperationException))
+                return "در وضعیت فعلی برنامه امکان انجام این عملیات وجود ندارد؛ وضعیت داده‌ها و ترتیب اجرای عملیات باید بررسی شود.";
+
+            return $"هنگام پردازش درخواست خطای پیش‌بینی‌نشده از نوع {exception.GetType().Name} رخ داده است. پیام اصلی سیستم و جزئیات فنی زیر علت دقیق‌تری را نشان می‌دهند.";
+        }
+
+        private static IEnumerable<Exception> GetExceptionChain(Exception exception)
+        {
+            for (var current = exception; current != null; current = current.InnerException)
+                yield return current;
         }
     }
 }

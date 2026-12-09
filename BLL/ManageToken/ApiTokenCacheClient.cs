@@ -66,16 +66,16 @@ namespace ITOWebApiClient
 
                 var authUrl = configuration.GetValue<string>("ApiResourceBaseUrls:AuthServer");
 
-                var disco = _httpClient.GetDiscoveryDocumentAsync(new DiscoveryDocumentRequest
+                var disco = await _httpClient.GetDiscoveryDocumentAsync(new DiscoveryDocumentRequest
                 {
                     Address = authUrl,
                     Policy = { RequireHttps = false }
-                }).Result;
+                });
 
                 if (disco.IsError)
                 {
                     _logger.LogError($"disco error Status code: {disco.IsError}, Error: {disco.Error}");
-                    throw new ApplicationException($"Status code: {disco.IsError}, Error: {disco.Error}");
+                    throw new HttpRequestException($"OpenID Connect discovery failed for '{authUrl}'. {disco.Error}");
                 }
 
                 var tokenResponse = await HttpClientTokenRequestExtensions.RequestPasswordTokenAsync(_httpClient, new PasswordTokenRequest
@@ -91,7 +91,7 @@ namespace ITOWebApiClient
                 if (tokenResponse.IsError)
                 {
                     _logger.LogError($"tokenResponse.IsError Status code: {tokenResponse.IsError}, Error: {tokenResponse.Error}");
-                    throw new ApplicationException($"Status code: {tokenResponse.IsError}, Error: {tokenResponse.Error}");
+                    throw new InvalidOperationException($"The identity server rejected the token request. {tokenResponse.Error}");
                 }
 
                 return new AccessTokenItem
@@ -101,10 +101,10 @@ namespace ITOWebApiClient
                 };
                 
             }
-            catch (Exception e)
+            catch (Exception exception)
             {
-                _logger.LogError($"Exception {e}");
-                throw new ApplicationException($"Exception {e}");
+                _logger.LogError(exception, "Could not obtain an API token for {ApiName} from the configured identity server.", api_name);
+                throw;
             }
         }
 

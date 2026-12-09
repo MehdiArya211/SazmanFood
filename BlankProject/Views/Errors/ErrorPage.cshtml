@@ -34,13 +34,17 @@
     <script src="~/assets/js/jquery-3.1.1.min.js" type="text/javascript"></script>
 
     <style>
+        body { background: #f5f6fa; color: #263238; }
+        .navbar-brand { display: flex; align-items: center; gap: 12px; }
+        .navbar-brand img { width: 76px; max-height: 76px; object-fit: contain; }
+        .error-page { width: 100%; }
         .error-page .title {
-            font-size: 12em;
+            font-size: clamp(5rem, 14vw, 9rem);
             color: inherit;
-            letter-spacing: 14px;
+            letter-spacing: 8px;
             font-weight: 700;
             min-height: 25px;
-            max-height: 220px;
+            max-height: none;
             text-shadow: 3px 5px 10px #999;
             margin: 0px;
         }
@@ -56,8 +60,23 @@
         }
 
         .content {
-            margin-top: 70px;
+            margin-top: 105px;
             padding: 30px 15px;
+        }
+
+        .error-card { max-width: 900px; margin: 0 auto; padding: 28px; background: #fff; border-radius: 14px; box-shadow: 0 8px 28px rgba(30, 45, 70, .10); }
+        .error-explanation { margin: 18px auto; padding: 15px 18px; border-right: 4px solid #e0a800; background: #fff8df; border-radius: 6px; line-height: 2; text-align: right; }
+        .diagnostic-id { direction: ltr; display: inline-block; font: 600 15px Consolas, monospace; padding: 5px 9px; background: #eef1f5; border-radius: 5px; user-select: all; }
+        .technical-details { margin-top: 18px; border: 1px solid #dfe3e8; border-radius: 8px; text-align: right; }
+        .technical-details summary { padding: 13px 16px; cursor: pointer; font-weight: 600; }
+        .technical-details .detail-body { padding: 0 16px 16px; }
+        .system-message { direction: ltr; text-align: left; white-space: pre-wrap; overflow-wrap: anywhere; padding: 12px; background: #f5f6f8; border-radius: 6px; font: 13px/1.7 Consolas, monospace; }
+        .technical-details pre { direction: ltr; text-align: left; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 420px; overflow: auto; padding: 14px; background: #202630; color: #eef2f6; border-radius: 6px; font: 12px/1.6 Consolas, monospace; }
+        @@media (max-width: 600px) {
+            .error-card { padding: 18px 14px; }
+            .content { margin-top: 85px; }
+            .navbar-brand img { width: 54px; max-height: 54px; }
+            .navbar-brand { font-size: 13px; }
         }
 
 
@@ -130,7 +149,33 @@
                         <div class="col-md-12 text-center">
                             <h1 class="title">@(Model?.ErrorCode ?? "404")</h1>
                             <h2>@(Model?.Title ?? "صفحه مورد نظر یافت نشد!")</h2>
-                            <h4 style="white-space:pre-line">@(Model?.Description ?? "صفحه مورد درخواست شما یافت نشد. لطفا مجددا اقدام کنید.")</h4>
+                            <div class="error-card">
+                                <div class="error-explanation">
+                                    <strong>توضیح خطا:</strong>
+                                    <span>@(Model?.PersianExplanation ?? Model?.Description ?? "صفحه مورد درخواست شما یافت نشد. لطفا مجددا اقدام کنید.")</span>
+                                </div>
+                                @if (!string.IsNullOrWhiteSpace(Model?.DiagnosticId))
+                                {
+                                    <p>شناسه پیگیری برای پیدا کردن این خطا در گزارش‌ها:</p>
+                                    <span class="diagnostic-id">@Model.DiagnosticId</span>
+                                }
+                                @if (Model?.ShowTechnicalDetails == true)
+                                {
+                                    <details class="technical-details" open>
+                                        <summary>پیام اصلی خطای سیستم و جزئیات فنی</summary>
+                                        <div class="detail-body">
+                                            @if (!string.IsNullOrWhiteSpace(Model.RequestPath))
+                                            {
+                                                <p><strong>مسیر درخواست:</strong> <span class="diagnostic-id">@Model.RequestPath</span></p>
+                                            }
+                                            <h4>پیام اصلی سیستم</h4>
+                                            <pre class="system-message">@Model.SystemMessage</pre>
+                                            <h4>جزئیات کامل (شامل خطای داخلی و محل وقوع)</h4>
+                                            <pre>@Model.TechnicalDetails</pre>
+                                        </div>
+                                    </details>
+                                }
+                            </div>
                         </div>
                         <div class="text-center">
                             <a class="btn btn-primary btn-round" href="@ViewBag.MainSiteUrl">بازگشت به سایت</a>

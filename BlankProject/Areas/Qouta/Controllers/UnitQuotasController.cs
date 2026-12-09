@@ -8,6 +8,7 @@ using Filters;
 using ITOWebApiClient;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
+using System.Net.Http;
 using Services.SessionServices;
 using Utilities.Extentions;
 
@@ -26,7 +27,6 @@ private readonly IUnitQuotaManager unitQuotaManager;
     private readonly IWebApiManager webApiManager;
     private readonly ISession Session;
     private readonly ApiTokenCacheClient apiTokenClient;
-    private string access_token = string.Empty;
 
     public UnitQuotasController(
         IHttpContextAccessor httpContextAccessor,
@@ -54,17 +54,15 @@ private readonly IUnitQuotaManager unitQuotaManager;
                 .HttpContext?
                 .Session;
 
-        // access_token = "eyJhbGciOiJSUzI1NiIsImtpZCI6IjkxRUQ1RDFGMEIxQzg3ODQ3NzE4QjMyNEQwQkM5QkU5IiwidHlwIjoiYXQrand0In0.eyJuYmYiOjE3ODU0MDEyNDgsImV4cCI6MTc4NTQwNDg0OCwiaXNzIjoiaHR0cDovL2l0b2lkZW50aXR5c2VydmVyLm5lei5uZXQiLCJhdWQiOlsiT3JnYW5BcGkiLCJQZXJzb25lbEFwaSIsIlByb3ZpbmNlQXBpIl0sImNsaWVudF9pZCI6IkRlcHJpdmF0aW9uIiwic3ViIjoiZGVwcml2YXRpb24iLCJhdXRoX3RpbWUiOjE3ODU0MDEyNDgsImlkcCI6ImxvY2FsIiwianRpIjoiMUJCM0FEQzIwNjg0NDYxNDNFOTkyMzM3M0RENUJGMkUiLCJpYXQiOjE3ODU0MDEyNDgsInNjb3BlIjpbIm9yZ2FuLmluZm8iLCJwZXJzb25hbC5pbmZvIiwicHJvdmluY2UuaW5mbyJdLCJhbXIiOlsiY3VzdG9tIl19.GcBFFzII5Q66M35Rr2Mk6_FWPE-YihRJco5TDz3q91vjOvO4_KpemZDtQsX3o9SeplTTls-mjEeLWxmkBD6f56fnsGyGNkDFSK5yPZ_C3B83413r_E1s2mOu8yU7yeDznMH5sagFRH5BQX32Kw3tk2mO-vgIXdscr2VvQZmnDPfw_K0Z9HSiJt6VAEN_9jdYsrZoInvjAyDBSSYvdSTQGjHCAbcSGmMNgScfUB4IjlwD1xhMMmt_WiNHupRI7QwXZ4WGRiN1oNtrU-1T7GnlKukVL1kR4_V3uR_ZmT5UwZnSCbtq8hxv9tOK3UqAEM5kucGxYtldeCj8jmWXnoXp7g";
-
-        access_token =
-            apiTokenClient.GetApiToken(
-                CustomSettings.Instance.ClientId,
-                CustomSettings.Instance.Scope,
-                CustomSettings.Instance.ClientSecret,
-                CustomSettings.Instance.ROPC_UserName,
-                CustomSettings.Instance.ROPC_Password
-            ).Result;
     }
+
+    private Task<string> GetAccessTokenAsync() =>
+        apiTokenClient.GetApiToken(
+            CustomSettings.Instance.ClientId,
+            CustomSettings.Instance.Scope,
+            CustomSettings.Instance.ClientSecret,
+            CustomSettings.Instance.ROPC_UserName,
+            CustomSettings.Instance.ROPC_Password);
 
     #region دسترسی‌ها
 
@@ -139,7 +137,7 @@ private readonly IUnitQuotaManager unitQuotaManager;
 
     #region نمایش
 
-    public IActionResult Index()
+    public async Task<IActionResult> Index()
     {
         if (!CanView())
             return AccessDenied();
@@ -152,8 +150,9 @@ private readonly IUnitQuotaManager unitQuotaManager;
 
         if (canViewAll)
         {
+            var accessToken = await GetAccessTokenAsync();
             ViewData["Organizations"] = new SelectList(
-                webApiManager.GetOrganInfo(access_token),
+                webApiManager.GetOrganInfo(accessToken),
                 "Id",
                 "UnitTitle");
         }
@@ -205,17 +204,13 @@ private readonly IUnitQuotaManager unitQuotaManager;
                 data = model
             });
         }
+        catch (HttpRequestException)
+        {
+            throw;
+        }
         catch
         {
-            return Json(new
-            {
-                data =
-                    new List<UnitQuotaDTO>(),
-
-                Status = false,
-                Message =
-                    "دریافت سهمیه‌ها با خطا همراه بوده است."
-            });
+            throw;
         }
     }
 
@@ -263,7 +258,7 @@ private readonly IUnitQuotaManager unitQuotaManager;
     #region جست‌وجوی کادر
 
     [HttpGet]
-    public IActionResult SearchOfficial(
+    public async Task<IActionResult> SearchOfficial(
         string personCode)
     {
         try
@@ -300,7 +295,7 @@ private readonly IUnitQuotaManager unitQuotaManager;
                 webApiManager
                     .GetPersonalByPersonCode(
                         personCode,
-                        access_token);
+                        await GetAccessTokenAsync());
 
             if (person == null)
             {
@@ -362,14 +357,13 @@ private readonly IUnitQuotaManager unitQuotaManager;
                 }
             });
         }
+        catch (HttpRequestException)
+        {
+            throw;
+        }
         catch
         {
-            return Json(new
-            {
-                Status = false,
-                Message =
-                    "دریافت اطلاعات پرسنل با خطا همراه بوده است."
-            });
+            throw;
         }
     }
 
@@ -379,7 +373,7 @@ private readonly IUnitQuotaManager unitQuotaManager;
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public IActionResult CreateOfficial(
+    public async Task<IActionResult> CreateOfficial(
         UnitQuotaOfficialCreateDTO model)
     {
         try
@@ -440,7 +434,7 @@ private readonly IUnitQuotaManager unitQuotaManager;
                 webApiManager
                     .GetPersonalByPersonCode(
                         personCode,
-                        access_token);
+                        await GetAccessTokenAsync());
 
             if (person == null)
             {
@@ -459,14 +453,13 @@ private readonly IUnitQuotaManager unitQuotaManager;
 
             return Json(result);
         }
+        catch (HttpRequestException)
+        {
+            throw;
+        }
         catch
         {
-            return Json(new
-            {
-                Status = false,
-                Message =
-                    "ثبت کارکنان کادر با خطا همراه بوده است."
-            });
+            throw;
         }
     }
 
@@ -544,12 +537,7 @@ private readonly IUnitQuotaManager unitQuotaManager;
         }
         catch
         {
-            return Json(new
-            {
-                Status = false,
-                Message =
-                    "ثبت کارکنان وظیفه با خطا همراه بوده است."
-            });
+            throw;
         }
     }
 
@@ -662,7 +650,7 @@ private readonly IUnitQuotaManager unitQuotaManager;
     /// </summary>
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public IActionResult ImportExcel(
+    public async Task<IActionResult> ImportExcel(
         IFormFile file,
         long unitQuotaId,
         long mealId,
@@ -810,6 +798,10 @@ private readonly IUnitQuotaManager unitQuotaManager;
                 });
             }
 
+            var accessToken = personnelType == "official"
+                ? await GetAccessTokenAsync()
+                : string.Empty;
+
             var results =
                 new List<object>();
 
@@ -873,7 +865,7 @@ private readonly IUnitQuotaManager unitQuotaManager;
                         webApiManager
                             .GetPersonalByPersonCode(
                                 personCode,
-                                access_token);
+                                accessToken);
 
                     if (person == null)
                     {
@@ -1124,15 +1116,13 @@ private readonly IUnitQuotaManager unitQuotaManager;
                 }
             });
         }
-        catch (Exception ex)
+        catch (HttpRequestException)
         {
-            return Json(new
-            {
-                Status = false,
-                Message =
-                    "پردازش فایل Excel با خطا همراه بود. " +
-                    ex.Message
-            });
+            throw;
+        }
+        catch
+        {
+            throw;
         }
     }
 
@@ -1190,12 +1180,7 @@ private readonly IUnitQuotaManager unitQuotaManager;
         }
         catch
         {
-            return Json(new
-            {
-                Status = false,
-                Message =
-                    "حذف فرد با خطا همراه بوده است."
-            });
+            throw;
         }
     }
 

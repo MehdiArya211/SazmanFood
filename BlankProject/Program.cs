@@ -375,7 +375,8 @@ options.AddPolicy("AllowAllOrigins",
         var app = builder.Build();
 
 
-        app.UseDeveloperExceptionPage();
+        if (app.Environment.IsDevelopment())
+            app.UseDeveloperExceptionPage();
        // app.UseHsts();
         // app.UseMvc();
         //app.UseHttpsRedirection();
