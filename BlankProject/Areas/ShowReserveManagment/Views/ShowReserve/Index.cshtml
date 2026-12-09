@@ -292,7 +292,7 @@
 
 <div class="food-print-page">
     <form id="local-print-form" method="post"
-          action="@Url.Action("PrintMealMaxa", "ShowReserve", new { area = "ShowReserveManagment" })" hidden>
+          action="@Url.Action("PrintPreview", "ShowReserve", new { area = "ShowReserveManagment" })" hidden>
         @Html.AntiForgeryToken()
         <input type="hidden" name="foodReserveDetaileIds" />
     </form>
@@ -398,54 +398,15 @@
                 box.textContent =
                     message ||
                     (isSuccess
-                        ? 'درخواست چاپ به چاپگر ارسال شد.'
+                        ? 'پنجره چاپ روی همین دستگاه باز شد.'
                         : 'چاپ ژتون انجام نشد.');
             }
 
-            async function printTicketsDirectly(ids, button) {
-                if (!ids || !ids.length) {
-                    showPrintMessage('ژتونی برای چاپ انتخاب نشده است.', false);
-                    return;
-                }
-
-                const form = document.getElementById('local-print-form');
-                const token = form.querySelector('input[name="__RequestVerificationToken"]')?.value;
-                const body = new URLSearchParams();
-                body.set('foodReserveDetaileIds', ids.join(','));
-                if (token) body.set('__RequestVerificationToken', token);
-
-                button.disabled = true;
-                const originalText = button.textContent;
-                button.textContent = 'در حال ارسال به چاپگر…';
-                showPrintMessage('درخواست چاپ در حال ارسال است…', true, true);
-
-                try {
-                    const response = await fetch(form.action, {
-                        method: 'POST',
-                        credentials: 'same-origin',
-                        headers: { 'Accept': 'application/json' },
-                        body: body
-                    });
-                    const responseText = await response.text();
-                    let result = null;
-                    try { result = responseText ? JSON.parse(responseText) : null; } catch (_) { }
-
-                    const succeeded = result && (result.Status === true || result.status === true);
-                    if (!response.ok || !succeeded) {
-                        throw new Error((result && (result.Message || result.message)) || responseText || 'ارسال ژتون به چاپگر ناموفق بود.');
-                    }
-
-                    showPrintMessage((result.Message || result.message) || 'ژتون به صف چاپگر ارسال شد.', true, true);
-                    const shouldLogout = result.Logout === true || result.logout === true;
-                    window.setTimeout(function () {
-                        if (shouldLogout) window.location.assign('/Authentication/Logout');
-                        else window.location.reload();
-                    }, 1000);
-                } catch (error) {
-                    showPrintMessage(error && error.message ? error.message : 'ارسال ژتون به چاپگر ناموفق بود.', false);
-                    button.disabled = false;
-                    button.textContent = originalText;
-                }
+            function openLocalPrintPreview(ids, button) {
+                showPrintMessage('در حال آماده‌سازی چاپ…', true, true);
+                window.FoodTicketPrint.run(document.getElementById('local-print-form'), ids, button,
+                    document.getElementById('printMessage'),
+                    '@Url.Action("Logout", "Authentication", new { area = "" })');
             }
 
             function renderWeeklyFood(data) {
@@ -601,10 +562,10 @@
                         printButton.className = 'print-button';
 
                         if (canPrint && foodReserveIds.length > 0) {
-                            printButton.textContent = '🖨️ چاپ مستقیم ژتون';
-                            printButton.title = 'چاپ بدون نمایش پنجره چاپ مرورگر آغاز می‌شود.';
+                            printButton.textContent = '🖨️ چاپ فاکتور با پرینتر همین دستگاه';
+                            printButton.title = 'فاکتور فقط به چاپگر همین دستگاه فرستاده می‌شود.';
                             printButton.addEventListener('click', function () {
-                                printTicketsDirectly(foodReserveIds, printButton);
+                                openLocalPrintPreview(foodReserveIds, printButton);
                             });
                             printSection.appendChild(printButton);
                         } else {
