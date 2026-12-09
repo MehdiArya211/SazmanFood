@@ -256,19 +256,35 @@ namespace BLL
             if (user == null || user.IsDeleted != false)
                 return new BaseResult(false, "کاربر فعال و معتبری پیدا نشد.");
 
-            if (!user.PersonCode.HasValue || user.PersonCode.Value <= 0)
-                return new BaseResult(false, "برای این کاربر کد پرسنلی ثبت نشده است؛ رمز بازنشانی نشد.");
+            // کد ممکن است روی User، رکورد مرتبط Person یا (در حساب‌های قدیمی)
+            // نام کاربری عددی ذخیره شده باشد. این سه منبع را به همین ترتیب بررسی می‌کنیم.
+            var personnelCodeValue = user.PersonCode;
+            if ((!personnelCodeValue.HasValue || personnelCodeValue.Value <= 0) && user.PersonId.HasValue)
+                personnelCodeValue = UOW.Person.GetById(user.PersonId.Value)?.PersonCode;
 
-            var personnelCode = user.PersonCode.Value.ToString(System.Globalization.CultureInfo.InvariantCulture);
             var usernameCode = user.Username?.Trim().ToEnglishNumber();
-            if (!string.IsNullOrWhiteSpace(usernameCode) &&
-                usernameCode.Length <= 20 && usernameCode.All(char.IsAsciiDigit) &&
+            var parsedUsernameCode = 0;
+            var usernameIsPersonnelCode = !string.IsNullOrWhiteSpace(usernameCode) &&
+                usernameCode.Length <= 10 && usernameCode.All(char.IsAsciiDigit) &&
                 int.TryParse(usernameCode, System.Globalization.NumberStyles.None,
-                    System.Globalization.CultureInfo.InvariantCulture, out var parsedCode) &&
-                parsedCode == user.PersonCode.Value)
+                    System.Globalization.CultureInfo.InvariantCulture, out parsedUsernameCode) &&
+                parsedUsernameCode > 0;
+
+            var personnelCode = string.Empty;
+            if ((!personnelCodeValue.HasValue || personnelCodeValue.Value <= 0) && usernameIsPersonnelCode)
             {
-                // Keep leading zeroes when the account name still stores the personnel code.
                 personnelCode = usernameCode;
+            }
+            else if (personnelCodeValue.HasValue && personnelCodeValue.Value > 0)
+            {
+                personnelCode = personnelCodeValue.Value.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                // کد پرسنلی از نوع عددی است؛ اگر نام کاربری همان کد باشد، صفرهای ابتدایی را حفظ می‌کنیم.
+                if (usernameIsPersonnelCode && parsedUsernameCode == personnelCodeValue.Value)
+                    personnelCode = usernameCode;
+            }
+            else
+            {
+                return new BaseResult(false, "برای این کاربر کد پرسنلی معتبری پیدا نشد؛ کد کاربر یا نام کاربری را بررسی کنید.");
             }
 
             user.Password = personnelCode.GetHash();
