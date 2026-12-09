@@ -40,6 +40,8 @@ namespace DTO.Entities
         public DateTime? ReturnDate { get; set; }
 
         public string ReturnReason { get; set; }
+        public string CreatorFullName { get; set; }
+        public string SenderFullName { get; set; }
 
         public string CancelerFullName { get; set; }
 

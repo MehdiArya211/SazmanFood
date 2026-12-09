@@ -17,6 +17,10 @@
             <div class="toolbar">
                 <p>
                     <a onclick="roles.create.loadForm()" class="btn btn-success"><i class="material-icons">add_circle_outline</i> افزودن نقش جدید</a>
+                    @if (ViewBag.CanManageGuestFoodAccess == true)
+                    {
+                        <a href="/AuthSystem/Roles/GuestFoodAccess" class="btn btn-info"><i class="material-icons">verified_user</i> تنظیم دسترسی بن مازاد و مهمان</a>
+                    }
                 </p>
             </div>
 

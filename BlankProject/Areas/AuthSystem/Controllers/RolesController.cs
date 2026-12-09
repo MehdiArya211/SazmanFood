@@ -1,4 +1,5 @@
 ﻿using BLL.Interface;
+using Domain.Constants;
 using Domain.Entities;
 using Domain.Enums;
 using DTO.Base;
@@ -8,6 +9,9 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Services.RedisService;
 using Utilities.Extentions;
+using Infrastructure.Data;
+using Microsoft.EntityFrameworkCore;
+using Services.SessionServices;
 
 namespace Food.Areas.AuthSystem.Controllers
 {
@@ -24,19 +28,77 @@ namespace Food.Areas.AuthSystem.Controllers
         private readonly IMenuManager menuManager;
         private readonly IDataTableManager dataTableManager;
         private readonly IRedisManager Redis;
-        public RolesController(IRedisManager _Redis, IRoleManager _roleManager, IMenuManager _menuManager, IRoleMenuManager _roleMenuManager, IDataTableManager _dataTableManager)
+        private readonly ApplicationContext db;
+        public RolesController(IRedisManager _Redis, IRoleManager _roleManager, IMenuManager _menuManager, IRoleMenuManager _roleMenuManager, IDataTableManager _dataTableManager, ApplicationContext db)
         {
             roleManager = _roleManager;
             menuManager = _menuManager;
             roleMenuManager = _roleMenuManager;
             dataTableManager = _dataTableManager;
             Redis = _Redis;
+            this.db = db;
+        }
+
+        private static readonly string[] GuestFoodActions =
+            { "Index", "Create", "Send", "Approve", "Return", "Cancel" };
+
+        private bool CanManageGuestFoodAccess() =>
+            HttpContext.Session.GetUser()?.RoleId == RoleConstant.Admin;
+
+        [HttpGet]
+        public IActionResult GuestFoodAccess()
+        {
+            if (!CanManageGuestFoodAccess()) return Forbid();
+            var menus = db.Menus.AsEnumerable().Where(m => m.IsEnabled && m.IsDeleted != true &&
+                string.Equals(m.Area, "FoodPlan", StringComparison.OrdinalIgnoreCase) &&
+                string.Equals(m.Controller, "GuestExtraFoodRequest", StringComparison.OrdinalIgnoreCase) &&
+                GuestFoodActions.Contains(m.Action, StringComparer.OrdinalIgnoreCase)).ToList();
+            ViewBag.Permissions = menus;
+            var menuIds = menus.Select(m => m.Id).ToList();
+            ViewBag.Grants = db.RoleMenus.Where(r => menuIds.Contains(r.MenuId))
+                .ToList().GroupBy(r => r.RoleId).ToDictionary(g => g.Key, g => g.Select(r => r.MenuId).ToList());
+            return View(db.Roles.Where(r => r.IsEnabled && r.IsDeleted != true && r.Id != RoleConstant.Admin)
+                .OrderBy(r => r.Title).ToList());
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public IActionResult SaveGuestFoodAccess(long roleId, List<string> actions)
+        {
+            if (!CanManageGuestFoodAccess()) return Forbid();
+            if (roleId == RoleConstant.Admin || !db.Roles.Any(r => r.Id == roleId && r.IsEnabled && r.IsDeleted != true))
+                return Json(new { status = false, message = "نقش انتخاب‌شده معتبر نیست." });
+
+            actions ??= new List<string>();
+            if (actions.Any(a => !GuestFoodActions.Contains(a, StringComparer.OrdinalIgnoreCase)))
+                return Json(new { status = false, message = "مجوز ناشناخته ارسال شده است." });
+            if (actions.Count > 0 && !actions.Contains("Index", StringComparer.OrdinalIgnoreCase))
+                return Json(new { status = false, message = "برای عملیات این فرم، مجوز مشاهده را هم انتخاب کنید." });
+
+            var menus = db.Menus.AsEnumerable().Where(m => m.IsEnabled && m.IsDeleted != true &&
+                string.Equals(m.Area, "FoodPlan", StringComparison.OrdinalIgnoreCase) &&
+                string.Equals(m.Controller, "GuestExtraFoodRequest", StringComparison.OrdinalIgnoreCase) &&
+                GuestFoodActions.Contains(m.Action, StringComparer.OrdinalIgnoreCase)).ToList();
+            if (menus.Count != GuestFoodActions.Length)
+                return Json(new { status = false, message = "مجوزهای فرم در پایگاه داده کامل نیستند؛ ابتدا migration را اجرا کنید." });
+
+            var menuIds = menus.Select(m => m.Id).ToList();
+            var previous = db.RoleMenus.Where(r => r.RoleId == roleId && menuIds.Contains(r.MenuId)).ToList();
+            var desiredIds = menus.Where(m => actions.Contains(m.Action, StringComparer.OrdinalIgnoreCase))
+                .Select(m => m.Id).ToHashSet();
+            db.RoleMenus.RemoveRange(previous.Where(r => !desiredIds.Contains(r.MenuId)));
+            var existingIds = previous.Select(r => r.MenuId).ToHashSet();
+            db.RoleMenus.AddRange(desiredIds.Where(id => !existingIds.Contains(id))
+                .Select(id => new RoleMenu { RoleId = roleId, MenuId = id }));
+            db.SaveChanges();
+            return Json(new { status = true, message = "مجوزهای این نقش ذخیره شد. برای نمایش منو، کاربران این نقش یک‌بار دوباره وارد شوند." });
         }
 
 
         #region نمایش همه
         public IActionResult Index()
         {
+            ViewBag.CanManageGuestFoodAccess = CanManageGuestFoodAccess();
             return View();
         }
 

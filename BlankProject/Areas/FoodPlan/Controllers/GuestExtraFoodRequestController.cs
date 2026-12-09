@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Linq;
+using System.Collections.Generic;
 using Microsoft.AspNetCore.Http;
 using BLL.Interface;
 using Domain.Enums;
@@ -7,6 +8,8 @@ using DTO.Entities;
 using Filters;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
+using Domain.Constants;
+using Services.SessionServices;
 
 namespace Food.Areas.FoodPlan.Controllers
 {
@@ -45,7 +48,14 @@ namespace Food.Areas.FoodPlan.Controllers
 
             var data = manager.GetList(filters);
             var canApprove = manager.CanApprove();
+            var canCreate = manager.CanCreate();
+            var canSend = manager.CanSend();
+            var canReturn = manager.CanReturn();
+            var canCancel = manager.CanCancel();
             var canPrintGuest = manager.CanPrintGuest();
+            var recipientsByOrg = data.Where(x => x.Status == GuestExtraFoodRequestStatus.Sent ||
+                x.Status == GuestExtraFoodRequestStatus.Draft)
+                .Select(x => x.OrgId).Distinct().ToDictionary(id => id, id => manager.GetApprovalRecipients(id));
 
             var result = data.Select((x, index) => new
             {
@@ -61,17 +71,21 @@ namespace Food.Areas.FoodPlan.Controllers
                 extraQuotaCount = x.ExtraQuotaCount,
                 status = x.Status,
                 statusTitle = x.StatusTitle,
+                recipientTitle = x.Status == GuestExtraFoodRequestStatus.Sent || x.Status == GuestExtraFoodRequestStatus.Draft
+                    ? recipientsByOrg[x.OrgId]
+                    : x.Status == GuestExtraFoodRequestStatus.Returned ? x.SenderFullName ?? x.CreatorFullName : "",
+                senderFullName = x.SenderFullName ?? x.CreatorFullName,
                 attachmentCount = x.AttachmentCount,
                 returnReason = x.ReturnReason,
                 cancelReason = x.CancelReason,
-                canEdit = x.Status == GuestExtraFoodRequestStatus.Draft ||
-                          x.Status == GuestExtraFoodRequestStatus.Returned,
-                canDelete = x.Status == GuestExtraFoodRequestStatus.Draft ||
-                            x.Status == GuestExtraFoodRequestStatus.Returned,
-                canSend = x.Status == GuestExtraFoodRequestStatus.Draft,
+                canEdit = canCreate && (x.Status == GuestExtraFoodRequestStatus.Draft ||
+                          x.Status == GuestExtraFoodRequestStatus.Returned),
+                canDelete = canCreate && (x.Status == GuestExtraFoodRequestStatus.Draft ||
+                            x.Status == GuestExtraFoodRequestStatus.Returned),
+                canSend = canSend && x.Status == GuestExtraFoodRequestStatus.Draft,
                 canApprove = x.Status == GuestExtraFoodRequestStatus.Sent && canApprove,
-                canReturn = x.Status == GuestExtraFoodRequestStatus.Sent && canApprove,
-                canCancel = x.Status == GuestExtraFoodRequestStatus.Sent && canApprove,
+                canReturn = x.Status == GuestExtraFoodRequestStatus.Sent && canReturn,
+                canCancel = x.Status == GuestExtraFoodRequestStatus.Sent && canCancel,
                 canPrintGuest = x.Status == GuestExtraFoodRequestStatus.Approved &&
                                 x.GuestCount > 0 &&
                                 canPrintGuest
@@ -86,7 +100,7 @@ namespace Food.Areas.FoodPlan.Controllers
 
         public IActionResult LoadCreateForm()
         {
-            if (!manager.CanView())
+            if (!manager.CanCreate())
                 return AccessDenied();
 
             var canViewAll = manager.CanViewAllOrganizations();
@@ -117,7 +131,7 @@ namespace Food.Areas.FoodPlan.Controllers
         {
             try
             {
-                if (!manager.CanView())
+                if (!manager.CanCreate())
                     return AccessDenied();
 
                 if (model == null)
@@ -181,7 +195,7 @@ namespace Food.Areas.FoodPlan.Controllers
 
         public IActionResult LoadEditForm(long id)
         {
-            if (!manager.CanView())
+            if (!manager.CanCreate())
                 return AccessDenied();
 
             var model = manager.GetEditDTO(id);
@@ -203,7 +217,7 @@ namespace Food.Areas.FoodPlan.Controllers
         {
             try
             {
-                if (!manager.CanView())
+                if (!manager.CanCreate())
                     return AccessDenied();
 
                 if (model == null || model.Id <= 0)
@@ -268,7 +282,7 @@ namespace Food.Areas.FoodPlan.Controllers
         [ValidateAntiForgeryToken]
         public IActionResult Delete(long id)
         {
-            if (!manager.CanView())
+            if (!manager.CanCreate())
                 return AccessDenied();
 
             return Json(manager.DeleteRequest(id));
@@ -282,7 +296,7 @@ namespace Food.Areas.FoodPlan.Controllers
         [ValidateAntiForgeryToken]
         public IActionResult Send(long id)
         {
-            if (!manager.CanView())
+            if (!manager.CanSend())
                 return AccessDenied();
 
             return Json(manager.Send(id));
@@ -319,7 +333,7 @@ namespace Food.Areas.FoodPlan.Controllers
         [ValidateAntiForgeryToken]
         public IActionResult Return(long id, string reason)
         {
-            if (!manager.CanApprove())
+            if (!manager.CanReturn())
                 return AccessDenied("شما مجوز عودت درخواست را ندارید.");
 
             return Json(manager.Return(id, reason));
@@ -332,7 +346,7 @@ namespace Food.Areas.FoodPlan.Controllers
         [ValidateAntiForgeryToken]
         public IActionResult Cancel(long id, string reason)
         {
-            if (!manager.CanApprove())
+            if (!manager.CanCancel())
                 return AccessDenied("شما مجوز لغو درخواست را ندارید.");
 
             return Json(manager.Cancel(id, reason));
@@ -350,7 +364,7 @@ namespace Food.Areas.FoodPlan.Controllers
             var attachments = manager.GetAttachments(id);
             ViewBag.RequestId = id;
             ViewBag.CanManageAttachments =
-                manager.GetEditDTO(id) != null;
+                manager.CanCreate() && manager.GetEditDTO(id) != null;
 
             return PartialView("_Attachments", attachments);
         }
@@ -359,7 +373,7 @@ namespace Food.Areas.FoodPlan.Controllers
         [ValidateAntiForgeryToken]
         public IActionResult AddAttachment(long requestId, IFormFile file, string description)
         {
-            if (!manager.CanView())
+            if (!manager.CanCreate())
                 return AccessDenied();
 
             return Json(manager.AddAttachment(requestId, file, description));
@@ -369,7 +383,7 @@ namespace Food.Areas.FoodPlan.Controllers
         [ValidateAntiForgeryToken]
         public IActionResult DeleteAttachment(long id)
         {
-            if (!manager.CanView())
+            if (!manager.CanCreate())
                 return AccessDenied();
 
             return Json(manager.DeleteAttachment(id));
@@ -414,6 +428,8 @@ namespace Food.Areas.FoodPlan.Controllers
         {
             ViewBag.CanViewAllOrganizations = manager.CanViewAllOrganizations();
             ViewBag.CanApprove = manager.CanApprove();
+            ViewBag.CanCreate = manager.CanCreate();
+            ViewBag.CanManagePermissions = HttpContext.Session.GetUser()?.RoleId == RoleConstant.Admin;
             ViewBag.CanPrintGuest = manager.CanPrintGuest();
         }
 

@@ -77,6 +77,15 @@ var guestExtraFoodRequest = {
                         }
                     },
                     {
+                        data: "recipientTitle",
+                        render: function (data, type, row) {
+                            var label = row.status == 4 ? "عودت به: " :
+                                row.status == 2 ? "برای تأیید: " :
+                                row.status == 1 ? "ارسال به: " : "";
+                            return label ? $("<div>").text(label + (data || "تأییدکننده‌ای تعیین نشده")).html() : "—";
+                        }
+                    },
+                    {
                         data: null,
                         className: "text-left",
                         render: function (data, type, row) {
@@ -120,7 +129,7 @@ var guestExtraFoodRequest = {
                 order: [0, "asc"],
                 processing: true,
                 columnDefs: [{
-                    targets: [10],
+                    targets: [11],
                     orderable: false
                 }]
             });
@@ -356,9 +365,11 @@ var guestExtraFoodRequest = {
 
     send: {
         loadForm: function (id) {
+            var row = guestExtraFoodRequest.list.table.rows().data().toArray().filter(function (x) { return x.id == id; })[0];
+            var destination = row && row.recipientTitle ? row.recipientTitle : "تأییدکننده‌ای برای این یگان تعیین نشده است";
             swal({
                 title: "ارسال درخواست",
-                text: "بعد از ارسال، درخواست قابل ویرایش نیست.",
+                text: "این درخواست برای تأیید به " + destination + " ارسال می‌شود. بعد از ارسال، درخواست قابل ویرایش نیست.",
                 type: "warning",
                 showCancelButton: true,
                 confirmButtonClass: "btn btn-warning",
@@ -426,9 +437,10 @@ var guestExtraFoodRequest = {
 
     returnRequest: {
         loadForm: function (id) {
+            var row = guestExtraFoodRequest.list.table.rows().data().toArray().filter(function (x) { return x.id == id; })[0];
             swal({
                 title: "عودت درخواست برای اصلاح",
-                text: "توضیح دهید کدام بخش درخواست باید اصلاح شود.",
+                text: "این درخواست برای اصلاح به " + (row && row.senderFullName ? row.senderFullName : "ارسال‌کنندهٔ درخواست") + " عودت داده می‌شود. دلیل عودت را بنویسید.",
                 type: "warning",
                 input: "textarea",
                 inputPlaceholder: "توضیحات و دلیل عودت...",

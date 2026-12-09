@@ -29,6 +29,11 @@ public interface IGuestExtraFoodRequestManager
     #region Requests
 
     List<GuestExtraFoodRequestDTO> GetList(GuestExtraFoodRequestFilterDTO filters);
+    bool CanCreate();
+    bool CanSend();
+    bool CanReturn();
+    bool CanCancel();
+    string GetApprovalRecipients(int orgId);
     GuestExtraFoodRequestEditDTO GetEditDTO(long id);
     BaseResult CreateRequest(GuestExtraFoodRequestCreateDTO model);
     BaseResult EditRequest(GuestExtraFoodRequestEditDTO model);
