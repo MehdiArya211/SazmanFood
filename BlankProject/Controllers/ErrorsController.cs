@@ -100,7 +100,9 @@ namespace Food.Controllers
             }
 
             Response.StatusCode = code;
-            ViewBag.MainSiteUrl = mainSiteUrl;
+            ViewBag.MainSiteUrl = string.IsNullOrWhiteSpace(mainSiteUrl)
+                ? Url.Content("~/")
+                : mainSiteUrl;
             var explanation = ExplainInPersian(exception);
             var errorMessage = $"{explanation}\nپیام اصلی سیستم: {exception.Message}\nشناسه پیگیری: {diagnosticId}.";
             var errorPage = new ErrorPageDTO(code.ToString(), title, errorMessage)
