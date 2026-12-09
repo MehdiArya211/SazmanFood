@@ -1479,7 +1479,7 @@
 {
     <div id="kiosk-print-status" class="reserve-print-notice" role="status" aria-live="polite"></div>
     <form id="kiosk-print-form" method="post"
-          action="@Url.Action("PrintPreview", "ShowReserve", new { area = "ShowReserveManagment" })" hidden>
+          action="@Url.Action("PrintMealMaxa", "ShowReserve", new { area = "ShowReserveManagment" })" hidden>
         @Html.AntiForgeryToken()
         <input type="hidden" name="foodReserveDetaileIds" />
     </form>
@@ -1556,14 +1556,51 @@
             });
             $('.kiosk-print-button').on('click', function () {
                 var button = this;
-                if (button.getAttribute('aria-disabled') === 'true') {
-                    swal({ title: 'چاپ ژتون ممکن نیست', text: button.dataset.message,
+                if (button.getAttribute('aria-disabled') === 'true' || button.disabled) {
+                    if (window.swal) swal({ title: 'چاپ ژتون ممکن نیست', text: button.dataset.message,
                         type: 'warning', confirmButtonText: 'متوجه شدم' });
                     return;
                 }
-                window.FoodTicketPrint.run(document.getElementById('kiosk-print-form'),
-                    [button.dataset.detailId], button, document.getElementById('kiosk-print-status'),
-                    '@Url.Action("Logout", "Authentication", new { area = "" })');
+
+                var printForm = document.getElementById('kiosk-print-form');
+                var statusBox = document.getElementById('kiosk-print-status');
+                var token = printForm.querySelector('input[name="__RequestVerificationToken"]')?.value;
+                var requestBody = new URLSearchParams();
+                requestBody.set('foodReserveDetaileIds', button.dataset.detailId);
+                if (token) requestBody.set('__RequestVerificationToken', token);
+
+                var originalHtml = button.innerHTML;
+                button.disabled = true;
+                button.innerHTML = '<i class="material-icons" aria-hidden="true">hourglass_empty</i> در حال ارسال به چاپگر';
+                if (statusBox) statusBox.textContent = 'درخواست چاپ در حال ارسال است…';
+
+                fetch(printForm.action, {
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    headers: { 'Accept': 'application/json' },
+                    body: requestBody
+                }).then(async function (response) {
+                    var responseText = await response.text();
+                    var result = null;
+                    try { result = responseText ? JSON.parse(responseText) : null; } catch (_) { }
+                    var succeeded = result && (result.Status === true || result.status === true);
+                    if (!response.ok || !succeeded) {
+                        throw new Error((result && (result.Message || result.message)) || responseText || 'ارسال ژتون به چاپگر ناموفق بود.');
+                    }
+
+                    if (statusBox) statusBox.textContent = (result.Message || result.message) || 'ژتون به صف چاپگر ارسال شد.';
+                    var shouldLogout = result.Logout === true || result.logout === true;
+                    window.setTimeout(function () {
+                        if (shouldLogout) window.location.assign('/Authentication/Logout');
+                        else window.location.reload();
+                    }, 1000);
+                }).catch(function (error) {
+                    button.disabled = false;
+                    button.innerHTML = originalHtml;
+                    if (statusBox) statusBox.textContent = error && error.message ? error.message : 'ارسال ژتون به چاپگر ناموفق بود.';
+                    else if (window.swal) swal({ title: 'چاپ ژتون ناموفق بود', text: error.message,
+                        type: 'error', confirmButtonText: 'متوجه شدم' });
+                });
             });
             function toPersianNumber(value) {
                 return String(value).replace(/\d/g, function (digit) {
