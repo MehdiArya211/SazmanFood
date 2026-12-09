@@ -72,7 +72,7 @@ namespace DTO.User
                     IsEnabled = model.IsEnabled,
                     CreateDate = model.CreateDate,
 
-                    PersonCode = model.PersonCode,
+                    PersonCode = model.PersonCode ?? (model.Person != null ? model.Person.PersonCode : null),
                     NationalCode = model.NationalCode,
                     OrganGarrisonTitle = model.Person != null && model.Person.OrganGarrison != null
     ? model.Person.OrganGarrison.Title
