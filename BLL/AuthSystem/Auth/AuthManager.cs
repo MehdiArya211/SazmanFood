@@ -122,7 +122,7 @@ namespace BLL
                 //filter.And(x => x.Username == Username &&
                 //                x.Password == HashPassword &&
                 //                x.IsDeleted == false);
-                filter.And(x => x.Username == Username );
+                filter.And(x => x.Username == Username && x.Password == HashPassword && x.IsDeleted == false);
             }
 
             var user = UOW.Users.GetOneDTO<UserSessionDTO>(UserSessionDTO.Selector, filter);
