@@ -1,0 +1,42 @@
+@{
+    ViewData["Title"] = "تنظیم کد معاونت برای بن مهمان";
+    Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
+    var organizations = (List<(int OrgId, string OrgTitle)>)ViewBag.Organizations;
+    var prefixes = (Dictionary<int, string>)ViewBag.Prefixes;
+}
+<div class="col-md-10 col-md-offset-1">
+    <div class="card"><div class="card-content">
+        <h4 class="card-title">پیش‌شمارهٔ بن مهمان</h4>
+        <p>برای هر معاونت دو رقم یکتا مشخص کنید. این دو رقم ابتدای کد مهمان قرار می‌گیرند. پیش‌شماره را تا پایان اعتبار کدهای صادرشده نمی‌توان تغییر داد.</p>
+        <form id="guest-prefix-form" action="/GuestVoucher/Prefixes" method="post">
+            @Html.AntiForgeryToken()
+            <label for="guest-org">معاونت / یگان</label>
+            <select id="guest-org" name="orgId" class="form-control" required>
+                <option value="">انتخاب کنید</option>
+                @foreach (var org in organizations.OrderBy(x => x.OrgTitle))
+                {
+                    <option value="@org.OrgId">@org.OrgTitle (@org.OrgId)</option>
+                }
+            </select>
+            <label for="guest-prefix">کد دو رقمی</label>
+            <input id="guest-prefix" name="prefix" class="form-control" type="text" inputmode="numeric" pattern="[0-9]{2}" maxlength="2" required />
+            <button type="submit" class="btn btn-success">ذخیره</button>
+            <a href="/FoodPlan/GuestExtraFoodRequest" class="btn btn-default">بازگشت</a>
+        </form>
+    </div></div>
+</div>
+@section Scripts {
+    <script>
+        (function () {
+            var prefixes = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(prefixes));
+            $('#guest-org').on('change', function () { $('#guest-prefix').val(prefixes[$(this).val()] || ''); });
+            $('#guest-prefix-form').on('submit', function (e) {
+                e.preventDefault(); var form = $(this);
+                $.post(form.attr('action'), form.serialize(), function (result) {
+                    showNotification(result.message, result.status ? 'success' : 'danger');
+                    if (result.status) prefixes[$('#guest-org').val()] = $('#guest-prefix').val();
+                }).fail(function () { showNotification('ثبت پیش‌شماره انجام نشد.', 'danger'); });
+            });
+        })();
+    </script>
+}

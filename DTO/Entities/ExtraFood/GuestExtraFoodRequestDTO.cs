@@ -28,6 +28,8 @@ namespace DTO.Entities
         public DateTime ToDate { get; set; }
 
         public int GuestCount { get; set; }
+        public int? GuestPrintMode { get; set; }
+        public DateTime? GuestBulkPrintedAtUtc { get; set; }
 
         public int ExtraQuotaCount { get; set; }
 

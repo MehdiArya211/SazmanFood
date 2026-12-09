@@ -310,6 +310,16 @@ namespace Infrastructure.Data
             modelBuilder.Entity<GuestExtraFoodRequest>()
                 .ToTable("GuestExtraFoodRequests");
 
+            modelBuilder.Entity<GuestVoucherCode>().ToTable("GuestVoucherCodes")
+                .HasIndex(x => new { x.Code, x.ServiceDate }).IsUnique();
+            modelBuilder.Entity<GuestVoucherCode>().HasIndex(x => x.RequestId);
+            modelBuilder.Entity<GuestVoucherCode>().Property(x => x.ServiceDate).HasColumnType("date");
+            modelBuilder.Entity<GuestVoucherCode>().HasOne<GuestExtraFoodRequest>()
+                .WithMany().HasForeignKey(x => x.RequestId).OnDelete(DeleteBehavior.Restrict);
+            modelBuilder.Entity<GuestVoucherOrgPrefix>().ToTable("GuestVoucherOrgPrefixes")
+                .HasIndex(x => x.Prefix).IsUnique();
+            modelBuilder.Entity<GuestVoucherOrgPrefix>().Property(x => x.OrgId).ValueGeneratedNever();
+
             modelBuilder.Entity<GuestExtraFoodRequest>()
                 .Property(x => x.FromDate)
                 .HasColumnType("date");
@@ -504,6 +514,9 @@ namespace Infrastructure.Data
         public DbSet<GuestExtraFoodRequest>
     GuestExtraFoodRequests
         { get; set; }
+
+        public DbSet<GuestVoucherCode> GuestVoucherCodes { get; set; }
+        public DbSet<GuestVoucherOrgPrefix> GuestVoucherOrgPrefixes { get; set; }
 
         public DbSet<GuestExtraFoodRequestAttachment>
             GuestExtraFoodRequestAttachments

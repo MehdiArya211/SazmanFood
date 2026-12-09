@@ -94,6 +94,10 @@
             }
 
             <div>
+                <button type="button" id="guestVoucherOpen" class="auth-alt-link guest-voucher-open" @(kioskId <= 0 ? "disabled" : null)>
+                    <i class="material-icons" aria-hidden="true">confirmation_number</i>
+                    چاپ ژتون مهمان با کد
+                </button>
                 <a asp-controller="Authentication" asp-action="Login" class="auth-alt-link">
                     <i class="material-icons" aria-hidden="true">keyboard</i>
                     ورود با نام کاربری و کلمه عبور
@@ -103,15 +107,86 @@
     </div>
 </div>
 
+<div id="guestVoucherDialog" class="guest-voucher-overlay" hidden>
+    <div class="guest-voucher-dialog" role="dialog" aria-modal="true" aria-labelledby="guestVoucherTitle">
+        <button type="button" id="guestVoucherClose" class="guest-voucher-close" aria-label="بستن">×</button>
+        <h2 id="guestVoucherTitle">چاپ ژتون مهمان</h2>
+        <p>کد شش‌رقمی دریافتی از ثبت‌کننده را وارد کنید.</p>
+        <form id="guestVoucherForm" action="/GuestVoucher/Redeem" method="post">
+            @Html.AntiForgeryToken()
+            <input id="guestVoucherCode" name="code" type="text" inputmode="none" pattern="[0-9]{6}" maxlength="6" autocomplete="off" dir="ltr" aria-label="کد شش رقمی" required />
+            <div class="guest-voucher-keys" aria-label="صفحه کلید عددی">
+                @foreach (var digit in new[] { "1", "2", "3", "4", "5", "6", "7", "8", "9" })
+                {
+                    <button type="button" data-digit="@digit">@digit</button>
+                }
+                <button type="button" data-action="clear" aria-label="پاک کردن">پاک</button>
+                <button type="button" data-digit="0">0</button>
+                <button type="button" data-action="backspace" aria-label="حذف رقم آخر">⌫</button>
+            </div>
+            <button type="submit" id="guestVoucherSubmit" class="guest-voucher-submit">تأیید و چاپ ژتون</button>
+        </form>
+        <p id="guestVoucherMessage" role="alert" aria-live="assertive"></p>
+    </div>
+</div>
+
 <style>
     .face-diagnostic-panel{max-width:720px;margin:16px auto;padding:16px;text-align:right;background:#f5f9fb;border:1px solid #d8e6ea;border-radius:14px;box-shadow:0 8px 24px rgba(25,72,83,.08);color:#294653}
     .face-diagnostic-panel[hidden]{display:none}.face-diagnostic-panel__heading{display:flex;align-items:center;gap:9px;padding-bottom:12px;border-bottom:1px solid #e0eaed}.face-diagnostic-panel__heading>i{color:#137b69;font-size:24px}.face-diagnostic-panel__heading strong,.face-diagnostic-panel__heading small{display:block}.face-diagnostic-panel__heading small{margin-top:4px;color:#74878f;font-size:11px}
     .face-diagnostic-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}.face-diagnostic-grid>div{padding:9px 10px;background:#fff;border:1px solid #e7eef0;border-radius:9px;min-width:0}.face-diagnostic-grid dt{font-size:10px;color:#73858d}.face-diagnostic-grid dd{margin:5px 0 0;font-size:12px;font-weight:700;overflow-wrap:anywhere}.face-diagnostic-grid__trace{grid-column:1/-1}.face-diagnostic-panel__message{margin:10px 0 12px;padding:10px;background:#fff;border-right:3px solid #d78b38;border-radius:6px;line-height:1.8;font-size:12px;overflow-wrap:anywhere}.face-diagnostic-retry{border:0;border-radius:8px;background:#167b69;color:#fff;padding:9px 18px;font:inherit;cursor:pointer}.face-diagnostic-retry:hover{background:#105f52}
     @@media(max-width:520px){.face-diagnostic-panel{padding:12px}.face-diagnostic-grid{grid-template-columns:1fr}.face-diagnostic-grid__trace{grid-column:auto}}
+    .guest-voucher-open{display:inline-flex;align-items:center;gap:7px;cursor:pointer;background:transparent;border:0;font:inherit;margin:8px}.guest-voucher-overlay[hidden]{display:none}.guest-voucher-overlay{position:fixed;inset:0;background:rgba(0,0,0,.72);z-index:5000;display:flex;align-items:center;justify-content:center;padding:16px}.guest-voucher-dialog{background:#fff;border-radius:16px;padding:20px;max-width:380px;width:100%;text-align:center;position:relative;box-shadow:0 12px 45px #3338}.guest-voucher-close{position:absolute;left:12px;top:8px;border:0;background:transparent;font-size:30px;cursor:pointer}.guest-voucher-dialog h2{font-size:21px}.guest-voucher-dialog input{width:100%;font-size:29px;letter-spacing:10px;text-align:center;border:1px solid #aaa;border-radius:9px;padding:10px;box-sizing:border-box}.guest-voucher-keys{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}.guest-voucher-keys button{min-height:54px;font-size:22px;border:1px solid #ddd;border-radius:9px;background:#f7fafb;cursor:pointer;touch-action:manipulation}.guest-voucher-submit{border:0;background:#167b69;color:#fff;border-radius:8px;padding:12px;width:100%;font:inherit;cursor:pointer}#guestVoucherMessage{color:#b32323;min-height:1.6em}
 </style>
 
 @section Scripts {
     <script>
+        (function () {
+            var dialog = document.getElementById('guestVoucherDialog');
+            var input = document.getElementById('guestVoucherCode');
+            var msg = document.getElementById('guestVoucherMessage');
+            var submit = document.getElementById('guestVoucherSubmit');
+            document.getElementById('guestVoucherOpen').addEventListener('click', function () {
+                dialog.hidden = false; input.value = ''; msg.textContent = ''; input.focus();
+            });
+            document.getElementById('guestVoucherClose').addEventListener('click', function () { dialog.hidden = true; });
+            dialog.querySelectorAll('[data-digit], [data-action]').forEach(function (button) {
+                button.addEventListener('click', function () {
+                    if (button.dataset.digit) input.value = (input.value + button.dataset.digit).slice(0, 6);
+                    if (button.dataset.action === 'backspace') input.value = input.value.slice(0, -1);
+                    if (button.dataset.action === 'clear') input.value = '';
+                    msg.textContent = '';
+                });
+            });
+            input.addEventListener('input', function () { input.value = input.value.replace(/[^0-9]/g, '').slice(0, 6); });
+            document.getElementById('guestVoucherForm').addEventListener('submit', function (e) {
+                e.preventDefault();
+                if (!/^[0-9]{6}$/.test(input.value)) { msg.textContent = 'کد شش‌رقمی را کامل وارد کنید.'; return; }
+                submit.disabled = true; msg.textContent = 'در حال بررسی و آماده‌سازی چاپ...';
+                var form = this;
+                fetch(form.action, { method: 'POST', credentials: 'same-origin', body: new URLSearchParams(new FormData(form)) })
+                    .then(function (response) {
+                        if (!response.ok) return response.json().then(function (error) { throw new Error(error.message || 'کد معتبر نیست.'); });
+                        return response.text();
+                    })
+                    .then(function (html) {
+                        dialog.hidden = true;
+                        window.GUEST_VOUCHER_PRINTING = true;
+                        var frame = document.createElement('iframe');
+                        frame.style.cssText = 'position:fixed;width:80mm;height:100mm;left:-10000px;top:-10000px;border:0';
+                        document.body.appendChild(frame);
+                        frame.contentDocument.open(); frame.contentDocument.write(html); frame.contentDocument.close();
+                        setTimeout(function () {
+                            frame.contentWindow.focus(); frame.contentWindow.print();
+                            setTimeout(function () {
+                                if (frame.parentNode) frame.parentNode.removeChild(frame);
+                                window.GUEST_VOUCHER_PRINTING = false;
+                            }, 30000);
+                        }, 250);
+                    })
+                    .catch(function (error) { msg.textContent = error.message; })
+                    .finally(function () { submit.disabled = false; input.value = ''; });
+            });
+        })();
         window.API_BASE_URL = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(apiBaseUrl));
         window.ZP_KIOSK_ID = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(kioskId));
         window.ZP_FACE_CHALLENGE =

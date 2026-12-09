@@ -314,6 +314,8 @@ namespace BLL
                 FromDate = x.FromDate,
                 ToDate = x.ToDate,
                 GuestCount = x.GuestCount,
+                GuestPrintMode = x.GuestPrintMode,
+                GuestBulkPrintedAtUtc = x.GuestBulkPrintedAtUtc,
                 ExtraQuotaCount = x.ExtraQuotaCount,
                 Status = x.Status,
                 AttachmentCount = attachments.Count(a => a.GuestExtraFoodRequestId == x.Id),

@@ -47,6 +47,7 @@ internal class Program
         services.AddSingleton<Food.Services.Files.ManagedFileStore>();
         services.AddSingleton<Food.Services.PersonnelPhotos.PersonnelPhotoStore>();
         services.AddScoped<Food.Services.Notifications.FoodNotificationStore>();
+        services.AddScoped<Food.Services.GuestVoucherService>();
         services.Configure<PrinterOptions>(
     builder.Configuration.GetSection("Printer"));
 

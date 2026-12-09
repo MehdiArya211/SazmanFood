@@ -52,7 +52,6 @@ namespace Food.Areas.FoodPlan.Controllers
             var canSend = manager.CanSend();
             var canReturn = manager.CanReturn();
             var canCancel = manager.CanCancel();
-            var canPrintGuest = manager.CanPrintGuest();
             var recipientsByOrg = data.Where(x => x.Status == GuestExtraFoodRequestStatus.Sent ||
                 x.Status == GuestExtraFoodRequestStatus.Draft)
                 .Select(x => x.OrgId).Distinct().ToDictionary(id => id, id => manager.GetApprovalRecipients(id));
@@ -88,7 +87,11 @@ namespace Food.Areas.FoodPlan.Controllers
                 canCancel = x.Status == GuestExtraFoodRequestStatus.Sent && canCancel,
                 canPrintGuest = x.Status == GuestExtraFoodRequestStatus.Approved &&
                                 x.GuestCount > 0 &&
-                                canPrintGuest
+                                canCreate,
+                canPrintBulk = x.FromDate.Date == BLL.FoodTimingRules.GetIranNow().Date &&
+                               x.ToDate.Date == BLL.FoodTimingRules.GetIranNow().Date,
+                guestPrintMode = x.GuestPrintMode,
+                bulkPrinted = x.GuestBulkPrintedAtUtc != null
             }).ToList();
 
             return Json(new { data = result });
@@ -410,14 +413,8 @@ namespace Food.Areas.FoodPlan.Controllers
 
         public IActionResult PrintGuestTokens(long id)
         {
-            if (!manager.CanPrintGuest())
-                return Forbid();
-
-            var model = manager.GetForPrint(id);
-            if (model == null)
-                return NotFound();
-
-            return View(model);
+            return StatusCode(StatusCodes.Status410Gone,
+                "چاپ قدیمی بن مهمان غیرفعال است؛ یکی از دو روش چاپ مهمان را در فهرست درخواست‌ها انتخاب کنید.");
         }
 
         #endregion
@@ -430,7 +427,6 @@ namespace Food.Areas.FoodPlan.Controllers
             ViewBag.CanApprove = manager.CanApprove();
             ViewBag.CanCreate = manager.CanCreate();
             ViewBag.CanManagePermissions = HttpContext.Session.GetUser()?.RoleId == RoleConstant.Admin;
-            ViewBag.CanPrintGuest = manager.CanPrintGuest();
         }
 
         private void LoadFormItems(

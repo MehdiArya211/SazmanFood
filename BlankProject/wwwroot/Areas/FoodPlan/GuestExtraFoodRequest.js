@@ -118,7 +118,10 @@ var guestExtraFoodRequest = {
                             }
 
                             if (row.canPrintGuest) {
-                                btns += "<a target='_blank' href='/FoodPlan/GuestExtraFoodRequest/PrintGuestTokens/" + row.id + "' class='btn btn-simple btn-default btn-icon' title='چاپ بن مهمان' data-toggle='tooltip'><i class='material-icons'>print</i></a>";
+                                if (row.guestPrintMode == null || row.guestPrintMode == 1)
+                                    btns += "<a onclick='guestExtraFoodRequest.voucher.codes(" + row.id + ")' class='btn btn-simple btn-info btn-icon' title='کد یک‌بارمصرف مهمان' data-toggle='tooltip'><i class='material-icons'>dialpad</i></a>";
+                                if (row.guestPrintMode == null && !row.bulkPrinted && row.canPrintBulk)
+                                    btns += "<a onclick='guestExtraFoodRequest.voucher.bulk(" + row.id + ")' class='btn btn-simple btn-default btn-icon' title='یک بن جمعی برای همه مهمانان' data-toggle='tooltip'><i class='material-icons'>print</i></a>";
                             }
 
                             return btns;
@@ -137,6 +140,56 @@ var guestExtraFoodRequest = {
 
         reload: function () {
             guestExtraFoodRequest.list.table.ajax.reload(null, false);
+        }
+    },
+
+    voucher: {
+        token: function () { return $("#operation-token-form input[name='__RequestVerificationToken']").val(); },
+        print: function (html) {
+            var frame = document.createElement('iframe');
+            frame.style.cssText = 'position:fixed;width:80mm;height:100mm;left:-10000px;top:-10000px;border:0';
+            document.body.appendChild(frame);
+            frame.contentDocument.open(); frame.contentDocument.write(html); frame.contentDocument.close();
+            setTimeout(function () {
+                frame.contentWindow.focus(); frame.contentWindow.print();
+                setTimeout(function () { if (frame.parentNode) frame.parentNode.removeChild(frame); }, 30000);
+            }, 250);
+        },
+        codes: function (id) {
+            $.get('/GuestVoucher/Codes/' + id, function (result) {
+                if (!result.status) { showNotification(result.message, 'danger'); return; }
+                if (result.codes && result.codes.length) {
+                    guestExtraFoodRequest.voucher.showCodes(result); return;
+                }
+                swal({ title: 'صدور کد مهمان', text: 'برای هر مهمان یک کد شش‌رقمی ساخته می‌شود. بعد از صدور کد، چاپ بن جمعی برای این درخواست ممکن نیست.',
+                    type: 'question', showCancelButton: true, confirmButtonText: 'صدور کدها', cancelButtonText: 'انصراف' })
+                .then(function (confirm) {
+                    if (!confirm || confirm.dismiss || confirm.value === false) return;
+                    $.post('/GuestVoucher/Codes/' + id,
+                        { __RequestVerificationToken: guestExtraFoodRequest.voucher.token() }, function (created) {
+                            if (created.status) {
+                                guestExtraFoodRequest.list.reload();
+                                guestExtraFoodRequest.voucher.showCodes(created);
+                            } else showNotification(created.message, 'danger');
+                        }).fail(function () { showNotification('صدور کد با خطا همراه بود.', 'danger'); });
+                });
+            });
+        },
+        showCodes: function (result) {
+            var codes = (result.codes || []).filter(function (code) { return /^[0-9]{6}$/.test(code); });
+            swal({ title: 'کدهای مهمان امروز', html: '<p>هر کد فقط یک بار و فقط در همین روز قابل استفاده است.</p><div dir="ltr" style="max-height:300px;overflow:auto;line-height:2;font-size:18px">' + codes.join(' · ') + '</div>',
+                type: 'info', confirmButtonText: 'بستن' });
+        },
+        bulk: function (id) {
+            swal({ title: 'یک بن جمعی', text: 'یک ژتون به تعداد همه مهمانان چاپ می‌شود. این درخواست پس از آن کد مهمان نخواهد داشت و بن جمعی دوباره چاپ نمی‌شود.',
+                type: 'warning', showCancelButton: true, confirmButtonText: 'چاپ بن جمعی', cancelButtonText: 'انصراف' })
+            .then(function (confirm) {
+                if (!confirm || confirm.dismiss || confirm.value === false) return;
+                $.ajax({ url: '/GuestVoucher/Bulk/' + id, type: 'POST', data: { __RequestVerificationToken: guestExtraFoodRequest.voucher.token() },
+                    success: function (html) { guestExtraFoodRequest.list.reload(); guestExtraFoodRequest.voucher.print(html); },
+                    error: function (xhr) { showNotification(xhr.responseJSON && xhr.responseJSON.message || 'بن جمعی چاپ نشد.', 'danger'); }
+                });
+            });
         }
     },
 
