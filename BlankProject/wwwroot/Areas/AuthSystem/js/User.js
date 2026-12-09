@@ -67,6 +67,13 @@ var user = {
                             var resetPasswordButton = '';
                             var canResetPassword = $('#datatables').attr('data-can-reset-password') === 'true';
                             var hasPersonnelCode = row.personCode !== null && row.personCode !== undefined && Number(row.personCode) > 0;
+                            var usernameCode = String(row.username || '').trim().replace(/[۰-۹٠-٩]/g, function (digit) {
+                                var code = digit.charCodeAt(0);
+                                return String.fromCharCode(code >= 0x06F0 ? code - 0x06F0 + 48 : code - 0x0660 + 48);
+                            });
+                            // حساب‌های قدیمی ممکن است کد پرسنلی را فقط در نام کاربری داشته باشند.
+                            var parsedUsernameCode = Number(usernameCode);
+                            hasPersonnelCode = hasPersonnelCode || (/^\d{1,10}$/.test(usernameCode) && parsedUsernameCode > 0 && parsedUsernameCode <= 2147483647);
                             if (canResetPassword && hasPersonnelCode) {
                                 resetPasswordButton = "<a onclick='user.resetPassword.loadForm(" + row.id + ")' class='btn btn-simple btn-warning btn-icon' title='بازنشانی رمز به کد پرسنلی' data-toggle='tooltip'><i class='material-icons'>vpn_key</i></a>";
                             }
