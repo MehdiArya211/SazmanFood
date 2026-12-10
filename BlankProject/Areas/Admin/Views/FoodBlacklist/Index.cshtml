@@ -24,9 +24,15 @@
 }
 </tbody></table></form>
 </div></div></div>
+@section styles {
+<link rel="stylesheet" href="~/assets/datatables/withbuttons/datatables.min.css" />
+}
 @section Scripts {
+<script src="~/assets/datatables/withbuttons/datatables.min.js"></script>
 <script>
 (function () {
+    var selected = {};
+    var form = $('#removeBlacklistForm');
     var table = $('#foodBlacklistTable').DataTable({
         language: { url: '/assets/datatables/fa-lang.json' },
         pagingType: 'full_numbers',
@@ -34,38 +40,48 @@
         order: [[3, 'desc']],
         columnDefs: [{ targets: [0, 5], orderable: false, searchable: false }]
     });
+    table.on('draw', function () {
+        table.rows({ page: 'current' }).nodes().to$().find('.blacklist-row-check').each(function () {
+            this.checked = !!selected[this.value];
+        });
+        $('#selectAllBlacklist').prop('checked', false);
+    });
     $('#selectAllBlacklist').on('change', function () {
-        table.rows({ search: 'applied' }).nodes().to$().find('.blacklist-row-check').prop('checked', this.checked);
+        var checked = this.checked;
+        table.rows({ search: 'applied' }).nodes().to$().find('.blacklist-row-check').each(function () {
+            this.checked = checked;
+            if (checked) selected[this.value] = true;
+            else delete selected[this.value];
+        });
     });
     $('#foodBlacklistTable').on('change', '.blacklist-row-check', function () {
+        if (this.checked) selected[this.value] = true;
+        else delete selected[this.value];
         if (!this.checked) $('#selectAllBlacklist').prop('checked', false);
     });
-    function confirmAndSubmit(title, description) {
-        swal({ title: title, text: description, type: 'warning', showCancelButton: true, confirmButtonText: 'حذف', cancelButtonText: 'انصراف' })
-            .then(function (result) { if (result && !result.dismiss && result.value !== false) $('#removeBlacklistForm').trigger('submit'); });
+    function submitRemoval(ids, all, message) {
+        if (!window.confirm(message)) return;
+        form.find('.bulk-id, input[name="removeAll"]').remove();
+        form.find('.blacklist-row-check').prop('disabled', true);
+        if (all) $('<input>', { type: 'hidden', name: 'removeAll', value: 'true' }).appendTo(form);
+        else ids.forEach(function (id) {
+            $('<input>', { type: 'hidden', name: 'userIds', value: id, class: 'bulk-id' }).appendTo(form);
+        });
+        form[0].submit();
     }
     $('#removeSelected').on('click', function () {
-        if (!$('#removeBlacklistForm .blacklist-row-check:checked').length) {
+        var ids = Object.keys(selected);
+        if (!ids.length) {
             showNotification('ابتدا حداقل یک نفر را انتخاب کنید.', 'warning');
             return;
         }
-        confirmAndSubmit('حذف افراد انتخاب‌شده؟', 'شمارش موارد بدون چاپ این افراد از نو آغاز می‌شود.');
+        submitRemoval(ids, false, 'افراد انتخاب‌شده از فهرست سیاه حذف شوند؟');
     });
     $('#removeAll').on('click', function () {
-        swal({ title: 'حذف همه افراد؟', text: 'تمام افراد فعلی از فهرست سیاه خارج می‌شوند و شمارششان از نو آغاز می‌شود.', type: 'warning', showCancelButton: true, confirmButtonText: 'حذف همه', cancelButtonText: 'انصراف' })
-            .then(function (result) {
-                if (!result || result.dismiss || result.value === false) return;
-                var form = $('#removeBlacklistForm');
-                form.find('input[name="removeAll"]').remove();
-                $('<input>', { type: 'hidden', name: 'removeAll', value: 'true' }).appendTo(form);
-                form.trigger('submit');
-            });
+        submitRemoval([], true, 'همه افراد فعلی از فهرست سیاه حذف شوند؟');
     });
     $('#foodBlacklistTable').on('click', '.remove-one', function () {
-        var form = $('#removeBlacklistForm');
-        form.find('.blacklist-row-check').prop('checked', false);
-        $('<input>', { type: 'hidden', name: 'userIds', value: $(this).data('user-id') }).appendTo(form);
-        confirmAndSubmit('حذف این فرد؟', 'شمارش موارد بدون چاپ او از نو آغاز می‌شود.');
+        submitRemoval([this.getAttribute('data-user-id')], false, 'این فرد از فهرست سیاه حذف شود؟');
     });
 })();
 </script>
