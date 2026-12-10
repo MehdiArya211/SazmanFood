@@ -23,6 +23,7 @@ namespace Food.Areas.ShowReserveManagment.Controllers
     public class ShowReserveController : Controller
     {
         private readonly IFoodReserveManager _foodReserveManager;
+        private readonly IMealManager _mealManager;
         private readonly IRedisManager _redis;
         private readonly ILogger<ShowReserveController> _logger;
         private readonly IConstantManager _constantManager;
@@ -31,12 +32,14 @@ namespace Food.Areas.ShowReserveManagment.Controllers
 
         public ShowReserveController(
             IFoodReserveManager foodReserveManager,
+            IMealManager mealManager,
             IRedisManager redis,
             ILogger<ShowReserveController> logger,
             IConstantManager constantManager,
             IUnitQuotaManager unitQuotaManager)
         {
             _foodReserveManager = foodReserveManager;
+            _mealManager = mealManager;
             _redis = redis;
             _logger = logger;
             _constantManager = constantManager;
@@ -57,11 +60,18 @@ namespace Food.Areas.ShowReserveManagment.Controllers
 
             var timingPolicy = _constantManager.GetFoodTimingPolicy();
             var nowIran = FoodTimingRules.GetIranNow();
+            var faceMode = HttpContext.Session.GetString("VerifiedFaceLogin") == "true" &&
+                timingPolicy.FaceCurrentMealEnabled;
+            var currentCode = faceMode ? timingPolicy.CurrentMealCode(nowIran.TimeOfDay) : 0;
+            var currentMealIds = faceMode
+                ? _mealManager.GetAll().Where(x => x.Code == currentCode).Select(x => x.Id).ToHashSet()
+                : null;
 
             // سیاست زمانی همیشه مستقل از آزاد یا سهمیه‌ای بودن غذا اعمال می‌شود.
             var timeEligible = reservations
-                .Where(x => FoodTimingRules.CanPrint(
-                    timingPolicy, x.Date, nowIran, out _) &&
+                .Where(x => (faceMode
+                    ? currentCode != 0 && x.Date.Date == nowIran.Date && currentMealIds!.Contains(x.MealId)
+                    : FoodTimingRules.CanPrint(timingPolicy, x.Date, nowIran, out _)) &&
                     (TicketPrintPrivilege.IsUnrestricted(user) || x.PrintCount < timingPolicy.MaxPrintCount))
                 .ToList();
 
