@@ -13,6 +13,8 @@ public class GuestVoucherCode
     public DateTime? RedeemedAtUtc { get; set; }
     public int? KioskId { get; set; }
     public long IssuedByUserId { get; set; }
+    [MaxLength(64)] public string? DeliveryKeyHash { get; set; }
+    public DateTime? DeliveredAtUtc { get; set; }
 }
 
 public class GuestVoucherOrgPrefix

@@ -613,6 +613,11 @@
                     <input id="maxPrintCount" name="MaxPrintCount" type="number" min="1" max="20"
                            class="timing-time-input" value="@timing.MaxPrintCount" required />
                     <p class="timing-help">هر بار درخواست چاپ، یک نوبت ثبت می‌شود؛ پس از رسیدن به سقف، چاپ دوباره مجاز نیست. غذای ژتون چاپ‌شده نیز قفل می‌شود.</p>
+                    <h4>نمایش QR روی ژتون‌ها</h4>
+                    <label><input type="checkbox" name="QrForPersonalTickets" value="true" checked="@timing.QrForPersonalTickets" /> QR ژتون کارکنان</label><br />
+                    <label><input type="checkbox" name="QrForGuestCodeTickets" value="true" checked="@timing.QrForGuestCodeTickets" /> QR ژتون مهمان با کد شش‌رقمی</label><br />
+                    <label><input type="checkbox" name="QrForGuestBulkTickets" value="true" checked="@timing.QrForGuestBulkTickets" /> QR بن جمعی مهمان</label>
+                    <p class="timing-help">اسکن QR هر ژتون، تحویل مربوط به همان ژتون را ثبت می‌کند. QR بن جمعی، کل تعداد درج‌شده روی آن را یک‌جا تحویل‌شده ثبت می‌کند.</p>
                 </section>
                 <section class="timing-section">
                     <div class="timing-section-heading">

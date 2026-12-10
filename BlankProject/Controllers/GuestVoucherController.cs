@@ -121,4 +121,12 @@ public sealed class GuestVoucherController : Controller
             previous.Until < now ? (1, now.AddHours(24)) : (previous.Count + 1, previous.Until));
         return BadRequest(new { status = false, message = result.Message });
     }
+
+    [HttpGet("Scan")]
+    [ResponseCache(Location = ResponseCacheLocation.None, NoStore = true)]
+    public IActionResult Scan(string kind, long id, string key)
+    {
+        var result = vouchers.ConsumeQr(kind, id, key);
+        return View("ScanResult", result);
+    }
 }

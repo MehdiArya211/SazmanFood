@@ -1,0 +1,6 @@
+@model (bool Ok, string Message)
+@{ Layout = null; }
+<!DOCTYPE html>
+<html lang="fa" dir="rtl"><head><meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" /><title>ثبت تحویل مهمان</title>
+<style>body{font-family:Tahoma,Arial,sans-serif;background:#f2f5f7;display:grid;place-items:center;min-height:100vh;margin:0}.box{max-width:520px;margin:20px;padding:28px;background:#fff;border-radius:14px;text-align:center;box-shadow:0 8px 30px #0001}h1{color:@(Model.Ok ? "#15803d" : "#b91c1c");font-size:24px}p{line-height:2}</style>
+</head><body><main class="box"><h1>@(Model.Ok ? "تحویل ثبت شد" : "ثبت تحویل انجام نشد")</h1><p>@Model.Message</p><p>این صفحه را می‌توانید ببندید.</p></main></body></html>

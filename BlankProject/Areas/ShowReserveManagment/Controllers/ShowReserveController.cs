@@ -238,6 +238,12 @@ namespace Food.Areas.ShowReserveManagment.Controllers
                 }
 
                 ViewBag.PrintUserName = user.FullName;
+                var qrPolicy = _constantManager.GetFoodTimingPolicy();
+                ViewBag.DeliveryQrImages = qrPolicy.QrForPersonalTickets
+                    ? _foodReserveManager.GetLegacyDeliveryQrImages(
+                        ids, user.Id,
+                        $"{Request.Scheme}://{Request.Host}{Request.PathBase}")
+                    : new Dictionary<long, string>();
                 ViewBag.FaceLoginLogoutAfterPrint = true;
                 ViewBag.FaceLoginLogoutDelaySeconds =
                     Math.Clamp(facePolicy.FaceLogoutDelaySeconds, 0, 300);

@@ -41,6 +41,8 @@ namespace Domain.Entities
         // 1: کدهای یک‌بارمصرف؛ 2: یک بن جمعی برای همه مهمانان.
         public int? GuestPrintMode { get; set; }
         public DateTime? GuestBulkPrintedAtUtc { get; set; }
+        [MaxLength(64)] public string? GuestBulkDeliveryKeyHash { get; set; }
+        public DateTime? GuestBulkDeliveredAtUtc { get; set; }
 
         [Display(Name = "تعداد مازاد بر سهمیه")]
         [Range(0, int.MaxValue)]

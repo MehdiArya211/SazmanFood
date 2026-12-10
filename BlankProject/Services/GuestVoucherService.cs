@@ -1,11 +1,14 @@
 using System.Security.Cryptography;
+using System.Text;
 using BLL;
+using BLL.Interface;
 using DTO.User;
 using Domain.Constants;
 using Domain.Entities;
 using Domain.Enums;
 using Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
+using QRCoder;
 using Services.SessionServices;
 
 namespace Food.Services;
@@ -14,15 +17,28 @@ public sealed class GuestVoucherService
 {
     private readonly ApplicationContext db;
     private readonly IHttpContextAccessor http;
+    private readonly IConstantManager constants;
 
-    public GuestVoucherService(ApplicationContext db, IHttpContextAccessor http)
+    public GuestVoucherService(ApplicationContext db, IHttpContextAccessor http, IConstantManager constants)
     {
         this.db = db;
         this.http = http;
+        this.constants = constants;
     }
 
     public record Ticket(string OrgTitle, string MealTitle, string FoodTitle, DateTime FromDate,
-        DateTime ToDate, int Count, string? Code, DateTime PrintedAt);
+        DateTime ToDate, int Count, string? Code, DateTime PrintedAt, string? QrImageBase64);
+
+    private static string Hash(string value) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(value)));
+    private string? MakeQr(string url)
+    {
+        using var generator = new QRCodeGenerator();
+        using var data = generator.CreateQrCode(url, QRCodeGenerator.ECCLevel.Q);
+        using var qr = new PngByteQRCode(data);
+        return Convert.ToBase64String(qr.GetGraphic(5));
+    }
+    private string ScanUrl(string kind, long id, string key) =>
+        $"{http.HttpContext!.Request.Scheme}://{http.HttpContext.Request.Host}{http.HttpContext.Request.PathBase}/GuestVoucher/Scan?kind={kind}&id={id}&key={Uri.EscapeDataString(key)}";
 
     private UserSessionDTO? User => http.HttpContext?.Session.GetUser();
 
@@ -118,12 +134,16 @@ public sealed class GuestVoucherService
         var today = FoodTimingRules.GetIranNow().Date;
         if (request.FromDate.Date != today || request.ToDate.Date != today)
             return (false, "بن جمعی فقط برای درخواست یک‌روزه و در همان روز قابل چاپ است.", null);
-        var ticket = MakeTicket(request, request.GuestCount, null);
+        var qrEnabled = constants.GetFoodTimingPolicy().QrForGuestBulkTickets;
+        var deliveryKey = qrEnabled ? Convert.ToHexString(RandomNumberGenerator.GetBytes(32)) : null;
+        var ticket = MakeTicket(request, request.GuestCount, null,
+            deliveryKey == null ? null : MakeQr(ScanUrl("bulk", requestId, deliveryKey)));
         var updated = db.GuestExtraFoodRequests.Where(r => r.Id == requestId &&
             r.Status == GuestExtraFoodRequestStatus.Approved && r.GuestPrintMode == null &&
             r.GuestBulkPrintedAtUtc == null)
             .ExecuteUpdate(s => s.SetProperty(r => r.GuestPrintMode, (int?)2)
-                .SetProperty(r => r.GuestBulkPrintedAtUtc, (DateTime?)DateTime.UtcNow));
+                .SetProperty(r => r.GuestBulkPrintedAtUtc, (DateTime?)DateTime.UtcNow)
+                .SetProperty(r => r.GuestBulkDeliveryKeyHash, deliveryKey == null ? null : Hash(deliveryKey)));
         if (updated != 1) return (false, "این درخواست قبلاً چاپ شده یا برای آن کد مهمان صادر شده است.", null);
         return (true, "بن جمعی برای چاپ آماده شد.", ticket);
     }
@@ -143,17 +163,61 @@ public sealed class GuestVoucherService
             DateTime.UtcNow > voucher.ExpiresAtUtc)
             return (false, "کد منقضی شده یا درخواست مهمان در این تاریخ معتبر نیست.", null);
 
-        var ticket = MakeTicket(request, 1, code);
-
-        var updated = db.GuestVoucherCodes.Where(x => x.Id == voucher.Id && x.RedeemedAtUtc == null &&
-            x.ExpiresAtUtc > DateTime.UtcNow)
-            .ExecuteUpdate(s => s.SetProperty(x => x.RedeemedAtUtc, (DateTime?)DateTime.UtcNow)
-                .SetProperty(x => x.KioskId, (int?)kioskId));
-        if (updated != 1) return (false, "این کد قبلاً استفاده شده است.", null);
+        string? deliveryKey = null;
+        var qrEnabled = constants.GetFoodTimingPolicy().QrForGuestCodeTickets;
+        if (qrEnabled)
+        {
+            deliveryKey = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
+            var setKey = db.GuestVoucherCodes.Where(x => x.Id == voucher.Id && x.RedeemedAtUtc == null)
+                .ExecuteUpdate(s => s.SetProperty(x => x.RedeemedAtUtc, (DateTime?)DateTime.UtcNow)
+                    .SetProperty(x => x.KioskId, (int?)kioskId)
+                    .SetProperty(x => x.DeliveryKeyHash, Hash(deliveryKey)));
+            if (setKey != 1) return (false, "این کد قبلاً استفاده شده است.", null);
+        }
+        else
+        {
+            var updated = db.GuestVoucherCodes.Where(x => x.Id == voucher.Id && x.RedeemedAtUtc == null &&
+                x.ExpiresAtUtc > DateTime.UtcNow)
+                .ExecuteUpdate(s => s.SetProperty(x => x.RedeemedAtUtc, (DateTime?)DateTime.UtcNow)
+                    .SetProperty(x => x.KioskId, (int?)kioskId));
+            if (updated != 1) return (false, "این کد قبلاً استفاده شده است.", null);
+        }
+        var ticket = MakeTicket(request, 1, code,
+            deliveryKey == null ? null : MakeQr(ScanUrl("code", voucher.Id, deliveryKey)));
         return (true, "ژتون یک‌بارمصرف برای چاپ آماده شد.", ticket);
     }
 
-    private Ticket MakeTicket(GuestExtraFoodRequest request, int count, string? code)
+    public (bool Ok, string Message) ConsumeQr(string kind, long id, string key)
+    {
+        if (string.IsNullOrWhiteSpace(key) || key.Length != 64 || !key.All(Uri.IsHexDigit))
+            return (false, "QR نامعتبر است.");
+        var today = FoodTimingRules.GetIranNow().Date;
+        var hash = Hash(key);
+        int changed;
+        var deliveredCount = 1;
+        if (kind == "code")
+            changed = db.GuestVoucherCodes.Where(x => x.Id == id && x.ServiceDate == today &&
+                x.RedeemedAtUtc != null && x.DeliveredAtUtc == null &&
+                x.DeliveryKeyHash == hash && x.ExpiresAtUtc > DateTime.UtcNow)
+                .ExecuteUpdate(s => s.SetProperty(x => x.DeliveredAtUtc, (DateTime?)DateTime.UtcNow));
+        else if (kind == "bulk")
+        {
+            deliveredCount = db.GuestExtraFoodRequests.AsNoTracking().Where(x => x.Id == id)
+                .Select(x => (int?)x.GuestCount).FirstOrDefault() ?? 0;
+            changed = db.GuestExtraFoodRequests.Where(x => x.Id == id && x.GuestPrintMode == 2 &&
+                x.GuestBulkPrintedAtUtc != null && x.GuestBulkDeliveredAtUtc == null &&
+                x.GuestBulkDeliveryKeyHash == hash && x.FromDate == today && x.ToDate == today)
+                .ExecuteUpdate(s => s.SetProperty(x => x.GuestBulkDeliveredAtUtc, (DateTime?)DateTime.UtcNow));
+        }
+        else return (false, "نوع QR شناخته نشد.");
+        return changed == 1
+            ? (true, kind == "bulk"
+                ? $"تحویل جمعی برای {deliveredCount} مهمان با موفقیت ثبت شد."
+                : "تحویل غذای مهمان با موفقیت ثبت شد.")
+            : (false, "این QR قبلاً مصرف شده یا اعتبار آن پایان یافته است.");
+    }
+
+    private Ticket MakeTicket(GuestExtraFoodRequest request, int count, string? code, string? qrImage)
     {
         var date = FoodTimingRules.GetIranNow();
         var dayCode = ((int)date.DayOfWeek + 1) % 7 + 1;
@@ -164,6 +228,6 @@ public sealed class GuestVoucherService
         var foodTitle = foods.Count == 1 ? foods[0] : "طبق برنامه غذایی یگان";
         var mealTitle = db.Meal.AsNoTracking().Where(m => m.Id == request.MealId)
             .Select(m => m.Title).FirstOrDefault() ?? "وعده غذا";
-        return new Ticket(request.OrgTitle, mealTitle, foodTitle, date.Date, date.Date, count, code, date);
+        return new Ticket(request.OrgTitle, mealTitle, foodTitle, date.Date, date.Date, count, code, date, qrImage);
     }
 }

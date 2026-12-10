@@ -20,5 +20,10 @@
     <p>تاریخ: @Model.FromDate.ToPersianDateTime() تا @Model.ToDate.ToPersianDateTime()</p>
     <p class="count">تعداد مهمان: @Model.Count</p>
     @if (Model.Code != null) { <p>کد یک‌بارمصرف: @Model.Code</p> }
+    @if (!string.IsNullOrWhiteSpace(Model.QrImageBase64))
+    {
+        <p>برای ثبت تحویل، این QR را اسکن کنید.</p>
+        <img alt="QR ثبت تحویل غذا" src="data:image/png;base64,@Model.QrImageBase64" style="width:34mm;height:34mm" />
+    }
     <p>زمان چاپ: @Model.PrintedAt.ToPersianDateTime()</p>
 </main></body></html>

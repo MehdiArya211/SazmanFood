@@ -103,6 +103,9 @@
             font-weight: 700;
             text-align: right;
         }
+        .ticket-qr { text-align: center; margin-top: 6px; }
+        .ticket-qr img { display: block; width: 30mm; height: 30mm; margin: 0 auto 2px; }
+        .ticket-qr small { font-size: 8pt; }
         @@media print {
             @@page { margin: 0; }
             html, body {
@@ -163,6 +166,14 @@
                     <div class="row"><dt>وعده</dt><dd>@item.MealTitle</dd></div>
                     <div class="row"><dt>غذا</dt><dd>@item.MainFood</dd></div>
                 </dl>
+                @if (ViewBag.DeliveryQrImages is IReadOnlyDictionary<long, string> qrImages &&
+                     qrImages.TryGetValue(item.FoodReserveDetaileId, out var qrImage))
+                {
+                    <div class="ticket-qr">
+                        <img alt="QR ثبت تحویل غذا" src="data:image/png;base64,@qrImage" />
+                        <small>برای ثبت تحویل غذا اسکن شود</small>
+                    </div>
+                }
             </article>
         }
     </div>
