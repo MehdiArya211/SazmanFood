@@ -620,6 +620,16 @@
                     <p class="timing-help">اسکن QR هر ژتون، تحویل مربوط به همان ژتون را ثبت می‌کند. QR بن جمعی، کل تعداد درج‌شده روی آن را یک‌جا تحویل‌شده ثبت می‌کند.</p>
                 </section>
                 <section class="timing-section">
+                    <h4>وعده جاری در ورود با چهره</h4>
+                    <label><input type="checkbox" name="FaceCurrentMealEnabled" value="true" checked="@timing.FaceCurrentMealEnabled" /> نمایش فقط وعده جاری و چاپ خودکار ژتون رزروشده</label>
+                    <p class="timing-help">زمان‌ها بر اساس ساعت سرور به وقت ایران هستند. ساعت پایان جزو بازه نیست.</p>
+                    <div class="row">
+                        <div class="col-sm-4"><strong>صبحانه</strong><br />از <input type="time" name="BreakfastStartTime" value="@timing.BreakfastStartTime" required /> تا <input type="time" name="BreakfastEndTime" value="@timing.BreakfastEndTime" required /></div>
+                        <div class="col-sm-4"><strong>ناهار</strong><br />از <input type="time" name="LunchStartTime" value="@timing.LunchStartTime" required /> تا <input type="time" name="LunchEndTime" value="@timing.LunchEndTime" required /></div>
+                        <div class="col-sm-4"><strong>شام</strong><br />از <input type="time" name="DinnerStartTime" value="@timing.DinnerStartTime" required /> تا <input type="time" name="DinnerEndTime" value="@timing.DinnerEndTime" required /></div>
+                    </div>
+                </section>
+                <section class="timing-section">
                     <div class="timing-section-heading">
                         <input type="checkbox" id="logoutFaceUserAfterPrint"
                                name="LogoutFaceUserAfterPrint" value="true"
