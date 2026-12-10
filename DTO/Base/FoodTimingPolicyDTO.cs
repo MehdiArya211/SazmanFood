@@ -9,6 +9,25 @@ namespace DTO.Base
     /// </summary>
     public sealed class FoodTimingPolicyDTO
     {
+        public bool FaceCurrentMealEnabled { get; set; } = false;
+        public string BreakfastStartTime { get; set; } = "05:00";
+        public string BreakfastEndTime { get; set; } = "08:00";
+        public string LunchStartTime { get; set; } = "12:00";
+        public string LunchEndTime { get; set; } = "16:00";
+        public string DinnerStartTime { get; set; } = "17:00";
+        public string DinnerEndTime { get; set; } = "21:00";
+
+        public int CurrentMealCode(TimeSpan now)
+        {
+            bool Inside(string start, string end) =>
+                TimeSpan.TryParse(start, out var from) && TimeSpan.TryParse(end, out var to) &&
+                now >= from && now < to;
+            if (Inside(BreakfastStartTime, BreakfastEndTime)) return 1;
+            if (Inside(LunchStartTime, LunchEndTime)) return 2;
+            if (Inside(DinnerStartTime, DinnerEndTime)) return 3;
+            return 0;
+        }
+
         public bool PrintTimeEnabled { get; set; } = false;
 
         public string PrintStartTime { get; set; } = "12:00";

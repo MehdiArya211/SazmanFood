@@ -880,6 +880,7 @@ public class AuthenticationController : Controller
             HttpContext.Session.SetUser(user);
             HttpContext.Session.SetString("VerifiedFaceLogin", "true");
             HttpContext.Session.SetString("LoginMethod", "Face");
+            HttpContext.Session.SetString("FaceMealInitialVisit", "1");
         }
         catch (Exception ex)
         {
