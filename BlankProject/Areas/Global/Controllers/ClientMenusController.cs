@@ -11,13 +11,15 @@ namespace Food.Areas.Global.Controllers
     [Area("Global")]
     public class ClientMenusController : Controller
     {
+        private readonly Food.Services.SupportChat.SupportChatStore supportChat;
         private readonly ISession session;
         private readonly IUserManager userManager;
         private readonly IRoleMenuManager roleMenuManager;
         private readonly IAuthManager authManager;
 
-        public ClientMenusController(IHttpContextAccessor _httpContextAccessor, IUserManager _userManager, IRoleMenuManager _roleMenuManager, IAuthManager _authManager)
+        public ClientMenusController(IHttpContextAccessor _httpContextAccessor, IUserManager _userManager, IRoleMenuManager _roleMenuManager, IAuthManager _authManager, Food.Services.SupportChat.SupportChatStore _supportChat)
         {
+            supportChat = _supportChat;
             userManager = _userManager;
             authManager = _authManager;
             roleMenuManager = _roleMenuManager;
@@ -40,7 +42,7 @@ namespace Food.Areas.Global.Controllers
                 HasVisibleMenu(item.SubMenus, area, controller));
         }
 
-        public IActionResult LoadMenu(int UserId, string CController, string CAction, string CArea)
+        public async Task<IActionResult> LoadMenu(int UserId, string CController, string CAction, string CArea)
         {
             try
             {
@@ -51,6 +53,10 @@ namespace Food.Areas.Global.Controllers
                 ViewBag.Controller = CController;
                 ViewBag.Action = CAction;
                 ViewBag.Area = CArea;
+                ViewBag.AddSupportChatShortcut = User?.IsEnabled == true &&
+                    User.RoleId.HasValue &&
+                    (User.RoleId == RoleConstant.Admin || await supportChat.RoleAllowed(User.RoleId.Value, HttpContext.RequestAborted)) &&
+                    !HasVisibleMenu(Menus, "admin", "supportchat");
                 ViewBag.CanControlQuota = User?.RoleId == RoleConstant.Admin && User.IsEnabled;
                 ViewBag.AddFileManagerShortcut = ViewBag.CanControlQuota == true &&
                     !HasVisibleMenu(Menus, "admin", "filemanager");
