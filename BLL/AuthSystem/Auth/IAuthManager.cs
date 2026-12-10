@@ -11,6 +11,7 @@ namespace BLL.Interface
     /// </summary>
     public interface IAuthManager : IManager<User, ApplicationContext>
     {
+        UserSessionDTO GetSessionDTO(int id);
 
         /// <summary>
         /// لاگین کاربر
