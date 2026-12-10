@@ -1,0 +1,70 @@
+@model IEnumerable<Domain.Entities.Role>
+@using Domain.Entities
+@{
+    ViewData["Title"] = "دسترسی بن مازاد و مهمان";
+    Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
+    var permissions = (List<Menu>)ViewBag.Permissions;
+    var grants = (Dictionary<long, List<long>>)ViewBag.Grants;
+}
+<div class="col-md-10 col-md-offset-1">
+    <div class="card">
+        <div class="card-content">
+            <h4 class="card-title">تنظیم دسترسی بن مازاد و مهمان</h4>
+            <p>۱. نقش را انتخاب کنید. ۲. مجوزهای مورد نظر را فعال یا غیرفعال کنید. ۳. ذخیره را بزنید.</p>
+            <div class="form-group">
+                <label for="guest-role">نقش:</label>
+                <select id="guest-role" class="form-control">
+                    <option value="">انتخاب نقش</option>
+                    @foreach (var role in Model)
+                    {
+                        <option value="@role.Id">@role.Title</option>
+                    }
+                </select>
+            </div>
+            <form id="guest-access-form" method="post" action="/AuthSystem/Roles/SaveGuestFoodAccess" style="display:none">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="roleId" id="guest-role-id" />
+                @foreach (var permission in permissions.OrderBy(m => m.Action == "Index" ? 0 : m.Action == "Create" ? 1 : m.Action == "Send" ? 2 : m.Action == "Approve" ? 3 : m.Action == "Return" ? 4 : 5))
+                {
+                    <div class="checkbox">
+                        <label>
+                            <input type="checkbox" name="actions" value="@permission.Action" data-menu-id="@permission.Id" />
+                            @permission.Title
+                        </label>
+                    </div>
+                }
+                <p class="text-muted">لغو مجوزها بلافاصله روی عملیات فرم اعمال می‌شود. برای به‌روزرسانی نمایش منو، کاربران دوباره وارد شوند.</p>
+                <button type="submit" class="btn btn-success">ذخیره دسترسی نقش</button>
+                <a class="btn btn-default" href="/AuthSystem/Roles">بازگشت به نقش‌ها</a>
+            </form>
+        </div>
+    </div>
+</div>
+@section Scripts {
+    <script>
+        (function () {
+            var grants = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(grants));
+            $('#guest-role').on('change', function () {
+                var id = $(this).val();
+                $('#guest-access-form').toggle(!!id);
+                $('#guest-role-id').val(id);
+                $('#guest-access-form input[name=actions]').each(function () {
+                    $(this).prop('checked', !!id && (grants[id] || []).indexOf(Number($(this).attr('data-menu-id'))) >= 0);
+                });
+            });
+            $('#guest-access-form').on('submit', function (e) {
+                e.preventDefault();
+                var form = $(this);
+                $.post(form.attr('action'), form.serialize(), function (result) {
+                    showNotification(result.message, result.status ? 'success' : 'danger');
+                    if (result.status) {
+                        var id = $('#guest-role').val();
+                        grants[id] = form.find('input[name=actions]:checked').map(function () {
+                            return Number($(this).attr('data-menu-id'));
+                        }).get();
+                    }
+                }).fail(function () { showNotification('ذخیره دسترسی با خطا همراه بود.', 'danger'); });
+            });
+        })();
+    </script>
+}

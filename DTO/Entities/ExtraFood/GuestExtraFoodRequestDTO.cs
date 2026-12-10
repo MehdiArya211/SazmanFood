@@ -28,6 +28,8 @@ namespace DTO.Entities
         public DateTime ToDate { get; set; }
 
         public int GuestCount { get; set; }
+        public int? GuestPrintMode { get; set; }
+        public DateTime? GuestBulkPrintedAtUtc { get; set; }
 
         public int ExtraQuotaCount { get; set; }
 
@@ -40,6 +42,8 @@ namespace DTO.Entities
         public DateTime? ReturnDate { get; set; }
 
         public string ReturnReason { get; set; }
+        public string CreatorFullName { get; set; }
+        public string SenderFullName { get; set; }
 
         public string CancelerFullName { get; set; }
 

@@ -862,6 +862,23 @@ namespace Infrastracture.Migrations
                     b.ToTable("Person");
                 });
 
+            modelBuilder.Entity("Domain.Entities.FoodReservation.FoodReservationBlacklist", b =>
+                {
+                    b.Property<long>("UserId").HasColumnType("bigint");
+                    b.Property<long>("ResetAfterDetailId").HasColumnType("bigint");
+                    b.Property<DateTime?>("BlockedAtUtc").HasColumnType("datetime2");
+                    b.HasKey("UserId");
+                    b.ToTable("FoodReservationBlacklists");
+                });
+
+            modelBuilder.Entity("Domain.Entities.FoodReservation.FoodBlacklistSetting", b =>
+                {
+                    b.Property<int>("Id").HasColumnType("int");
+                    b.Property<int>("Threshold").HasColumnType("int");
+                    b.HasKey("Id");
+                    b.ToTable("FoodBlacklistSettings");
+                });
+
             modelBuilder.Entity("Domain.Entities.GuestExtraFoodRequest", b =>
                 {
                     b.Property<long>("Id")
@@ -911,6 +928,12 @@ namespace Infrastracture.Migrations
                         .HasColumnType("date");
 
                     b.Property<int>("GuestCount")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("GuestBulkPrintedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("GuestPrintMode")
                         .HasColumnType("int");
 
                     b.Property<bool?>("IsDeleted")
@@ -989,6 +1012,33 @@ namespace Infrastracture.Migrations
                     b.HasIndex("OrgId", "MealId", "PersonalTypeId", "YeganTypeId", "Status", "FromDate", "ToDate");
 
                     b.ToTable("GuestExtraFoodRequests", (string)null);
+                });
+
+            modelBuilder.Entity("Domain.Entities.GuestVoucherCode", b =>
+                {
+                    b.Property<long>("Id").ValueGeneratedOnAdd().HasColumnType("bigint");
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+                    b.Property<string>("Code").IsRequired().HasMaxLength(6).HasColumnType("nvarchar(6)");
+                    b.Property<DateTime>("ExpiresAtUtc").HasColumnType("datetime2");
+                    b.Property<DateTime>("IssuedAtUtc").HasColumnType("datetime2");
+                    b.Property<long>("IssuedByUserId").HasColumnType("bigint");
+                    b.Property<int?>("KioskId").HasColumnType("int");
+                    b.Property<DateTime?>("RedeemedAtUtc").HasColumnType("datetime2");
+                    b.Property<long>("RequestId").HasColumnType("bigint");
+                    b.Property<DateTime>("ServiceDate").HasColumnType("date");
+                    b.HasKey("Id");
+                    b.HasIndex("Code", "ServiceDate").IsUnique();
+                    b.HasIndex("RequestId");
+                    b.ToTable("GuestVoucherCodes");
+                });
+
+            modelBuilder.Entity("Domain.Entities.GuestVoucherOrgPrefix", b =>
+                {
+                    b.Property<int>("OrgId").HasColumnType("int");
+                    b.Property<string>("Prefix").IsRequired().HasMaxLength(2).HasColumnType("nvarchar(2)");
+                    b.HasKey("OrgId");
+                    b.HasIndex("Prefix").IsUnique();
+                    b.ToTable("GuestVoucherOrgPrefixes");
                 });
 
             modelBuilder.Entity("Domain.Entities.GuestExtraFoodRequestAttachment", b =>
@@ -2710,6 +2760,15 @@ namespace Infrastracture.Migrations
                     b.Navigation("PersonalType");
 
                     b.Navigation("YeganType");
+                });
+
+            modelBuilder.Entity("Domain.Entities.GuestVoucherCode", b =>
+                {
+                    b.HasOne("Domain.Entities.GuestExtraFoodRequest", null)
+                        .WithMany()
+                        .HasForeignKey("RequestId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Domain.Entities.GuestExtraFoodRequestAttachment", b =>

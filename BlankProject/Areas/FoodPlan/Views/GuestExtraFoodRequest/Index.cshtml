@@ -6,7 +6,7 @@
 
     var canViewAll = ViewBag.CanViewAllOrganizations == true;
     var canApprove = ViewBag.CanApprove == true;
-    var canPrintGuest = ViewBag.CanPrintGuest == true;
+    var canCreate = ViewBag.CanCreate == true;
 }
 
 <div class="col-md-12">
@@ -112,11 +112,21 @@
 
             <div class="toolbar">
                 <p>
-                    <a onclick="guestExtraFoodRequest.create.loadForm()"
-                       class="btn btn-sm btn-success">
-                        <i class="material-icons">add_circle_outline</i>
-                        ثبت درخواست جدید
-                    </a>
+                    @if (canCreate)
+                    {
+                        <a onclick="guestExtraFoodRequest.create.loadForm()" class="btn btn-sm btn-success">
+                            <i class="material-icons">add_circle_outline</i> ثبت درخواست جدید
+                        </a>
+                    }
+                    @if (ViewBag.CanManagePermissions == true)
+                    {
+                        <a href="/AuthSystem/Roles/GuestFoodAccess" class="btn btn-sm btn-info">
+                            <i class="material-icons">verified_user</i> دسترسی نقش‌ها
+                        </a>
+                        <a href="/GuestVoucher/Prefixes" class="btn btn-sm btn-default">
+                            <i class="material-icons">vpn_key</i> کد دو رقمی معاونت‌ها
+                        </a>
+                    }
                 </p>
             </div>
 
@@ -137,6 +147,7 @@
                             <th>تعداد مهمان</th>
                             <th>تعداد مازاد</th>
                             <th>وضعیت</th>
+                            <th>در اختیار</th>
                             <th class="disabled-sorting">عملیات</th>
                         </tr>
                     </thead>
@@ -173,7 +184,7 @@
         var guestExtraFoodRequestPermissions = {
             canViewAllOrganizations: @canViewAll.ToString().ToLower(),
             canApprove: @canApprove.ToString().ToLower(),
-            canPrintGuest: @canPrintGuest.ToString().ToLower()
+            canPrintGuest: @canCreate.ToString().ToLower()
         };
     </script>
 

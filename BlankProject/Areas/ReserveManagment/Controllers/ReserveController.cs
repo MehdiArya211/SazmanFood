@@ -9,6 +9,7 @@ using DTO.Entities;
 using DTO.Entities.FoodReservation;
 using Filters;
 using Food.Tickets;
+using Food.Services;
 using Microsoft.AspNetCore.Mvc;
 using Services.RedisService;
 using Services.SessionServices;
@@ -31,13 +32,14 @@ namespace Food.Areas.ReserveManagment.Controllers
         private readonly IUnitQuotaManager _unitQuotaManager;
         private readonly IConstantManager _constantManager;
         private readonly ILogger<ReserveController> _logger;
+        private readonly FoodBlacklistService _blacklist;
 
         public ReserveController(IFoodPlanDayManager foodPlanDayManager, IMealManager mealManager, IFoodManager foodManager
             , IFoodReserveManager foodReserveManager, IRedisManager redis,
             IFoodReserveDetailManager foodReserveDetailManager,
             IUnitQuotaManager unitQuotaManager,
             IConstantManager constantManager,
-            ILogger<ReserveController> logger)
+            ILogger<ReserveController> logger, FoodBlacklistService blacklist)
         {
             _foodPlanDayManager = foodPlanDayManager;
             _foodManager = foodManager;
@@ -48,6 +50,7 @@ namespace Food.Areas.ReserveManagment.Controllers
             _unitQuotaManager = unitQuotaManager;
             _constantManager = constantManager;
             _logger = logger;
+            _blacklist = blacklist;
         }
 
         [HttpGet]
@@ -61,6 +64,11 @@ namespace Food.Areas.ReserveManagment.Controllers
                 return RedirectToAction("IndexZP", "Authentication", new { area = "" });
 
             long currentUserId = user.Id;
+            if (_blacklist.IsBlocked(currentUserId))
+            {
+                TempData["Error"] = "به علت رزروهای بدون چاپ ژتون، امکان رزرو جدید برای شما غیرفعال است. برای رفع محدودیت به مدیر سامانه مراجعه کنید.";
+                return RedirectToAction("Index", "Dashboard", new { area = "Admin" });
+            }
 
             // --- محاسبه محدوده زمانی هفته جاری ---
             var now = FoodTimingRules.GetIranNow();
@@ -272,6 +280,8 @@ namespace Food.Areas.ReserveManagment.Controllers
                 return RedirectToAction("IndexZP", "Authentication", new { area = "" });
 
             long userId = user.Id;
+            if (_blacklist.IsBlocked(userId))
+                return StatusCode(403, "رزرو جدید به علت رزروهای بدون چاپ ژتون غیرفعال است؛ برای رفع محدودیت به مدیر سامانه مراجعه کنید.");
             var isDailyReservation = true;
 
             try

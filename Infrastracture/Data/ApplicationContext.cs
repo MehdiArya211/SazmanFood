@@ -36,6 +36,11 @@ namespace Infrastructure.Data
                 .IsUnique()
                 .HasFilter("[TicketNumber] IS NOT NULL AND [TicketDate] IS NOT NULL");
 
+            modelBuilder.Entity<FoodReservationBlacklist>().HasKey(x => x.UserId);
+            modelBuilder.Entity<FoodReservationBlacklist>().Property(x => x.UserId).ValueGeneratedNever();
+            modelBuilder.Entity<FoodBlacklistSetting>().HasKey(x => x.Id);
+            modelBuilder.Entity<FoodBlacklistSetting>().Property(x => x.Id).ValueGeneratedNever();
+
             #endregion
 
             #region رفتار پیش‌فرض حذف
@@ -310,6 +315,16 @@ namespace Infrastructure.Data
             modelBuilder.Entity<GuestExtraFoodRequest>()
                 .ToTable("GuestExtraFoodRequests");
 
+            modelBuilder.Entity<GuestVoucherCode>().ToTable("GuestVoucherCodes")
+                .HasIndex(x => new { x.Code, x.ServiceDate }).IsUnique();
+            modelBuilder.Entity<GuestVoucherCode>().HasIndex(x => x.RequestId);
+            modelBuilder.Entity<GuestVoucherCode>().Property(x => x.ServiceDate).HasColumnType("date");
+            modelBuilder.Entity<GuestVoucherCode>().HasOne<GuestExtraFoodRequest>()
+                .WithMany().HasForeignKey(x => x.RequestId).OnDelete(DeleteBehavior.Restrict);
+            modelBuilder.Entity<GuestVoucherOrgPrefix>().ToTable("GuestVoucherOrgPrefixes")
+                .HasIndex(x => x.Prefix).IsUnique();
+            modelBuilder.Entity<GuestVoucherOrgPrefix>().Property(x => x.OrgId).ValueGeneratedNever();
+
             modelBuilder.Entity<GuestExtraFoodRequest>()
                 .Property(x => x.FromDate)
                 .HasColumnType("date");
@@ -482,6 +497,8 @@ namespace Infrastructure.Data
         #region FoodReserve
         public DbSet<FoodReserve> FoodReserves { get; set; }
         public DbSet<FoodReserveDetail> FoodReserveDetails { get; set; }
+        public DbSet<FoodReservationBlacklist> FoodReservationBlacklists { get; set; }
+        public DbSet<FoodBlacklistSetting> FoodBlacklistSettings { get; set; }
 
         #endregion
 
@@ -504,6 +521,9 @@ namespace Infrastructure.Data
         public DbSet<GuestExtraFoodRequest>
     GuestExtraFoodRequests
         { get; set; }
+
+        public DbSet<GuestVoucherCode> GuestVoucherCodes { get; set; }
+        public DbSet<GuestVoucherOrgPrefix> GuestVoucherOrgPrefixes { get; set; }
 
         public DbSet<GuestExtraFoodRequestAttachment>
             GuestExtraFoodRequestAttachments

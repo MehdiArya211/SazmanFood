@@ -1,0 +1,24 @@
+@model Food.Services.GuestVoucherService.Ticket
+@using Utilities.Extentions
+@{ Layout = null; }
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head><meta charset="utf-8" /><title>بن غذای مهمان</title>
+<style>
+    body { font-family: Tahoma,Arial,sans-serif; margin: 0; color: #111; }
+    .ticket { width: 72mm; padding: 3mm; box-sizing: border-box; text-align: center; }
+    h2 { font-size: 15px; margin: 4px 0; }
+    p { margin: 6px 0; font-size: 12px; }
+    .count { font-size: 24px; font-weight: bold; border: 1px solid #222; padding: 5px; }
+    @@media print { @@page { margin: 0; } }
+</style></head>
+<body><main class="ticket">
+    <h2>بن غذای مهمان</h2>
+    <p>معاونت / یگان: @Model.OrgTitle</p>
+    <p>وعده: @Model.MealTitle</p>
+    <p>غذا: @Model.FoodTitle</p>
+    <p>تاریخ: @Model.FromDate.ToPersianDateTime() تا @Model.ToDate.ToPersianDateTime()</p>
+    <p class="count">تعداد مهمان: @Model.Count</p>
+    @if (Model.Code != null) { <p>کد یک‌بارمصرف: @Model.Code</p> }
+    <p>زمان چاپ: @Model.PrintedAt.ToPersianDateTime()</p>
+</main></body></html>

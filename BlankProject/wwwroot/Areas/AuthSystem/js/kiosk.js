@@ -359,6 +359,10 @@
         });
 
         connection.on("ReceiveAutoLogin", (...args) => {
+            if (document.getElementById("guestVoucherDialog")?.hidden === false || window.GUEST_VOUCHER_PRINTING === true) {
+                logInfo("ورود مهمان در حال انجام است؛ رویداد چهره تا پایان چاپ نادیده گرفته شد.");
+                return;
+            }
             lastDeviceEventAt = Date.now();
             console.info("[ورود بیومتریک][DeviceEvent] پیام تشخیص چهره از ZP دریافت شد.", { kioskId, argumentCount: args.length });
             const event = getBiometricEvent(args);

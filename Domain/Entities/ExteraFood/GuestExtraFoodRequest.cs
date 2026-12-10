@@ -38,6 +38,10 @@ namespace Domain.Entities
         [Range(0, int.MaxValue)]
         public int GuestCount { get; set; }
 
+        // 1: کدهای یک‌بارمصرف؛ 2: یک بن جمعی برای همه مهمانان.
+        public int? GuestPrintMode { get; set; }
+        public DateTime? GuestBulkPrintedAtUtc { get; set; }
+
         [Display(Name = "تعداد مازاد بر سهمیه")]
         [Range(0, int.MaxValue)]
         public int ExtraQuotaCount { get; set; }
