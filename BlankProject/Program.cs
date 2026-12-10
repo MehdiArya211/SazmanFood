@@ -44,6 +44,7 @@ internal class Program
 
         // Add services to the container.
         var services = builder.Services;
+        services.AddSingleton<Food.Services.SupportChat.SupportChatStore>();
         services.AddSingleton<Food.Services.Files.ManagedFileStore>();
         services.AddSingleton<Food.Services.PersonnelPhotos.PersonnelPhotoStore>();
         services.AddScoped<Food.Services.Notifications.FoodNotificationStore>();
@@ -449,6 +450,7 @@ options.AddPolicy("AllowAllOrigins",
             //pattern: "{controller=Authentication}/{action=Index}");
             pattern: "{controller=Authentication}/{action=IndexZP}");
 
+        app.MapHub<SupportChatHub>("/supportChatHub");
         app.MapHub<AuthHub>("/authHub");
         app.MapHub<FaceZpRelayHub>("/faceZpRelayHub");
 
