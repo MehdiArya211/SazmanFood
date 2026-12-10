@@ -10,6 +10,9 @@
     Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
     var Admin = Context.Session.GetUser();
     var isFaceLogin = Context.Session.Get<string>("VerifiedFaceLogin") == "true";
+    var faceCurrentMeal = ViewBag.FaceCurrentMeal is int faceCode ? faceCode : -1;
+    var faceMealMode = isFaceLogin && (ViewBag.FaceCurrentMeal is int);
+    var faceAutoPrint = ViewBag.FaceAutoPrint is bool autoPrint && autoPrint;
     var unrestrictedTicketPrint = ViewBag.UnrestrictedTicketPrint is bool unrestricted && unrestricted;
     var canPrintTicket = isFaceLogin || unrestrictedTicketPrint;
     var reservationUserName = ViewBag.ReservationUserName as string ?? Admin?.FullName ?? Admin?.Username ?? string.Empty;
@@ -52,13 +55,14 @@
     var nextWeek = selectedDay == 7 ? weekOffset + 1 : weekOffset;
     var nextDay = selectedDay == 7 ? 1 : selectedDay + 1;
     var selectedDayId = Model.Days.FirstOrDefault(d => d.Code == selectedDay)?.Id;
-    var selectedDayReservations = Model.ExistingReserveDetails?.Count(detail => detail.DayId == selectedDayId) ?? 0;
+    var selectedDayReservations = Model.ExistingReserveDetails?.Count(detail => detail.DayId == selectedDayId &&
+        (!faceMealMode || Model.Meals.Any(meal => meal.Id == detail.MealId && meal.Code == faceCurrentMeal))) ?? 0;
     var selectedDayDetails = Model.ExistingReserveDetails?.Where(detail => detail.DayId == selectedDayId).ToList()
         ?? new List<Domain.Entities.FoodReservation.FoodReserveDetail>();
     var canCancelSelectedDay = selectedDayDetails.Any(detail => cancellableDetailIds.Contains(detail.Id));
     var selectedDayHasPrintedTicket = Model.ExistingReserveDetails?.Any(detail =>
         detail.DayId == selectedDayId && detail.PrintCount > 0) == true;
-    var kioskHasEditableMeal = Model.Meals.Any(meal =>
+    var kioskHasEditableMeal = Model.Meals.Any(meal => (!faceMealMode || meal.Code == faceCurrentMeal) &&
         allowedSlots.Contains($"{shownDate:yyyyMMdd}_{meal.Id}") &&
         (Model.ExistingReserveDetails?.FirstOrDefault(detail =>
             detail.DayId == Model.Days.FirstOrDefault(d => d.Code == selectedDay)?.Id &&
@@ -67,6 +71,9 @@
 
 @section styles {
     <style>
+        .face-meal-mode .meal-row:not(.kiosk-hidden) { border: 3px solid #16846e !important; border-radius: 17px; }
+        .face-meal-mode .reserve-week-actions, .face-meal-mode .kiosk-day-navigation { display: none !important; }
+        .face-meal-message { padding: 18px; margin: 15px 0; border-radius: 14px; background: #eaf7f1; color: #15583d; font-weight: 700; }
         .reserve-page {
             direction: rtl;
             padding: 10px 0 30px;
@@ -1063,7 +1070,7 @@
     @Html.AntiForgeryToken()
     <input type="hidden" name="week" value="@weekOffset" />
     @if (isDailyReservation) { <input type="hidden" name="selectedDay" value="@selectedDay" /> }
-    <div class="reserve-page @(isDailyReservation ? "kiosk-mode" : "")">
+    <div class="reserve-page @(isDailyReservation ? "kiosk-mode" : "") @(faceMealMode ? "face-meal-mode" : "")">
     <div class="container reserve-container">
         <div class="reserve-card">
 
@@ -1133,7 +1140,15 @@
                 </a>
             </div>
 
-            @if (isDailyReservation)
+            @if (faceMealMode)
+            {
+                <div class="face-meal-message" role="status">
+                    @(faceCurrentMeal == 0 ? "در حال حاضر خارج از ساعت وعده‌های غذایی هستید." :
+                        selectedDayReservations == 0 ? "برای این وعده غذا رزرو نکرده‌اید. غذا را از کادر زیر انتخاب کنید و ثبت و چاپ را بزنید." :
+                        "رزرو وعده جاری پیدا شد؛ ژتون آن برای چاپ آماده می‌شود.")
+                </div>
+            }
+            @if (isDailyReservation && !faceMealMode)
             {
                 <nav class="kiosk-day-navigation" aria-label="انتخاب روز رزرو">
                     @if (previousAllowed)
@@ -1229,7 +1244,7 @@
                     </thead>
 
                     <tbody>
-                        @foreach (var day in Model.Days.OrderBy(day => day.Code))
+                        @foreach (var day in Model.Days.Where(day => !faceMealMode || day.Code == selectedDay).OrderBy(day => day.Code))
                         {
                             var dayDate = weekStartDate.AddDays(day.Code - 1).Date;
                             var dayReservations = Model.ExistingReserveDetails?.Count(detail => detail.DayId == day.Id) ?? 0;
@@ -1267,7 +1282,7 @@
                                 </td>
                             </tr>
 
-                            @foreach (var meal in Model.Meals.Where(meal => foodPolicy.IsMealVisible(meal.Code)).OrderBy(meal => meal.SortName))
+                            @foreach (var meal in Model.Meals.Where(meal => foodPolicy.IsMealVisible(meal.Code) && (!faceMealMode || meal.Code == faceCurrentMeal)).OrderBy(meal => meal.SortName))
                             {
                                 var mainFoods = GetFoodListForMeal(day.Id, meal.Id, Model);
                                 var savedDetail = Model.ExistingReserveDetails?.FirstOrDefault(detail =>
@@ -1447,7 +1462,7 @@
                     {
                         <button type="submit" class="btn btn-rose btn-lg reserve-submit">
                             <i class="material-icons" style="vertical-align:middle;font-size:19px;">check_circle</i>
-                            @(isDailyReservation ? "ثبت غذای این روز" : "ثبت نهایی برنامه غذایی")
+                            @(faceMealMode ? "ثبت و چاپ ژتون" : isDailyReservation ? "ثبت غذای این روز" : "ثبت نهایی برنامه غذایی")
                         </button>
                     }
                     else if (!(isDailyReservation && selectedDayHasPrintedTicket && !kioskHasEditableMeal))
@@ -1565,6 +1580,15 @@
                     [button.dataset.detailId], button, document.getElementById('kiosk-print-status'),
                     '@Url.Action("Logout", "Authentication", new { area = "" })');
             });
+            if (@(faceAutoPrint && faceMealMode ? "true" : "false") &&
+                @(!string.IsNullOrEmpty(saveError) ? "false" : "true")) {
+                var currentButton = $('.kiosk-print-button[aria-disabled="false"]').first();
+                if (currentButton.length) {
+                    currentButton.trigger('click');
+                } else if (@(selectedDayReservations > 0 ? "true" : "false")) {
+                    $('#kiosk-print-status').text('ژتون این وعده اکنون قابل چاپ نیست؛ زمان چاپ یا سقف چاپ را بررسی کنید.');
+                }
+            }
             function toPersianNumber(value) {
                 return String(value).replace(/\d/g, function (digit) {
                     return '۰۱۲۳۴۵۶۷۸۹'[digit];
