@@ -1,12 +1,14 @@
 ﻿@using Services.SessionServices
 @using Microsoft.AspNetCore.Http
 @using Domain.Resources
+@using Domain.Constants
 @{
     var CController = ViewContext.RouteData.Values["Controller"]?.ToString()?.ToLower();
     var CAction = ViewContext.RouteData.Values["Action"]?.ToString()?.ToLower();
     var CArea = ViewContext.RouteData.Values["Area"]?.ToString()?.ToLower();
 
     var User = Context.Session.GetUser();
+    var impersonating = Context.Session.GetInt32("ImpersonationAdminId").HasValue;
     var signedFaceLogin = Context.Session.GetString("VerifiedFaceLogin") == "true";
     var faceAuthenticatedSession = signedFaceLogin || Context.Session.GetString("LoginMethod") == "Face";
     var hideFaceMenus = signedFaceLogin;
@@ -56,6 +58,16 @@
 </head>
 
 <body>
+    @if (impersonating)
+    {
+        <div class="alert alert-warning text-center" style="position:fixed;top:0;left:0;right:0;z-index:99999;margin:0;padding:6px;">
+            در حال کار با حساب @User?.FullName هستید.
+            <form asp-area="Admin" asp-controller="UserImpersonation" asp-action="Return" method="post" style="display:inline-block;margin:0 12px;">
+                @Html.AntiForgeryToken()
+                <button type="submit" class="btn btn-sm btn-primary">بازگشت به حساب مدیر</button>
+            </form>
+        </div>
+    }
     <div class="wrapper">
         @if (!hideFaceMenus)
         {
@@ -86,6 +98,10 @@
                         </a>
                         <div class="collapse @(CController == "profile" ? "in" : "")" id="profile" style="">
                             <ul class="nav">
+                                @if (User?.RoleId == RoleConstant.Admin && !impersonating)
+                                {
+                                    <li class="nav-item"><a class="nav-link" asp-area="Admin" asp-controller="UserImpersonation" asp-action="Index">ورود به جای کاربر</a></li>
+                                }
                                 <li class="nav-item @(CController == "profile" && CAction == "edit" ? "active" : "")">
                                     <a class="nav-link" asp-area="Admin" asp-controller="Profile" asp-action="Edit">
                                         <span class="sidebar-mini"> <span class="material-icons">account_box</span> </span>

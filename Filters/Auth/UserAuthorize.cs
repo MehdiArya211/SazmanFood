@@ -288,6 +288,7 @@ namespace Filters
             if (checkPasswordChange &&
                 User.PasswordIsChanged == false &&
                 !signedFaceLogin &&
+                !context.HttpContext.Session.GetInt32("ImpersonationAdminId").HasValue &&
                 isChangePasswordPage == false)
             {
                 if (IsAjaxRequest(context))

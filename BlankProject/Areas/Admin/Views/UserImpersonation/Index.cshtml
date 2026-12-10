@@ -1,0 +1,19 @@
+@{
+    ViewData["Title"] = "ورود به جای کاربر";
+    Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
+}
+<div class="col-md-8 col-md-offset-2">
+    <div class="card"><div class="card-content">
+        <h3>ورود به جای کاربر</h3>
+        <p>با رمز همین حساب مدیر، نام کاربری مقصد را باز کنید. تا زمانی که به حساب مدیر برنگردید، تغییرات با دسترسی کاربر مقصد انجام می‌شود.</p>
+        <form asp-action="Start" method="post">
+            @Html.AntiForgeryToken()
+            <div asp-validation-summary="All" class="text-danger"></div>
+            <label for="username">نام کاربری مقصد</label>
+            <input id="username" name="username" class="form-control" autocomplete="off" required />
+            <label for="adminPassword">رمز حساب مدیر</label>
+            <input id="adminPassword" name="adminPassword" type="password" class="form-control" autocomplete="current-password" required />
+            <button type="submit" class="btn btn-primary">ورود به جای کاربر</button>
+        </form>
+    </div></div>
+</div>

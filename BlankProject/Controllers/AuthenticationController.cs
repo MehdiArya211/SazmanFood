@@ -936,7 +936,7 @@ public class AuthenticationController : Controller
         {
             try
             {
-                await Redis.db.RemoveLoginToken(user.Id);
+                await Redis.db.RemoveLoginToken(Session.GetInt32("ImpersonationAdminId") ?? user.Id);
             }
             catch (Exception ex)
             {
@@ -948,6 +948,8 @@ public class AuthenticationController : Controller
         Session.RemoveUser();
         Session.Remove("VerifiedFaceLogin");
         Session.Remove("LoginMethod");
+        Session.Remove("ImpersonationAdminId");
+        Session.Remove("ImpersonationFailedAttempts");
         HttpContext.Response.Cookies.Delete("_session.cookie");
 
         return RedirectToAction("IndexZP", "Authentication");
