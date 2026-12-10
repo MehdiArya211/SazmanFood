@@ -12,7 +12,7 @@ namespace Food.Areas.Admin.Controllers;
 [UserAuthorize(IsPublic: true)]
 [AutoValidateAntiforgeryToken]
 [ResponseCache(Location = ResponseCacheLocation.None, NoStore = true)]
-public sealed class SupportChatController(SupportChatStore store, IHubContext<SupportChatHub> hub,
+public sealed class SupportChatController(SupportChatStore store, SupportPresence presence, IHubContext<SupportChatHub> hub,
     ILogger<SupportChatController> logger) : Controller
 {
     private long CurrentId => HttpContext.Session.GetUser()?.Id ?? 0;
@@ -62,11 +62,20 @@ public sealed class SupportChatController(SupportChatStore store, IHubContext<Su
     }
 
     [HttpGet]
+    public async Task<IActionResult> Presence()
+    {
+        if (!await Allowed()) return Forbid();
+        return Json(new { supportOnline = presence.SupportOnline });
+    }
+
+    [HttpGet]
     public async Task<IActionResult> Threads(string? search, int page = 1)
     {
         if (!await Allowed(true)) return Forbid();
         if (search?.Length > 100) return BadRequest();
-        return Json(await store.Threads(search?.Trim(), page, HttpContext.RequestAborted));
+        var threads = await store.Threads(search?.Trim(), page, HttpContext.RequestAborted);
+        return Json(threads.Select(t => new { t.Id, t.UserId, t.Name, t.Username, t.UpdatedUtc,
+            t.Unread, t.LastMessage, online = presence.IsOnline(t.UserId) }));
     }
 
     [HttpGet]
@@ -131,6 +140,13 @@ public sealed class SupportChatController(SupportChatStore store, IHubContext<Su
         var path = store.FilePath(file.StorageName);
         if (!System.IO.File.Exists(path)) return NotFound();
         return PhysicalFile(path, "application/octet-stream", file.FileName);
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> Files()
+    {
+        if (!await Allowed(true)) return Forbid();
+        return View();
     }
 
     [HttpGet]
