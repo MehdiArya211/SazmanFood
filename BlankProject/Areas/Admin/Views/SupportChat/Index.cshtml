@@ -1,6 +1,6 @@
 @using Services.SessionServices
 @{
-    ViewData["Title"] = "گفتگوی آنلاین با پشتیبان";
+    ViewData["Title"] = "گفتگوی پشتیبانی";
     Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
     var admin = ViewBag.IsAdmin is bool isAdmin && isAdmin;
     var enabled = ViewBag.Enabled is bool isEnabled && isEnabled;
@@ -10,184 +10,199 @@
 }
 @section styles {
 <style>
-.support-page { direction:rtl; max-width:1370px; margin:18px auto; padding:0 12px; font-family:Vazirmatn,IRANSans,Tahoma,sans-serif; }
-.support-heading { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px; margin-bottom:16px; }
-.support-heading h2 { font-size:23px; margin:0; color:#183747; }
-.support-layout { display:grid; grid-template-columns:@(admin ? "295px minmax(0,1fr)" : "minmax(0,1fr)"); gap:16px; min-height:620px; }
-.support-card { background:#fff; border:1px solid #dfe9eb; border-radius:20px; box-shadow:0 8px 26px rgba(27,65,68,.08); overflow:hidden; }
-.support-inbox { display:flex; flex-direction:column; }
-.support-inbox-header { padding:18px; border-bottom:1px solid #e8eeee; }
-.support-inbox-header input,.support-toolbar input,.support-compose textarea { width:100%; border:1px solid #d8e5e5; border-radius:12px; padding:11px 13px; outline:0; background:#fff; }
-.support-inbox-header input:focus,.support-compose textarea:focus { border-color:#159b8a; box-shadow:0 0 0 3px rgba(21,155,138,.12); }
-.support-thread-list { max-height:610px; overflow:auto; }
-.support-thread { display:block; border:0; border-bottom:1px solid #eef2f3; width:100%; padding:14px 16px; background:#fff; text-align:right; cursor:pointer; }
-.support-thread:hover,.support-thread.active { background:#edf8f6; }
-.support-thread strong { display:block; color:#1e4147; }
-.support-thread small { display:block; color:#68818a; margin-top:5px; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
-.support-badge { float:left; background:#0b8d7e; color:white; border-radius:50px; padding:2px 8px; }
-.support-chat { display:flex; flex-direction:column; height:680px; max-height:calc(100vh - 180px); min-height:480px; }
-.support-chat-top { padding:17px 20px; background:#174c50; color:white; display:flex; align-items:center; justify-content:space-between; }
-.support-chat-top strong { font-size:17px; }
-.support-chat-top small { color:#c6e7e2; }
-.support-messages { flex:1; overflow:auto; padding:22px; background:radial-gradient(circle at 20% 20%,#f4fcf8 0,#eaf5f3 60%,#e6f0ee 100%); }
-.support-message { max-width:min(76%,540px); width:max-content; min-width:90px; margin:0 0 11px auto; padding:10px 13px 7px; background:white; border-radius:16px 16px 4px 16px; box-shadow:0 2px 9px rgba(20,65,60,.08); white-space:pre-wrap; overflow-wrap:anywhere; color:#203d40; }
-.support-message.mine { margin-left:0; margin-right:auto; background:#d8f6e5; border-radius:16px 16px 16px 4px; }
-.support-message a { color:#146f8c; font-weight:700; display:block; margin-top:8px; }
-.support-message footer { text-align:left; direction:ltr; color:#6b8990; font-size:11px; margin-top:5px; }
-.support-message .ticks { font-weight:900; letter-spacing:-4px; padding-left:5px; color:#829397; }
-.support-message .ticks.read { color:#147cc1; }
-.support-empty { text-align:center; color:#647d83; padding:45px 10px; }
-.support-compose { padding:13px; border-top:1px solid #dde9e8; background:white; }
-.support-compose textarea { resize:vertical; min-height:58px; max-height:155px; }
-.support-compose-controls { display:flex; align-items:center; flex-wrap:wrap; gap:10px; margin-top:9px; }
-.support-btn { border:0; border-radius:11px; background:#138c79; color:white; padding:10px 18px; font-weight:700; cursor:pointer; }
-.support-btn:disabled { opacity:.5; cursor:not-allowed; }
-.support-secondary { background:#e9f1f0; color:#225759; }
-.support-hint { font-size:12px; color:#647e82; }
-.support-toolbar { padding:18px; margin-bottom:15px; }
-.support-attachments { padding:18px; margin-top:16px; }
-.support-file { padding:11px; border-bottom:1px solid #ecf1f1; display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap; }
-.support-file small { color:#788b8d; }
-.support-alert { padding:12px; background:#fff4dc; border-radius:11px; color:#76571a; margin-bottom:12px; }
-@@media(max-width:850px) { .support-layout { grid-template-columns:1fr; } .support-inbox { max-height:230px; } .support-chat { max-height:none; height:65vh; } .support-message { max-width:90%; } }
+.support-shell { --ink:#173447; --muted:#758996; --teal:#086f74; --mint:#e1f6ef; direction:rtl; max-width:1420px; margin:15px auto 28px; padding:0 12px; font-family:Vazirmatn,IRANSans,Tahoma,sans-serif; color:var(--ink); }
+.support-shell * { box-sizing:border-box; }
+.support-hero { position:relative; overflow:hidden; padding:22px 27px; margin-bottom:16px; border-radius:21px; background:linear-gradient(115deg,#102f46,#086f74 68%,#159a89); color:#fff; box-shadow:0 14px 32px rgba(6,72,80,.15); }
+.support-hero:before { content:""; position:absolute; width:190px; height:190px; border:1px solid rgba(255,255,255,.13); border-radius:50%; left:5%; top:-110px; box-shadow:0 0 0 35px rgba(255,255,255,.035),0 0 0 70px rgba(255,255,255,.025); }
+.support-hero h1 { margin:0 0 6px; font-size:24px; font-weight:900; color:#fff; }
+.support-hero p { margin:0; color:#d5eeec; font-size:13px; }
+.support-hero .material-icons { vertical-align:middle; font-size:28px; margin-left:8px; }
+.support-hero a { color:#fff; font-weight:800; border:1px solid #ffffff70; border-radius:11px; padding:9px 13px; text-decoration:none; }
+.support-hero-inner { position:relative; display:flex; align-items:center; justify-content:space-between; gap:15px; flex-wrap:wrap; }
+.support-layout { display:grid; grid-template-columns:@(admin ? "335px minmax(0,1fr)" : "minmax(0,900px)"); justify-content:center; gap:15px; }
+.support-card { background:#fff; border:1px solid #e0eaed; border-radius:19px; box-shadow:0 9px 28px rgba(25,57,70,.06); overflow:hidden; }
+.support-inbox { display:flex; flex-direction:column; height:680px; max-height:calc(100vh - 180px); min-height:520px; }
+.support-inbox-top { padding:18px 17px 13px; border-bottom:1px solid #edf2f3; }
+.support-inbox-top h2 { margin:0 0 13px; font-size:17px; font-weight:900; }
+.support-search { position:relative; }
+.support-search .material-icons { position:absolute; right:12px; top:10px; font-size:21px; color:#89a0aa; }
+.support-search input { width:100%; min-height:42px; padding:9px 40px 9px 10px; border:1px solid #dfe9ed; border-radius:11px; background:#f7fafb; outline:0; }
+.support-search input:focus,.support-compose textarea:focus { border-color:#169789; box-shadow:0 0 0 3px #1697891c; }
+.support-threads { flex:1; overflow:auto; }
+.support-thread { display:flex; align-items:center; gap:11px; width:100%; border:0; border-bottom:1px solid #f0f3f4; background:white; padding:13px 15px; text-align:right; cursor:pointer; }
+.support-thread:hover,.support-thread.active { background:#e9f7f4; }
+.support-avatar { position:relative; display:grid; place-items:center; flex:none; width:45px; height:45px; border-radius:15px; background:#e5f1f3; color:#116b73; font-weight:900; font-size:18px; }
+.support-dot { display:inline-block; flex:none; width:9px; height:9px; border-radius:50%; background:#a7bac3; box-shadow:0 0 0 2px #fff; }
+.support-dot.online { background:#2bc786; box-shadow:0 0 0 3px #d5f7e6; }
+.support-avatar .support-dot { position:absolute; bottom:-2px; left:-2px; }
+.support-thread-main { min-width:0; flex:1; }
+.support-thread-top { display:flex; justify-content:space-between; gap:5px; }
+.support-thread-top strong { font-size:13px; color:#214052; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.support-thread-top time { font-size:10px; color:#92a2a8; white-space:nowrap; }
+.support-thread-preview { margin-top:5px; font-size:12px; color:#798b96; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.support-thread-meta { display:flex; justify-content:space-between; align-items:center; margin-top:5px; font-size:10px; color:#789196; }
+.support-count { color:white; background:#168a80; border-radius:12px; padding:1px 7px; }
+.support-pager { padding:9px; display:flex; align-items:center; justify-content:center; gap:9px; border-top:1px solid #edf1f3; }
+.support-pager button { border:0; background:#edf5f5; color:#176977; padding:7px 10px; border-radius:9px; cursor:pointer; }
+.support-pager button:disabled { opacity:.4; cursor:default; }
+.support-chat { display:flex; flex-direction:column; height:680px; max-height:calc(100vh - 180px); min-height:520px; }
+.support-chat-header { display:flex; align-items:center; gap:12px; padding:13px 20px; min-height:73px; border-bottom:1px solid #e6eef0; }
+.support-chat-header .support-avatar { background:#d9f3ea; color:#0e786c; }
+.support-chat-identity { flex:1; min-width:0; }
+.support-chat-identity strong { display:block; font-size:16px; font-weight:900; }
+.support-status { display:flex; align-items:center; gap:7px; margin-top:3px; color:#81949c; font-size:12px; }
+.support-header-icon { color:#7899a2; font-size:24px; }
+.support-messages { flex:1; overflow:auto; padding:25px 22px; background-color:#eef6f5; background-image:radial-gradient(#bed9d5 0.6px,transparent 0.6px); background-size:21px 21px; }
+.support-message { display:table; max-width:min(76%,540px); min-width:105px; margin:0 0 10px auto; padding:10px 13px 7px; border:1px solid #e5eeed; border-radius:17px 17px 5px 17px; background:white; box-shadow:0 3px 12px #164c4b0d; color:#23424d; white-space:pre-wrap; overflow-wrap:anywhere; line-height:1.9; }
+.support-message.mine { margin-left:0; margin-right:auto; border-color:#bee6d5; border-radius:17px 17px 17px 5px; background:#ddf7e9; }
+.support-message.sticker { background:transparent; border:0; box-shadow:none; padding:3px 7px; font-size:63px; line-height:1.25; }
+.support-message a { color:#087a81; font-weight:800; display:flex; align-items:center; gap:8px; margin-top:6px; text-decoration:none; }
+.support-message footer { direction:ltr; text-align:left; color:#728e96; font-size:10px; margin-top:4px; white-space:nowrap; }
+.support-message .ticks { font-weight:900; letter-spacing:-4px; padding-left:6px; color:#84999f; }
+.support-message .ticks.read { color:#1681ba; }
+.support-empty { text-align:center; margin:20% auto 0; max-width:350px; padding:22px; border-radius:16px; background:#ffffffc9; color:#64828c; }
+.support-compose { position:relative; padding:13px 17px 15px; border-top:1px solid #e3edef; background:white; }
+.support-compose-wrap { display:flex; align-items:flex-end; gap:10px; padding:6px 6px 6px 10px; border:1px solid #d9e8e9; border-radius:17px; background:#f8fbfb; }
+.support-compose-wrap:focus-within { border-color:#24a397; box-shadow:0 0 0 3px #24a39716; }
+.support-compose textarea { flex:1; width:100%; min-height:44px; max-height:130px; padding:10px 5px; resize:vertical; border:0 !important; background:transparent; outline:0; box-shadow:none !important; }
+.support-icon-button { flex:none; display:grid; place-items:center; width:42px; height:42px; padding:0; border:0; border-radius:12px; background:transparent; color:#62858d; cursor:pointer; }
+.support-icon-button:hover,.support-icon-button:focus-visible { background:#e0f2ed; color:#08776b; }
+.support-icon-button:disabled { opacity:.4; cursor:default; }
+.support-icon-button .material-icons { font-size:24px; }
+.support-send { color:white; background:#087f78; box-shadow:0 4px 11px #087f7833; }
+.support-send:hover { background:#096e6a; color:white; }
+.support-file-chip { display:flex; align-items:center; gap:7px; margin:0 0 9px; border-radius:10px; padding:7px 12px; width:max-content; max-width:100%; background:#e4f6f1; font-size:12px; color:#226b65; }
+.support-file-chip span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.support-file-chip button { border:0; background:none; color:#426f70; font-size:18px; }
+.support-picker { display:none; position:absolute; bottom:100%; right:15px; z-index:12; width:min(340px,calc(100% - 30px)); padding:12px; border:1px solid #d6e8e5; border-radius:16px; background:#fff; box-shadow:0 14px 38px #204a4b29; }
+.support-picker.open { display:block; }
+.support-picker-title { font-weight:900; font-size:13px; padding:4px 4px 10px; }
+.support-stickers { display:grid; grid-template-columns:repeat(5,1fr); gap:5px; }
+.support-stickers button { border:0; background:#f6faf9; border-radius:11px; height:49px; font-size:30px; cursor:pointer; }
+.support-stickers button:hover { background:#e0f6ee; transform:scale(1.05); }
+.support-alert { margin:0 0 14px; padding:12px 15px; border:1px solid #f5ddae; border-radius:12px; color:#805b20; background:#fff8e9; }
+.support-alert[hidden],.support-file-chip[hidden] { display:none; }
+@@media(max-width:850px) { .support-layout { grid-template-columns:1fr; } .support-inbox { height:255px; min-height:255px; max-height:none; } .support-chat { height:65vh; min-height:440px; max-height:none; } .support-message { max-width:90%; } .support-hero h1 { font-size:19px; } }
 </style>
 }
-<div class="support-page" data-admin="@(admin ? "true" : "false")" data-id="@conversationId" data-user="@currentId" data-enabled="@(enabled ? "true" : "false")">
-    <div class="support-heading"><h2><i class="material-icons" style="vertical-align:middle">support_agent</i> گفتگوی آنلاین با پشتیبان</h2>
-        <span class="support-hint" id="supportConnection">در حال اتصال...</span></div>
-    @if (admin)
-    {
-        <div class="support-card support-toolbar">
-            <label><input id="chatEnabled" type="checkbox" @(enabled ? "checked" : "") /> گفتگو فعال باشد</label>
-            <label style="margin-right:20px"><input id="filesEnabled" type="checkbox" @(filesEnabled ? "checked" : "") /> ارسال پیوست فعال باشد</label>
-            <button type="button" class="support-btn" id="saveSettings">ذخیره تنظیمات</button>
-            <span class="support-hint">دسترسی سایر نقش‌ها را از مدیریت نقش‌ها، منوی «گفتگوی آنلاین با پشتیبان» تنظیم کنید.</span>
-        </div>
-    }
-    <div id="supportError" role="alert" class="support-alert" style="display:none"></div>
+<div class="support-shell" data-admin="@(admin ? "true" : "false")" data-id="@conversationId" data-user="@currentId" data-enabled="@(enabled ? "true" : "false")">
+    <header class="support-hero"><div class="support-hero-inner"><div>
+        <h1><i class="material-icons" aria-hidden="true">forum</i> مرکز گفتگوی پشتیبانی</h1>
+        <p>گفتگوی مستقیم، پیوست‌های امن و اطلاع از وضعیت خوانده‌شدن پیام‌ها</p>
+    </div>
+    @if (admin) { <a asp-area="Admin" asp-controller="SupportChat" asp-action="Files"><i class="material-icons" style="font-size:18px" aria-hidden="true">folder_open</i> مدیریت پیوست‌ها</a> }
+    </div></header>
+    <div id="supportError" role="alert" class="support-alert" hidden></div>
     @if (!admin && !enabled) { <div class="support-alert">گفتگوی پشتیبانی در حال حاضر غیرفعال است.</div> }
     <div class="support-layout">
         @if (admin)
         {
-            <aside class="support-card support-inbox">
-                <div class="support-inbox-header"><strong>گفتگوها</strong><input id="searchThreads" placeholder="جستجوی نام یا کد کاربر" autocomplete="off" /></div>
-                <div id="threadList" class="support-thread-list"></div><div style="padding:8px"><button type="button" class="support-btn support-secondary" id="threadsPrev">قبلی</button> <span id="threadsPage">۱</span> <button type="button" class="support-btn support-secondary" id="threadsNext">بعدی</button></div>
+            <aside class="support-card support-inbox" aria-label="گفتگوها">
+                <div class="support-inbox-top"><h2>پیام‌ها <i class="material-icons" style="float:left;color:#1c8882" aria-hidden="true">chat_bubble_outline</i></h2>
+                    <div class="support-search"><i class="material-icons" aria-hidden="true">search</i><input id="searchThreads" placeholder="نام یا کد کاربر را جستجو کنید" autocomplete="off" /></div>
+                </div>
+                <div id="threadList" class="support-threads"></div>
+                <div class="support-pager"><button type="button" id="threadsPrev">قبلی</button><span id="threadsPage">۱</span><button type="button" id="threadsNext">بعدی</button></div>
             </aside>
         }
-        <section class="support-card support-chat">
-            <div class="support-chat-top"><strong id="chatTitle">@(admin ? "یک گفتگو را انتخاب کنید" : "پشتیبان سامانه")</strong><small id="chatSubtitle">پیام‌ها فقط برای شما و پشتیبان نمایش داده می‌شوند</small></div>
+        <section class="support-card support-chat" aria-label="مکالمه">
+            <div class="support-chat-header">
+                <div class="support-avatar"><i class="material-icons" aria-hidden="true">support_agent</i><span id="headerDot" class="support-dot"></span></div>
+                <div class="support-chat-identity"><strong id="chatTitle">@(admin ? "یک گفتگو را انتخاب کنید" : "پشتیبان سامانه")</strong>
+                    <span class="support-status"><span id="headerStatus">در حال بررسی وضعیت...</span></span></div>
+                <i class="material-icons support-header-icon" aria-hidden="true">verified_user</i>
+            </div>
             <div id="messageList" class="support-messages" role="log" aria-live="polite"></div>
             <form id="sendForm" class="support-compose" enctype="multipart/form-data">
                 @Html.AntiForgeryToken()
-                <textarea id="messageBody" name="body" maxlength="4000" placeholder="پیام خود را بنویسید..." @(enabled ? "" : "disabled")></textarea>
-                <div class="support-compose-controls">
-                    <label class="support-btn support-secondary" id="attachLabel" style="@(filesEnabled ? "" : "display:none")">پیوست <input id="attachFile" name="attachment" type="file" style="display:none" accept=".jpg,.jpeg,.png,.webp,.pdf,.doc,.docx,.xls,.xlsx,.txt,.zip" /></label>
-                    <span id="fileName" class="support-hint">فایل انتخاب نشده</span>
-                    <button class="support-btn" type="submit" id="sendButton" @(enabled ? "" : "disabled")>ارسال پیام</button>
-                    <span class="support-hint">حداکثر حجم فایل: ۱۰ مگابایت</span>
+                <div id="fileChip" class="support-file-chip" hidden><i class="material-icons" aria-hidden="true">insert_drive_file</i><span id="fileName"></span><button type="button" id="clearFile" aria-label="حذف فایل انتخابی">×</button></div>
+                <div id="stickerPicker" class="support-picker"><div class="support-picker-title">استیکرهای گفتگو</div><div id="stickerGrid" class="support-stickers"></div></div>
+                <div class="support-compose-wrap">
+                    <button type="button" id="stickerButton" class="support-icon-button" title="استیکر" aria-label="انتخاب استیکر" aria-expanded="false" @(enabled ? "" : "disabled")><i class="material-icons" aria-hidden="true">sentiment_satisfied_alt</i></button>
+                    @if (filesEnabled) { <label for="attachFile" id="attachLabel" class="support-icon-button" title="پیوست فایل" aria-label="افزودن پیوست"><i class="material-icons" aria-hidden="true">attach_file</i></label> }
+                    <input id="attachFile" name="attachment" type="file" hidden accept=".jpg,.jpeg,.png,.webp,.pdf,.doc,.docx,.xls,.xlsx,.txt,.zip" @(enabled && filesEnabled ? "" : "disabled") />
+                    <textarea id="messageBody" name="body" maxlength="4000" placeholder="پیام خود را بنویسید..." aria-label="متن پیام" @(enabled ? "" : "disabled")></textarea>
+                    <button class="support-icon-button support-send" type="submit" id="sendButton" aria-label="ارسال پیام" title="ارسال پیام" @(enabled ? "" : "disabled")><i class="material-icons" aria-hidden="true">send</i></button>
                 </div>
+                <small style="display:block;color:#9badb4;padding:7px 10px 0">Enter برای ارسال، Shift+Enter برای خط جدید • حداکثر حجم پیوست ۱۰ مگابایت</small>
             </form>
         </section>
     </div>
-    @if (admin)
-    {
-        <div class="support-card support-attachments">
-            <h4>مدیریت پیوست‌های گفتگو</h4>
-            <input id="searchFiles" class="form-control" placeholder="جستجوی نام کاربر، کد یا فایل" />
-            <div id="fileList"></div><button type="button" class="support-btn support-secondary" id="filesPrev">قبلی</button> <span id="filesPage">۱</span> <button type="button" class="support-btn support-secondary" id="filesNext">بعدی</button>
-        </div>
-    }
 </div>
 @section Scripts {
 <script src="~/assets/SignalR/signalr.min.js"></script>
 <script>
 (function () {
     'use strict';
-    var root=document.querySelector('.support-page'), admin=root.dataset.admin==='true', myId=Number(root.dataset.user);
-    var conversation=Number(root.dataset.id), after=0, busy=false, searchTimer, threadsPage=1, filesPage=1;
-    var list=document.getElementById('messageList'), error=document.getElementById('supportError');
+    var root=document.querySelector('.support-shell'),admin=root.dataset.admin==='true',myId=Number(root.dataset.user);
+    var conversation=Number(root.dataset.id),currentUser=0,after=0,busy=false,sending=false,searchTimer,threadsPage=1,stickerPrefix=':sticker:';
+    var stickers=['😀','😍','🥳','👍','👏','❤️','🙏','🌟','🔥','🎉','😎','😊','🤝','💐','😢','😮','💪','✅','☕','🍕'];
+    var list=document.getElementById('messageList'),error=document.getElementById('supportError');
     var base='@Url.Action("Index", "SupportChat", new { area = "Admin" })'.replace(/\/$/,'');
-    function url(action, params) { return base.replace(/\/Index$/i,'')+'/'+action+(params?'?'+new URLSearchParams(params):''); }
-    function alertError(message) { error.textContent=message; error.style.display='block'; setTimeout(function(){error.style.display='none'},6000); }
-    async function request(action, params, form) {
-        var response=await fetch(url(action, params), { method:form?'POST':'GET', body:form||undefined, credentials:'same-origin', cache:'no-store' });
-        if(!response.ok) { var detail; try { detail=(await response.json()).message; } catch (_) {} throw new Error(detail||'ارتباط با سامانه برقرار نشد.'); }
-        return response.json();
-    }
-    function date(value) { return new Date(value.endsWith('Z') ? value : value+'Z').toLocaleString('fa-IR-u-ca-persian', {timeZone:'Asia/Tehran',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}); }
-    function draw(message) {
-        var bubble=document.createElement('div'), mine=Number(message.senderId)===myId;
-        bubble.className='support-message'+(mine?' mine':''); bubble.dataset.id=message.id;
-        if(message.body) { var body=document.createElement('div'); body.textContent=message.body; bubble.appendChild(body); }
-        if(message.attachmentName) { var link=document.createElement('a'); link.href=url('Download',{id:message.id}); link.textContent='📎 '+message.attachmentName; bubble.appendChild(link); }
-        var footer=document.createElement('footer'); footer.textContent=date(message.createdUtc)+' ';
-        if(mine) { var ticks=document.createElement('span'); ticks.className='ticks'+(message.readUtc?' read':''); ticks.textContent=message.readUtc?'✓✓':'✓'; ticks.title=message.readUtc?'خوانده شده: '+date(message.readUtc):'ارسال شده'; footer.appendChild(ticks); }
-        bubble.appendChild(footer); list.appendChild(bubble);
-    }
-    async function loadMessages(reset) {
-        if(!conversation || busy) return; busy=true;
-        try {
-            if(reset) { after=0; list.textContent=''; }
-            var messages=await request('Messages',{conversationId:conversation,after:after});
-            messages.forEach(function(m){draw(m);after=Math.max(after,m.id)});
-            if(reset || messages.length) list.scrollTop=list.scrollHeight;
-            if(!list.children.length) { var empty=document.createElement('div'); empty.className='support-empty'; empty.textContent='هنوز پیامی ثبت نشده است. گفتگو را شروع کنید.'; list.appendChild(empty); }
-            // Read receipts can change without new messages.
-            if(messages.length===0 && after>0 && !reset) { var all=await request('Messages',{conversationId:conversation,after:0});
-                all.forEach(function(m){var b=list.querySelector('[data-id="'+m.id+'"] .ticks'); if(b && m.readUtc){b.classList.add('read'); b.textContent='✓✓'; b.title='خوانده شده: '+date(m.readUtc);} }); }
-        } catch(e) { alertError(e.message); } finally {busy=false;}
-    }
-    async function loadThreads() {
-        if(!admin) return;
-        try { var threads=await request('Threads',{search:document.getElementById('searchThreads').value.trim(),page:threadsPage});
-            var box=document.getElementById('threadList');box.textContent='';document.getElementById('threadsPage').textContent=threadsPage;document.getElementById('threadsPrev').disabled=threadsPage===1;document.getElementById('threadsNext').disabled=threads.length<50;
-            if(!threads.length) box.textContent='هنوز گفتگویی ثبت نشده است.';
+    function url(action,params){return base.replace(/\/Index$/i,'')+'/'+action+(params?'?'+new URLSearchParams(params):'');}
+    function notice(message){error.textContent=message;error.hidden=false;setTimeout(function(){error.hidden=true},5500);}
+    async function request(action,params,form){var response=await fetch(url(action,params),{method:form?'POST':'GET',body:form||undefined,credentials:'same-origin',cache:'no-store'});
+        if(!response.ok){var detail;try{detail=(await response.json()).message}catch(_){}throw new Error(detail||'ارتباط با سامانه برقرار نشد.')}return response.json();}
+    function date(value){return new Date(value.endsWith('Z')?value:value+'Z').toLocaleString('fa-IR-u-ca-persian',{timeZone:'Asia/Tehran',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'});}
+    function shortDate(value){return new Date(value.endsWith('Z')?value:value+'Z').toLocaleTimeString('fa-IR',{timeZone:'Asia/Tehran',hour:'2-digit',minute:'2-digit'});}
+    function setStatus(online){var dot=document.getElementById('headerDot');dot.classList.toggle('online',!!online);document.getElementById('headerStatus').textContent=online?'آنلاین':'آفلاین';}
+    function empty(text){list.textContent='';var el=document.createElement('div');el.className='support-empty';el.textContent=text;list.appendChild(el);}
+    function draw(m){var bubble=document.createElement('div'),mine=Number(m.senderId)===myId,sticker=m.body&&m.body.indexOf(stickerPrefix)===0&&stickers.indexOf(m.body.slice(stickerPrefix.length))!==-1;
+        bubble.className='support-message'+(mine?' mine':'')+(sticker?' sticker':'');bubble.dataset.id=m.id;
+        if(m.body){var body=document.createElement('div');body.textContent=sticker?m.body.slice(stickerPrefix.length):m.body;bubble.appendChild(body);}
+        if(m.attachmentName){var link=document.createElement('a');link.href=url('Download',{id:m.id});var icon=document.createElement('i');icon.className='material-icons';icon.textContent='file_download';link.appendChild(icon);link.appendChild(document.createTextNode(m.attachmentName));bubble.appendChild(link);}
+        var footer=document.createElement('footer');footer.textContent=date(m.createdUtc)+' ';
+        if(mine){var ticks=document.createElement('span');ticks.className='ticks'+(m.readUtc?' read':'');ticks.textContent=m.readUtc?'✓✓':'✓';ticks.title=m.readUtc?'خوانده شده: '+date(m.readUtc):'ارسال شده';footer.appendChild(ticks)}
+        bubble.appendChild(footer);list.appendChild(bubble);}
+    async function loadMessages(reset){if(!conversation||(busy&&!reset))return;busy=true;var requestedConversation=conversation;
+        try{if(reset){after=0;list.textContent='';}var messages=await request('Messages',{conversationId:requestedConversation,after:after});if(requestedConversation!==conversation)return;
+            if(list.querySelector('.support-empty'))list.textContent='';messages.forEach(function(m){draw(m);after=Math.max(after,m.id)});
+            if(reset||messages.length)list.scrollTop=list.scrollHeight;
+            if(!list.children.length)empty('هنوز پیامی ثبت نشده است. همین‌جا گفتگو را شروع کنید.');
+            if(!messages.length&&after&&!reset){var previous=await request('Messages',{conversationId:requestedConversation,after:0});if(requestedConversation!==conversation)return;previous.forEach(function(m){var b=list.querySelector('[data-id="'+m.id+'"] .ticks');if(b&&m.readUtc){b.classList.add('read');b.textContent='✓✓';b.title='خوانده شده: '+date(m.readUtc)}});}
+        }catch(e){notice(e.message)}finally{busy=false}}
+    async function loadThreads(){if(!admin)return;
+        try{var threads=await request('Threads',{search:document.getElementById('searchThreads').value.trim(),page:threadsPage}),box=document.getElementById('threadList');box.textContent='';
+            document.getElementById('threadsPage').textContent=threadsPage;document.getElementById('threadsPrev').disabled=threadsPage===1;document.getElementById('threadsNext').disabled=threads.length<50;
+            if(!threads.length)box.textContent='گفتگویی یافت نشد.';
             threads.forEach(function(t){var item=document.createElement('button');item.type='button';item.className='support-thread'+(t.id===conversation?' active':'');
-                var name=document.createElement('strong');name.textContent=t.name||t.username;item.appendChild(name);
-                if(t.unread){var badge=document.createElement('span');badge.className='support-badge';badge.textContent=t.unread;name.appendChild(badge)}
-                var sub=document.createElement('small');sub.textContent=(t.username||'')+' • '+(t.lastMessage||'')+' • '+date(t.updatedUtc);item.appendChild(sub);
-                item.onclick=function(){conversation=t.id;document.getElementById('chatTitle').textContent=t.name||t.username; loadMessages(true);loadThreads();};box.appendChild(item);
-                if(t.id===conversation)document.getElementById('chatTitle').textContent=t.name||t.username;
+                var avatar=document.createElement('span');avatar.className='support-avatar';avatar.textContent=(t.name||t.username||'؟').trim().charAt(0);
+                var dot=document.createElement('span');dot.className='support-dot'+(t.online?' online':'');avatar.appendChild(dot);item.appendChild(avatar);
+                var main=document.createElement('span');main.className='support-thread-main';var top=document.createElement('span');top.className='support-thread-top';
+                var name=document.createElement('strong');name.textContent=t.name||t.username;top.appendChild(name);var time=document.createElement('time');time.textContent=shortDate(t.updatedUtc);top.appendChild(time);main.appendChild(top);
+                var preview=document.createElement('div');preview.className='support-thread-preview';preview.textContent=t.lastMessage||'گفتگو را باز کنید';main.appendChild(preview);
+                var meta=document.createElement('div');meta.className='support-thread-meta';var state=document.createElement('span');state.textContent=t.online?'● آنلاین':'○ آفلاین';main.appendChild(meta);meta.appendChild(state);
+                if(t.unread){var count=document.createElement('span');count.className='support-count';count.textContent=t.unread;meta.appendChild(count)}item.appendChild(main);
+                item.onclick=function(){conversation=t.id;currentUser=t.userId;document.getElementById('chatTitle').textContent=t.name||t.username;setStatus(t.online);loadMessages(true);loadThreads()};
+                if(t.id===conversation){currentUser=t.userId;document.getElementById('chatTitle').textContent=t.name||t.username;setStatus(t.online)}box.appendChild(item);
             });
-        } catch(e) {alertError(e.message)}
-    }
-    async function loadFiles() {
-        if(!admin)return;
-        try {var files=await request('Attachments',{search:document.getElementById('searchFiles').value.trim(),page:filesPage});var box=document.getElementById('fileList');box.textContent='';document.getElementById('filesPage').textContent=filesPage;document.getElementById('filesPrev').disabled=filesPage===1;document.getElementById('filesNext').disabled=files.length<50;
-            if(!files.length)box.textContent='پیوستی یافت نشد.';
-            files.forEach(function(f){var row=document.createElement('div');row.className='support-file';var desc=document.createElement('span');
-                desc.textContent=f.fileName+' — '+f.name+' ('+f.username+') • '+date(f.createdUtc)+' • '+Math.ceil(f.size/1024)+' KB';row.appendChild(desc);
-                var link=document.createElement('a');link.href=url('Download',{id:f.messageId});link.textContent='دانلود';row.appendChild(link);box.appendChild(row);});
-        } catch(e){alertError(e.message)}
-    }
-    document.getElementById('attachFile').onchange=function(){document.getElementById('fileName').textContent=this.files[0]?.name||'فایل انتخاب نشده';};
-    document.getElementById('sendForm').onsubmit=async function(event){event.preventDefault();if(!conversation){alertError('ابتدا یک گفتگو را انتخاب کنید.');return}
+        }catch(e){notice(e.message)}}
+    async function supportStatus(){try{var value=await request('Presence');if(!admin)setStatus(value.supportOnline);}catch(_){}}
+    async function send(form){if(sending)return;if(!conversation){notice('ابتدا یک گفتگو را انتخاب کنید.');return}sending=true;
         var button=document.getElementById('sendButton');button.disabled=true;
-        try{var form=new FormData(this);form.set('conversationId',conversation);await request('Send',null,form);this.reset();document.getElementById('fileName').textContent='فایل انتخاب نشده';await loadMessages(false);if(admin){loadThreads();loadFiles()}}
-        catch(e){alertError(e.message)}finally{button.disabled=false}
-    };
-    if(admin){
-        document.getElementById('searchThreads').oninput=function(){clearTimeout(searchTimer);threadsPage=1;searchTimer=setTimeout(loadThreads,300)};
-        document.getElementById('searchFiles').oninput=function(){clearTimeout(searchTimer);filesPage=1;searchTimer=setTimeout(loadFiles,300)};
-        document.getElementById('saveSettings').onclick=async function(){var form=new FormData();form.set('__RequestVerificationToken',document.querySelector('#sendForm input[name=__RequestVerificationToken]').value);
-            form.set('enabled',document.getElementById('chatEnabled').checked);form.set('attachments',document.getElementById('filesEnabled').checked);
-            try{await request('SaveSettings',null,form);root.dataset.enabled=String(document.getElementById('chatEnabled').checked);
-                document.getElementById('messageBody').disabled=root.dataset.enabled!=='true';document.getElementById('sendButton').disabled=root.dataset.enabled!=='true';
-                document.getElementById('attachLabel').style.display=document.getElementById('filesEnabled').checked?'':'none';alertError('تنظیمات ذخیره شد.');}catch(e){alertError(e.message)} };
-        document.getElementById('threadsPrev').onclick=function(){threadsPage=Math.max(1,threadsPage-1);loadThreads()};
-        document.getElementById('threadsNext').onclick=function(){threadsPage++;loadThreads()};
-        document.getElementById('filesPrev').onclick=function(){filesPage=Math.max(1,filesPage-1);loadFiles()};
-        document.getElementById('filesNext').onclick=function(){filesPage++;loadFiles()};
-        loadThreads();loadFiles();
-    }
-    if(admin || root.dataset.enabled==='true')loadMessages(true);
-    if(window.signalR) {var connection=new signalR.HubConnectionBuilder().withUrl('/supportChatHub').build();
-        connection.on('ChatChanged',function(id){if(!id||id===conversation)loadMessages(false);if(admin){loadThreads();loadFiles();}});
-        function connect(){connection.start().then(function(){document.getElementById('supportConnection').textContent='متصل';})
-            .catch(function(){document.getElementById('supportConnection').textContent='بروزرسانی دوره‌ای';setTimeout(connect,10000);});}
-        connection.onclose(function(){document.getElementById('supportConnection').textContent='در حال اتصال مجدد';setTimeout(connect,5000);});connect();
-    }
-    setInterval(function(){if(admin || root.dataset.enabled==='true')loadMessages(false);if(admin)loadThreads();},12000);
+        try{form.set('conversationId',conversation);await request('Send',null,form);document.getElementById('sendForm').reset();document.getElementById('fileChip').hidden=true;await loadMessages(false);if(admin)loadThreads()}
+        catch(e){notice(e.message)}finally{sending=false;button.disabled=root.dataset.enabled!=='true'}}
+    var input=document.getElementById('attachFile');input.onchange=function(){var file=input.files[0];if(file&&file.size>10*1024*1024){notice('حجم فایل باید کمتر از ۱۰ مگابایت باشد.');input.value='';file=null}
+        document.getElementById('fileChip').hidden=!file;if(file)document.getElementById('fileName').textContent=file.name;};
+    document.getElementById('clearFile').onclick=function(){input.value='';document.getElementById('fileChip').hidden=true};
+    var picker=document.getElementById('stickerPicker'),grid=document.getElementById('stickerGrid'),stickerButton=document.getElementById('stickerButton');
+    stickers.forEach(function(symbol){var button=document.createElement('button');button.type='button';button.textContent=symbol;button.setAttribute('aria-label','ارسال استیکر '+symbol);
+        button.onclick=function(){picker.classList.remove('open');stickerButton.setAttribute('aria-expanded','false');var form=new FormData(document.getElementById('sendForm'));form.set('body',stickerPrefix+symbol);form.delete('attachment');send(form)};grid.appendChild(button)});
+    stickerButton.onclick=function(){var open=picker.classList.toggle('open');stickerButton.setAttribute('aria-expanded',String(open))};
+    document.addEventListener('click',function(event){if(!picker.contains(event.target)&&!stickerButton.contains(event.target)){picker.classList.remove('open');stickerButton.setAttribute('aria-expanded','false')}});
+    document.getElementById('messageBody').onkeydown=function(e){if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();document.getElementById('sendForm').requestSubmit()}};
+    document.getElementById('sendForm').onsubmit=function(e){e.preventDefault();send(new FormData(this))};
+    if(admin){document.getElementById('searchThreads').oninput=function(){clearTimeout(searchTimer);threadsPage=1;searchTimer=setTimeout(loadThreads,300)};
+        document.getElementById('threadsPrev').onclick=function(){threadsPage=Math.max(1,threadsPage-1);loadThreads()};document.getElementById('threadsNext').onclick=function(){threadsPage++;loadThreads()};loadThreads();
+        if(!conversation)empty('از فهرست سمت راست یک گفتگو را انتخاب کنید.');}
+    if(conversation)loadMessages(true);supportStatus();
+    if(window.signalR){var connection=new signalR.HubConnectionBuilder().withUrl('/supportChatHub').build();
+        connection.on('ChatChanged',function(id){if(id===conversation)loadMessages(false);if(admin)loadThreads()});
+        connection.on('PresenceChanged',function(id,online){if(admin){if(id===currentUser)setStatus(online);loadThreads()}});
+        connection.on('SupportPresenceChanged',function(online){if(!admin)setStatus(online)});
+        function connect(){connection.start().then(supportStatus).catch(function(){setTimeout(connect,10000)})}
+        connection.onclose(function(){if(!admin)setStatus(false);setTimeout(connect,5000)});connect();}
+    setInterval(function(){if(conversation)loadMessages(false);if(admin)loadThreads();else supportStatus()},15000);
 })();
 </script>
 }
