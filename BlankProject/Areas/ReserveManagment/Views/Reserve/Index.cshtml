@@ -1631,7 +1631,7 @@
             updateSelectionCount();
 
             var result = document.getElementById('reserve-result');
-            if (result) {
+            if (result && !(@(faceMealMode && faceAutoPrint ? "true" : "false") && result.dataset.kind === 'success')) {
                 swal({
                     title: result.dataset.kind === 'success' ? 'عملیات با موفقیت انجام شد' : 'عملیات انجام نشد',
                     text: result.dataset.message,
