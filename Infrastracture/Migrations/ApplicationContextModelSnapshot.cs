@@ -862,6 +862,23 @@ namespace Infrastracture.Migrations
                     b.ToTable("Person");
                 });
 
+            modelBuilder.Entity("Domain.Entities.FoodReservation.FoodReservationBlacklist", b =>
+                {
+                    b.Property<long>("UserId").HasColumnType("bigint");
+                    b.Property<long>("ResetAfterDetailId").HasColumnType("bigint");
+                    b.Property<DateTime?>("BlockedAtUtc").HasColumnType("datetime2");
+                    b.HasKey("UserId");
+                    b.ToTable("FoodReservationBlacklists");
+                });
+
+            modelBuilder.Entity("Domain.Entities.FoodReservation.FoodBlacklistSetting", b =>
+                {
+                    b.Property<int>("Id").HasColumnType("int");
+                    b.Property<int>("Threshold").HasColumnType("int");
+                    b.HasKey("Id");
+                    b.ToTable("FoodBlacklistSettings");
+                });
+
             modelBuilder.Entity("Domain.Entities.GuestExtraFoodRequest", b =>
                 {
                     b.Property<long>("Id")

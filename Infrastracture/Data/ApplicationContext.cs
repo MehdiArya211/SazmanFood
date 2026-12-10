@@ -36,6 +36,11 @@ namespace Infrastructure.Data
                 .IsUnique()
                 .HasFilter("[TicketNumber] IS NOT NULL AND [TicketDate] IS NOT NULL");
 
+            modelBuilder.Entity<FoodReservationBlacklist>().HasKey(x => x.UserId);
+            modelBuilder.Entity<FoodReservationBlacklist>().Property(x => x.UserId).ValueGeneratedNever();
+            modelBuilder.Entity<FoodBlacklistSetting>().HasKey(x => x.Id);
+            modelBuilder.Entity<FoodBlacklistSetting>().Property(x => x.Id).ValueGeneratedNever();
+
             #endregion
 
             #region رفتار پیش‌فرض حذف
@@ -492,6 +497,8 @@ namespace Infrastructure.Data
         #region FoodReserve
         public DbSet<FoodReserve> FoodReserves { get; set; }
         public DbSet<FoodReserveDetail> FoodReserveDetails { get; set; }
+        public DbSet<FoodReservationBlacklist> FoodReservationBlacklists { get; set; }
+        public DbSet<FoodBlacklistSetting> FoodBlacklistSettings { get; set; }
 
         #endregion
 

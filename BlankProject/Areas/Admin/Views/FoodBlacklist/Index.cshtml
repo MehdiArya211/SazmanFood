@@ -1,0 +1,18 @@
+@model List<Food.Areas.Admin.Controllers.FoodBlacklistController.FoodBlacklistRow>
+@{ ViewData["Title"] = "فهرست سیاه رزرو غذا"; Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml"; }
+<div class="col-md-10 col-md-offset-1"><div class="card"><div class="card-content">
+<h3>فهرست سیاه رزرو غذا</h3>
+<p>هر وعده‌ای که تاریخ آن گذشته و ژتونش چاپ نشده، یک مورد حساب می‌شود. حذف فرد، شمارش او را از نو آغاز می‌کند.</p>
+<form asp-action="SaveThreshold" method="post">@Html.AntiForgeryToken()
+<label for="threshold">تعداد مجاز رزرو بدون چاپ ژتون</label>
+<input id="threshold" type="number" min="1" max="100" name="threshold" value="@ViewBag.Threshold" required />
+<button class="btn btn-primary" type="submit">ذخیره تنظیمات</button></form>
+<table class="table table-striped"><thead><tr><th>نام</th><th>نام کاربری</th><th>موارد بدون چاپ</th><th>عملیات</th></tr></thead><tbody>
+@foreach (var person in Model)
+{
+<tr><td>@person.Name</td><td>@person.Username</td><td>@person.Missed</td><td>
+<form asp-action="Remove" method="post">@Html.AntiForgeryToken()<input name="userId" type="hidden" value="@person.UserId" />
+<button class="btn btn-danger btn-sm" type="submit">حذف از فهرست سیاه</button></form></td></tr>
+}
+</tbody></table>
+</div></div></div>
