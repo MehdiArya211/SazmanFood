@@ -63,6 +63,9 @@ namespace Food.Areas.ReserveManagment.Controllers
             if (user == null)
                 return RedirectToAction("IndexZP", "Authentication", new { area = "" });
 
+            if (HttpContext.Session.GetString("VerifiedFaceLogin") == "true" &&
+                _constantManager.GetFoodTimingPolicy().FaceCurrentMealEnabled)
+            { week = 0; day = 0; }
             long currentUserId = user.Id;
             if (_blacklist.IsBlocked(currentUserId))
             {
@@ -108,6 +111,20 @@ namespace Food.Areas.ReserveManagment.Controllers
                     slot.Date.Date >= weekStartDate && slot.Date.Date <= weekEndDate).ToHashSet();
 
             var timingPolicy = _constantManager.GetFoodTimingPolicy();
+            var faceMode = HttpContext.Session.GetString("VerifiedFaceLogin") == "true" &&
+                timingPolicy.FaceCurrentMealEnabled;
+            var currentMeal = faceMode ? timingPolicy.CurrentMealCode(now.TimeOfDay) : 0;
+            if (faceMode)
+            {
+                week = 0;
+                selectedDay = todayCode;
+                ViewBag.SelectedDay = selectedDay;
+                ViewBag.FaceCurrentMeal = currentMeal;
+                ViewBag.FaceAutoPrint = HttpContext.Session.GetString("FaceMealInitialVisit") == "1" ||
+                    TempData.ContainsKey("FaceMealPrintAfterSave");
+                HttpContext.Session.Remove("FaceMealInitialVisit");
+                TempData.Remove("FaceMealPrintAfterSave");
+            }
             var slotsBeforeTiming = reservableSlots.Count;
             reservableSlots.RemoveWhere(slot =>
                 !FoodTimingRules.CanReserve(
@@ -205,7 +222,10 @@ namespace Food.Areas.ReserveManagment.Controllers
                 .Where(d => dayCodes.TryGetValue(d.DayId, out var code) && code >= 1 && code <= 7 &&
                     (freeReservationEnabled || printSlots!.Contains((weekStartDate.AddDays(code - 1).Date, d.MealId))) &&
                     (TicketPrintPrivilege.IsUnrestricted(user) || d.PrintCount < printPolicy.MaxPrintCount) &&
-                    FoodTimingRules.CanPrint(printPolicy, weekStartDate.AddDays(code - 1), now, out _))
+                    (faceMode
+                        ? currentMeal != 0 && weekStartDate.AddDays(code - 1).Date == now.Date &&
+                          _mealManager.GetAll().Any(m => m.Id == d.MealId && m.Code == currentMeal)
+                        : FoodTimingRules.CanPrint(printPolicy, weekStartDate.AddDays(code - 1), now, out _)))
                 .Select(d => d.Id).ToHashSet();
             ViewBag.CancellableDetailIds = (existingReserveDetails ?? new List<FoodReserveDetail>())
                 .Where(d => dayCodes.TryGetValue(d.DayId, out var code) && code >= 1 && code <= 7 &&
@@ -319,6 +339,14 @@ namespace Food.Areas.ReserveManagment.Controllers
                         .ToHashSet();
 
                 var timingPolicy = _constantManager.GetFoodTimingPolicy();
+                if (HttpContext.Session.GetString("VerifiedFaceLogin") == "true" && timingPolicy.FaceCurrentMealEnabled)
+                {
+                    var code = timingPolicy.CurrentMealCode(now.TimeOfDay);
+                    if (code == 0 || week != 0 || selectedDay != diff + 1)
+                        return BadRequest("در حال حاضر وعده‌ای برای رزرو باز نیست.");
+                    var allowedMealIds = _mealManager.GetAll().Where(x => x.Code == code).Select(x => x.Id).ToHashSet();
+                    reservableSlots.RemoveWhere(slot => slot.Date.Date != now.Date || !allowedMealIds.Contains(slot.MealId));
+                }
                 var slotsBeforeTiming = reservableSlots.Count;
                 reservableSlots.RemoveWhere(slot =>
                     !FoodTimingRules.CanReserve(
@@ -508,6 +536,9 @@ namespace Food.Areas.ReserveManagment.Controllers
                 if (result.Status)
                 {
                     TempData["Success"] = "برنامه غذایی با موفقیت ثبت شد.";
+                    if (HttpContext.Session.GetString("VerifiedFaceLogin") == "true" &&
+                        timingPolicy.FaceCurrentMealEnabled)
+                        TempData["FaceMealPrintAfterSave"] = "1";
 
                     try
                     {
