@@ -1,7 +1,7 @@
 (function () {
     'use strict';
     var form = document.getElementById('pp-form');
-    if (!form) return;
+    if (form) {
     var input = document.getElementById('pp-photo');
     var code = document.getElementById('pp-personnel-code');
     var preview = document.getElementById('pp-photo-preview');
@@ -64,6 +64,8 @@
         button.disabled = true; button.textContent = 'در حال ثبت…';
         document.getElementById('pp-save-status').textContent = 'لطفاً تا پایان ثبت صبر کنید.';
     });
+    updateName();
+    }
     document.querySelectorAll('.pp-delete-form').forEach(function (deleteForm) {
         deleteForm.addEventListener('submit', function (event) {
             if (!window.confirm('عکس و پروندهٔ «' + deleteForm.dataset.name + '» حذف شود؟ این کار قابل بازگشت نیست.')) event.preventDefault();
@@ -80,15 +82,16 @@
     });
     document.getElementById('pp-preview-close').addEventListener('click', function () { dialog.close(); });
     dialog.addEventListener('close', function () { fullPhoto.removeAttribute('src'); });
-    window.addEventListener('pagehide', function () { if (objectUrl) URL.revokeObjectURL(objectUrl); });
-    window.addEventListener('pageshow', function (event) {
-        if (event.persisted) {
-            submitting = false;
-            var button = document.getElementById('pp-submit');
-            button.disabled = false; button.textContent = 'ثبت عکس و اطلاعات';
-            document.getElementById('pp-save-status').textContent = '';
-            resetPhoto('برای ثبت تازه، عکس را دوباره انتخاب کنید.');
-        }
-    });
-    updateName();
+    if (form) {
+        window.addEventListener('pagehide', function () { if (objectUrl) URL.revokeObjectURL(objectUrl); });
+        window.addEventListener('pageshow', function (event) {
+            if (event.persisted) {
+                submitting = false;
+                var button = document.getElementById('pp-submit');
+                button.disabled = false; button.textContent = 'ثبت عکس و اطلاعات';
+                document.getElementById('pp-save-status').textContent = '';
+                resetPhoto('برای ثبت تازه، عکس را دوباره انتخاب کنید.');
+            }
+        });
+    }
 })();

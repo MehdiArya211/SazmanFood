@@ -10,7 +10,7 @@
 <main class="pp" dir="rtl">
     <header class="pp-hero">
         <span class="pp-hero-icon"><i class="fa fa-id-card-o" aria-hidden="true"></i></span>
-        <div><span class="pp-eyebrow">عکس و اطلاعات پرسنلی</span><h1>ثبت عکس پرسنل</h1><p>مشخصات را وارد کنید، عکس را بررسی کنید و پرونده را ثبت کنید.</p></div>
+        <div><span class="pp-eyebrow">عکس و اطلاعات پرسنلی</span><h1>ثبت عکس پرسنل</h1><p>@(Model.IsAdmin ? "فهرست عکس‌های ثبت‌شدهٔ پرسنل و گزارش آن را ببینید." : "مشخصات حساب شما به‌صورت خودکار تکمیل شده است؛ عکس خود را بررسی و ثبت کنید.")</p></div>
         @if (Model.IsAdmin)
         { <a class="pp-button pp-light" href="@Url.Action("Export")"><i class="fa fa-file-excel-o" aria-hidden="true"></i> گزارش کلی Excel</a> }
     </header>
@@ -26,21 +26,21 @@
             <div><h2>ثبت شما انجام شده است</h2><p>هر رزروکنندهٔ غذا فقط یک‌بار می‌تواند اطلاعات و عکس خودش را ثبت کند. ثبت شما محفوظ است و امکان ثبت دوباره، ویرایش یا حذف آن از این حساب وجود ندارد.</p></div>
         </section>
     }
-    else
+    else if (Model.CanSubmit)
     {
     <section class="pp-panel" aria-labelledby="pp-form-title">
-        <div class="pp-heading"><div><h2 id="pp-form-title">@(Model.IsAdmin ? "ثبت پروندهٔ پرسنل" : "ثبت اطلاعات و عکس خودتان")</h2><p>@(Model.IsAdmin ? "عکس و مشخصات چهار فیلد الزامی را ثبت کنید." : "این فرم فقط یک‌بار قابل ثبت است؛ نام و کد حساب شما برای ثبت اطلاعات خودتان آماده شده است.")</p></div><span class="pp-badge">۴ فیلد ضروری</span></div>
+        <div class="pp-heading"><div><h2 id="pp-form-title">ثبت عکس خودتان</h2><p>نام و کد پرسنلی از حساب شما دریافت شده‌اند و قابل ویرایش نیستند. ثبت عکس فقط یک‌بار انجام می‌شود.</p></div><span class="pp-badge">عکس ضروری</span></div>
         <form asp-action="Save" method="post" enctype="multipart/form-data" id="pp-form">
             @Html.AntiForgeryToken()
             <div class="pp-form-grid">
                 <div class="pp-fields">
                     <div class="pp-two-fields">
-                        <div class="pp-field"><label for="pp-first-name">نام <span aria-hidden="true">*</span></label><input id="pp-first-name" name="FirstName" value="@Model.Form.FirstName" required maxlength="80" autocomplete="given-name" placeholder="نام را وارد کنید" readonly="@(!Model.IsAdmin)" />@Html.ValidationMessage("FirstName")</div>
-                        <div class="pp-field"><label for="pp-last-name">نام خانوادگی <span aria-hidden="true">*</span></label><input id="pp-last-name" name="LastName" value="@Model.Form.LastName" required maxlength="80" autocomplete="family-name" placeholder="نام خانوادگی را وارد کنید" readonly="@(!Model.IsAdmin)" />@Html.ValidationMessage("LastName")</div>
+                        <div class="pp-field"><label for="pp-first-name">نام</label><input id="pp-first-name" value="@Model.Form.FirstName" readonly aria-readonly="true" /></div>
+                        <div class="pp-field"><label for="pp-last-name">نام خانوادگی</label><input id="pp-last-name" value="@Model.Form.LastName" readonly aria-readonly="true" /></div>
                     </div>
-                    <div class="pp-field"><label for="pp-personnel-code">کد پرسنلی <span aria-hidden="true">*</span></label><input id="pp-personnel-code" name="PersonnelCode" value="@Model.Form.PersonnelCode" required maxlength="20" inputmode="numeric" pattern="[0-9]{1,20}" dir="ltr" autocomplete="off" placeholder="مثال: 009503599" aria-describedby="pp-code-help" readonly="@(!Model.IsAdmin)" />@Html.ValidationMessage("PersonnelCode")<small id="pp-code-help">@(!Model.IsAdmin ? "کد از حساب کاربری شما دریافت شده و قابل تغییر نیست." : "کد را دقیق وارد کنید؛ صفرهای ابتدای آن حفظ می‌شوند.")</small></div>
+                    <div class="pp-field"><label for="pp-personnel-code">کد پرسنلی</label><input id="pp-personnel-code" value="@Model.Form.PersonnelCode" dir="ltr" readonly aria-readonly="true" aria-describedby="pp-code-help" />@Html.ValidationMessage("PersonnelCode")<small id="pp-code-help">کد از حساب کاربری شما دریافت شده و قابل تغییر نیست.</small></div>
                     <div class="pp-filename"><i class="fa fa-file-image-o" aria-hidden="true"></i><div><span>نام عکس پس از ثبت</span><strong id="pp-filename" dir="ltr">کد پرسنلی + پسوند عکس</strong></div></div>
-                    <p class="pp-help"><i class="fa fa-info-circle" aria-hidden="true"></i>@(Model.IsAdmin ? "هر کد پرسنلی فقط یک پرونده دارد. عکس و مشخصات را پیش از ثبت بررسی کنید." : "ثبت فقط یک‌بار انجام می‌شود؛ قبل از ارسال، عکس و مشخصات را بررسی کنید.")</p>
+                    <p class="pp-help"><i class="fa fa-info-circle" aria-hidden="true"></i>ثبت فقط یک‌بار انجام می‌شود؛ قبل از ارسال، عکس را بررسی کنید.</p>
                     <div class="pp-save-row"><button type="submit" id="pp-submit" class="pp-button"><i class="fa fa-check" aria-hidden="true"></i> ثبت عکس و اطلاعات</button><span id="pp-save-status" role="status" aria-live="polite"></span></div>
                 </div>
                 <div class="pp-photo-field">

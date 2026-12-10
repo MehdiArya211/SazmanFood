@@ -70,6 +70,10 @@
                         <p>عیب‌یابی چاپگر سرور</p>
                     </a>
                 </li>
+                @if (ViewBag.AddPersonnelPhotosShortcut == true)
+                {
+                    <li class="nav-item"><a class="nav-link" href="/Admin/PersonnelPhotos/Index"><i class="material-icons">portrait</i><p>عکس پرسنل و گزارش</p></a></li>
+                }
                 <li class="nav-item">
                     <a class="nav-link" href="/Admin/FoodIcons/Index">
                         <i class="material-icons">restaurant_menu</i>
@@ -79,6 +83,11 @@
             </ul>
         </div>
     </li>
+}
+
+@if (rootMenu && ViewBag.AddPersonnelPhotosShortcut == true && ViewBag.CanControlQuota != true)
+{
+    <li class="nav-item"><a class="nav-link" href="/Admin/PersonnelPhotos/Index"><i class="material-icons">portrait</i><p>ثبت عکس پرسنلی من</p></a></li>
 }
 
 @if (rootMenu && ViewBag.AddReserveShortcut == true)
