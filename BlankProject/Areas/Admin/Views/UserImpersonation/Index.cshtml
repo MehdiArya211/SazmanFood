@@ -2,18 +2,82 @@
     ViewData["Title"] = "ورود به جای کاربر";
     Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
 }
-<div class="col-md-8 col-md-offset-2">
+<div class="col-md-10 col-md-offset-1">
     <div class="card"><div class="card-content">
         <h3>ورود به جای کاربر</h3>
-        <p>با رمز همین حساب مدیر، نام کاربری مقصد را باز کنید. تا زمانی که به حساب مدیر برنگردید، تغییرات با دسترسی کاربر مقصد انجام می‌شود.</p>
-        <form asp-action="Start" method="post">
+        <p>کاربر را از فهرست انتخاب کنید. برای ورود، رمز همین حساب مدیر لازم است. تغییرات بعد از ورود با دسترسی کاربر انتخاب شده انجام می‌شود.</p>
+        <div class="form-group">
+            <label for="userSearch">جستجوی نام، نام کاربری یا کد پرسنلی</label>
+            <input id="userSearch" class="form-control" autocomplete="off" placeholder="نام یا کد پرسنلی را بنویسید" />
+        </div>
+        <div class="table-responsive">
+            <table class="table table-striped table-hover">
+                <thead><tr><th>نام و نام خانوادگی</th><th>کد پرسنلی</th><th>نام کاربری</th><th>نقش</th><th>وضعیت</th><th>انتخاب</th></tr></thead>
+                <tbody id="userRows"><tr><td colspan="6">در حال دریافت کاربران...</td></tr></tbody>
+            </table>
+        </div>
+        <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+            <button type="button" class="btn btn-default" id="previousPage">قبلی</button>
+            <span id="pageInfo"></span>
+            <button type="button" class="btn btn-default" id="nextPage">بعدی</button>
+        </div>
+        <form asp-action="Start" method="post" id="impersonationForm">
             @Html.AntiForgeryToken()
             <div asp-validation-summary="All" class="text-danger"></div>
-            <label for="username">نام کاربری مقصد</label>
-            <input id="username" name="username" class="form-control" autocomplete="off" required />
-            <label for="adminPassword">رمز حساب مدیر</label>
-            <input id="adminPassword" name="adminPassword" type="password" class="form-control" autocomplete="current-password" required />
-            <button type="submit" class="btn btn-primary">ورود به جای کاربر</button>
+            <input type="hidden" name="targetId" id="targetId" />
+            <p id="selectedUser" aria-live="polite">هنوز کاربری انتخاب نشده است.</p>
+            <div class="form-group">
+                <label for="adminPassword">رمز حساب مدیر</label>
+                <input id="adminPassword" name="adminPassword" type="password" class="form-control" autocomplete="current-password" required />
+            </div>
+            <button type="submit" class="btn btn-primary">ورود به جای کاربر انتخاب شده</button>
         </form>
     </div></div>
 </div>
+<script>
+(function () {
+    var page = 1, total = 0, timer, request = 0;
+    var search = document.getElementById('userSearch');
+    var rows = document.getElementById('userRows');
+    var previous = document.getElementById('previousPage');
+    var next = document.getElementById('nextPage');
+    var selected = document.getElementById('selectedUser');
+    var target = document.getElementById('targetId');
+    function cell(tr, value) { var td = document.createElement('td'); td.textContent = value == null ? '—' : String(value); tr.appendChild(td); return td; }
+    function load() {
+        var sequence = ++request;
+        rows.innerHTML = '<tr><td colspan="6">در حال دریافت کاربران...</td></tr>';
+        fetch('@Url.Action("Users", "UserImpersonation", new { area = "Admin" })' + '?page=' + page + '&search=' + encodeURIComponent(search.value.trim()),
+            { credentials: 'same-origin' })
+            .then(function (response) { if (!response.ok) throw new Error(); return response.json(); })
+            .then(function (data) {
+                if (sequence !== request) return;
+                total = data.count;
+                rows.textContent = '';
+                if (!data.users.length) { var empty = document.createElement('tr'); cell(empty, 'کاربری یافت نشد.').colSpan = 6; rows.appendChild(empty); }
+                data.users.forEach(function (user) {
+                    var tr = document.createElement('tr');
+                    cell(tr, user.fullName); cell(tr, user.personCode); cell(tr, user.username); cell(tr, user.role);
+                    cell(tr, user.isEnabled ? 'فعال' : 'غیرفعال');
+                    var action = cell(tr, '');
+                    var button = document.createElement('button'); button.type = 'button'; button.className = 'btn btn-sm btn-primary';
+                    button.textContent = 'انتخاب'; button.disabled = !user.isEnabled;
+                    button.addEventListener('click', function () {
+                        target.value = user.id;
+                        selected.textContent = 'کاربر انتخاب شده: ' + (user.fullName || user.username) + ' | کد پرسنلی: ' + (user.personCode == null ? '—' : user.personCode) + ' | نقش: ' + (user.role || '—');
+                    });
+                    action.appendChild(button); rows.appendChild(tr);
+                });
+                document.getElementById('pageInfo').textContent = 'صفحه ' + page + ' از ' + Math.max(1, Math.ceil(total / 20)) + ' | ' + total + ' کاربر';
+                previous.disabled = page <= 1; next.disabled = page * 20 >= total;
+            }).catch(function () { if (sequence === request) rows.innerHTML = '<tr><td colspan="6">دریافت فهرست ناموفق بود. دوباره جستجو کنید.</td></tr>'; });
+    }
+    search.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(function () { page = 1; load(); }, 300); });
+    previous.addEventListener('click', function () { if (page > 1) { page--; load(); } });
+    next.addEventListener('click', function () { if (page * 20 < total) { page++; load(); } });
+    document.getElementById('impersonationForm').addEventListener('submit', function (event) {
+        if (!target.value) { event.preventDefault(); selected.textContent = 'ابتدا یک کاربر را از فهرست انتخاب کنید.'; }
+    });
+    load();
+})();
+</script>
