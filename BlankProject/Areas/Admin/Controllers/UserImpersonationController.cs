@@ -31,19 +31,41 @@ public sealed class UserImpersonationController(
         return View();
     }
 
-    [HttpPost]
-    [ValidateAntiForgeryToken]
-    public IActionResult Start(string username, string adminPassword)
+    [HttpGet]
+    public async Task<IActionResult> Users(string? search, int page = 1)
     {
         var current = HttpContext.Session.GetUser();
         if (current?.RoleId != RoleConstant.Admin || !current.IsEnabled ||
             HttpContext.Session.GetInt32(OriginalAdminKey).HasValue)
             return Forbid();
 
-        username = username?.Trim().ToLowerInvariant().ToEnglishNumber().ToPersianCharacter();
-        if (string.IsNullOrWhiteSpace(username) || string.IsNullOrWhiteSpace(adminPassword))
+        page = Math.Clamp(page, 1, 100000);
+        search = search?.Trim().ToEnglishNumber().ToPersianCharacter();
+        if (search?.Length > 100) return BadRequest();
+        var query = db.Users.AsNoTracking().Where(x => x.IsDeleted != true && x.RoleId != RoleConstant.Admin);
+        if (!string.IsNullOrWhiteSpace(search))
+            query = query.Where(x => x.Name.Contains(search) || x.Username.Contains(search) ||
+                (x.PersonCode.HasValue && x.PersonCode.Value.ToString().Contains(search)));
+        var count = await query.CountAsync();
+        var users = await query.OrderBy(x => x.Name).ThenBy(x => x.Id)
+            .Skip((page - 1) * 20).Take(20)
+            .Select(x => new { x.Id, fullName = x.Name, x.Username, x.PersonCode,
+                role = x.Role.Title, x.IsEnabled }).ToListAsync();
+        return Json(new { users, count, page, pageSize = 20 });
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public IActionResult Start(long targetId, string adminPassword)
+    {
+        var current = HttpContext.Session.GetUser();
+        if (current?.RoleId != RoleConstant.Admin || !current.IsEnabled ||
+            HttpContext.Session.GetInt32(OriginalAdminKey).HasValue)
+            return Forbid();
+
+        if (targetId <= 0 || string.IsNullOrWhiteSpace(adminPassword))
         {
-            ModelState.AddModelError("", "نام کاربری مقصد و رمز مدیر را وارد کنید.");
+            ModelState.AddModelError("", "کاربر مقصد و رمز مدیر را وارد کنید.");
             return View("Index");
         }
         if (HttpContext.Session.GetInt32(FailedAttemptsKey) >= 5)
@@ -67,7 +89,7 @@ public sealed class UserImpersonationController(
         }
 
         var target = db.Users.AsNoTracking()
-            .Where(x => x.Username == username && x.IsEnabled && x.IsDeleted != true &&
+            .Where(x => x.Id == targetId && x.IsEnabled && x.IsDeleted != true &&
                 x.RoleId != RoleConstant.Admin)
             .Select(UserSessionDTO.Selector).SingleOrDefault();
         if (target == null)
