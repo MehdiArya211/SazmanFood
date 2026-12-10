@@ -177,7 +177,7 @@ namespace BLL
                 return new FoodTimingPolicyDTO();
 
             var sections = setting.Value.Split('|');
-            if ((sections.Length != 3 && sections.Length != 5 && sections.Length != 6 && sections.Length != 7 && sections.Length != 8 && sections.Length != 9 && sections.Length != 10) ||
+            if ((sections.Length != 3 && sections.Length != 5 && sections.Length != 6 && sections.Length != 7 && sections.Length != 8 && sections.Length != 9 && sections.Length != 10 && sections.Length != 11) ||
                 !sections[0].StartsWith("p", StringComparison.Ordinal) ||
                 !sections[1].StartsWith("r", StringComparison.Ordinal))
             {
@@ -269,7 +269,7 @@ namespace BLL
                  reservationMessageSeconds < 1 || reservationMessageSeconds > 30))
                 throw new InvalidOperationException("مدت نمایش پیام رزرو باید بین ۱ تا ۳۰ ثانیه باشد.");
             var qrOptions = "q111";
-            if (sections.Length == 10)
+            if (sections.Length >= 10)
             {
                 qrOptions = sections[9];
                 if (qrOptions.Length != 4 || qrOptions[0] != 'q' ||
@@ -277,8 +277,24 @@ namespace BLL
                     throw new InvalidOperationException("تنظیمات QR ژتون معتبر نیست.");
             }
 
+            var faceTimes = new[] { "05:00", "08:00", "12:00", "16:00", "17:00", "21:00" };
+            var faceEnabled = false;
+            if (sections.Length == 11)
+            {
+                var faceParts = sections[10].Split(',');
+                if (faceParts.Length != 7 || (faceParts[0] != "a0" && faceParts[0] != "a1") ||
+                    faceParts.Skip(1).Any(x => !FoodTimingRules.TryReadTime(x, out _)))
+                    throw new InvalidOperationException("بازه‌های ورود چهره معتبر نیست.");
+                faceEnabled = faceParts[0] == "a1";
+                faceTimes = faceParts.Skip(1).ToArray();
+            }
+
             return new FoodTimingPolicyDTO
             {
+                FaceCurrentMealEnabled = faceEnabled,
+                BreakfastStartTime = faceTimes[0], BreakfastEndTime = faceTimes[1],
+                LunchStartTime = faceTimes[2], LunchEndTime = faceTimes[3],
+                DinnerStartTime = faceTimes[4], DinnerEndTime = faceTimes[5],
                 PrintTimeEnabled = printParts[0] == "1",
                 PrintStartTime = printParts[1],
                 MaxPrintCount = maxPrintCount,
@@ -308,6 +324,16 @@ namespace BLL
         {
             if (policy == null || !FoodTimingRules.TryReadTime(policy.PrintStartTime, out _))
                 return new BaseResult(false, "ساعت شروع چاپ ژتون باید در قالب HH:mm باشد.");
+
+            var faceTimes = new[] { policy.BreakfastStartTime, policy.BreakfastEndTime,
+                policy.LunchStartTime, policy.LunchEndTime, policy.DinnerStartTime, policy.DinnerEndTime };
+            if (faceTimes.Any(x => !FoodTimingRules.TryReadTime(x, out _)) ||
+                !(string.CompareOrdinal(faceTimes[0], faceTimes[1]) < 0 &&
+                  string.CompareOrdinal(faceTimes[1], faceTimes[2]) <= 0 &&
+                  string.CompareOrdinal(faceTimes[2], faceTimes[3]) < 0 &&
+                  string.CompareOrdinal(faceTimes[3], faceTimes[4]) <= 0 &&
+                  string.CompareOrdinal(faceTimes[4], faceTimes[5]) < 0))
+                return new BaseResult(false, "ساعت وعده‌ها باید در قالب HH:mm، مرتب و بدون هم‌پوشانی باشد.");
 
             if (policy.MaxPrintCount < 1 || policy.MaxPrintCount > 20)
                 return new BaseResult(false, "تعداد مجاز چاپ هر ژتون باید بین ۱ تا ۲۰ باشد.");
@@ -356,6 +382,9 @@ namespace BLL
                 (policy.QrForPersonalTickets ? "1" : "0") +
                 (policy.QrForGuestCodeTickets ? "1" : "0") +
                 (policy.QrForGuestBulkTickets ? "1" : "0");
+
+            serialized += "|a" + (policy.FaceCurrentMealEnabled ? "1" : "0") + "," +
+                string.Join(",", faceTimes);
 
             if (serialized.Length > 300)
                 return new BaseResult(false, "مقادیر تنظیمات زمان‌بندی بیش از حد مجاز است.");
