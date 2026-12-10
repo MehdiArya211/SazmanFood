@@ -112,3 +112,10 @@
         </a>
     </li>
 }
+
+@if (rootMenu && ViewBag.AddSupportChatShortcut == true)
+{
+    <li class="nav-item @(ViewBag.Controller == "supportchat" ? "active" : "")">
+        <a class="nav-link" href="/Admin/SupportChat/Index"><i class="material-icons">support_agent</i><p>گفتگوی آنلاین با پشتیبان</p></a>
+    </li>
+}
