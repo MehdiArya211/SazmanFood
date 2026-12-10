@@ -177,7 +177,7 @@ namespace BLL
                 return new FoodTimingPolicyDTO();
 
             var sections = setting.Value.Split('|');
-            if ((sections.Length != 3 && sections.Length != 5 && sections.Length != 6 && sections.Length != 7 && sections.Length != 8 && sections.Length != 9) ||
+            if ((sections.Length != 3 && sections.Length != 5 && sections.Length != 6 && sections.Length != 7 && sections.Length != 8 && sections.Length != 9 && sections.Length != 10) ||
                 !sections[0].StartsWith("p", StringComparison.Ordinal) ||
                 !sections[1].StartsWith("r", StringComparison.Ordinal))
             {
@@ -263,17 +263,28 @@ namespace BLL
                     faceLogoutDelaySeconds < 0 || faceLogoutDelaySeconds > 300)
                     throw new InvalidOperationException("تأخیر خروج پس از چاپ باید بین صفر تا ۳۰۰ ثانیه باشد.");
             }
-            if (sections.Length == 9 &&
+            if (sections.Length >= 9 &&
                 (!sections[8].StartsWith("n", StringComparison.Ordinal) ||
                  !int.TryParse(sections[8].Substring(1), out reservationMessageSeconds) ||
                  reservationMessageSeconds < 1 || reservationMessageSeconds > 30))
                 throw new InvalidOperationException("مدت نمایش پیام رزرو باید بین ۱ تا ۳۰ ثانیه باشد.");
+            var qrOptions = "q111";
+            if (sections.Length == 10)
+            {
+                qrOptions = sections[9];
+                if (qrOptions.Length != 4 || qrOptions[0] != 'q' ||
+                    qrOptions.Substring(1).Any(x => x != '0' && x != '1'))
+                    throw new InvalidOperationException("تنظیمات QR ژتون معتبر نیست.");
+            }
 
             return new FoodTimingPolicyDTO
             {
                 PrintTimeEnabled = printParts[0] == "1",
                 PrintStartTime = printParts[1],
                 MaxPrintCount = maxPrintCount,
+                QrForPersonalTickets = qrOptions[1] == '1',
+                QrForGuestCodeTickets = qrOptions[2] == '1',
+                QrForGuestBulkTickets = qrOptions[3] == '1',
                 LogoutFaceUserAfterPrint = logoutFaceUserAfterPrint,
                 FaceLogoutDelaySeconds = faceLogoutDelaySeconds,
                 ReservationMessageSeconds = reservationMessageSeconds,
@@ -341,6 +352,10 @@ namespace BLL
                 "|f" + (policy.LogoutFaceUserAfterPrint ? "1" : "0") +
                 "|d" + policy.FaceLogoutDelaySeconds +
                 "|n" + policy.ReservationMessageSeconds;
+            serialized += "|q" +
+                (policy.QrForPersonalTickets ? "1" : "0") +
+                (policy.QrForGuestCodeTickets ? "1" : "0") +
+                (policy.QrForGuestBulkTickets ? "1" : "0");
 
             if (serialized.Length > 300)
                 return new BaseResult(false, "مقادیر تنظیمات زمان‌بندی بیش از حد مجاز است.");

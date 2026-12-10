@@ -7,12 +7,66 @@
 <label for="threshold">تعداد مجاز رزرو بدون چاپ ژتون</label>
 <input id="threshold" type="number" min="1" max="100" name="threshold" value="@ViewBag.Threshold" required />
 <button class="btn btn-primary" type="submit">ذخیره تنظیمات</button></form>
-<table class="table table-striped"><thead><tr><th>نام</th><th>نام کاربری</th><th>موارد بدون چاپ</th><th>عملیات</th></tr></thead><tbody>
+<div class="row" style="margin:12px 0">
+    <button id="removeSelected" type="button" class="btn btn-warning">حذف انتخاب‌شده‌ها</button>
+    <button id="removeAll" type="button" class="btn btn-danger">حذف همه از فهرست سیاه</button>
+</div>
+<form id="removeBlacklistForm" asp-action="RemoveMany" method="post">
+@Html.AntiForgeryToken()
+<table id="foodBlacklistTable" class="table table-striped table-hover"><thead><tr>
+<th><input type="checkbox" id="selectAllBlacklist" aria-label="انتخاب همه" /></th>
+<th>نام</th><th>نام کاربری</th><th>موارد بدون چاپ</th><th>تاریخ ورود به فهرست</th><th>عملیات</th></tr></thead><tbody>
 @foreach (var person in Model)
 {
-<tr><td>@person.Name</td><td>@person.Username</td><td>@person.Missed</td><td>
-<form asp-action="Remove" method="post">@Html.AntiForgeryToken()<input name="userId" type="hidden" value="@person.UserId" />
-<button class="btn btn-danger btn-sm" type="submit">حذف از فهرست سیاه</button></form></td></tr>
+<tr><td><input type="checkbox" class="blacklist-row-check" name="userIds" value="@person.UserId" aria-label="انتخاب @person.Name" /></td>
+<td>@person.Name</td><td>@person.Username</td><td>@person.Missed</td><td>@person.BlockedAtUtc?.ToLocalTime().ToString("yyyy/MM/dd HH:mm")</td><td>
+<button class="btn btn-danger btn-sm remove-one" type="button" data-user-id="@person.UserId">حذف از فهرست سیاه</button></td></tr>
 }
-</tbody></table>
+</tbody></table></form>
 </div></div></div>
+@section Scripts {
+<script>
+(function () {
+    var table = $('#foodBlacklistTable').DataTable({
+        language: { url: '/assets/datatables/fa-lang.json' },
+        pagingType: 'full_numbers',
+        pageLength: 25,
+        order: [[3, 'desc']],
+        columnDefs: [{ targets: [0, 5], orderable: false, searchable: false }]
+    });
+    $('#selectAllBlacklist').on('change', function () {
+        table.rows({ search: 'applied' }).nodes().to$().find('.blacklist-row-check').prop('checked', this.checked);
+    });
+    $('#foodBlacklistTable').on('change', '.blacklist-row-check', function () {
+        if (!this.checked) $('#selectAllBlacklist').prop('checked', false);
+    });
+    function confirmAndSubmit(title, description) {
+        swal({ title: title, text: description, type: 'warning', showCancelButton: true, confirmButtonText: 'حذف', cancelButtonText: 'انصراف' })
+            .then(function (result) { if (result && !result.dismiss && result.value !== false) $('#removeBlacklistForm').trigger('submit'); });
+    }
+    $('#removeSelected').on('click', function () {
+        if (!$('#removeBlacklistForm .blacklist-row-check:checked').length) {
+            showNotification('ابتدا حداقل یک نفر را انتخاب کنید.', 'warning');
+            return;
+        }
+        confirmAndSubmit('حذف افراد انتخاب‌شده؟', 'شمارش موارد بدون چاپ این افراد از نو آغاز می‌شود.');
+    });
+    $('#removeAll').on('click', function () {
+        swal({ title: 'حذف همه افراد؟', text: 'تمام افراد فعلی از فهرست سیاه خارج می‌شوند و شمارششان از نو آغاز می‌شود.', type: 'warning', showCancelButton: true, confirmButtonText: 'حذف همه', cancelButtonText: 'انصراف' })
+            .then(function (result) {
+                if (!result || result.dismiss || result.value === false) return;
+                var form = $('#removeBlacklistForm');
+                form.find('input[name="removeAll"]').remove();
+                $('<input>', { type: 'hidden', name: 'removeAll', value: 'true' }).appendTo(form);
+                form.trigger('submit');
+            });
+    });
+    $('#foodBlacklistTable').on('click', '.remove-one', function () {
+        var form = $('#removeBlacklistForm');
+        form.find('.blacklist-row-check').prop('checked', false);
+        $('<input>', { type: 'hidden', name: 'userIds', value: $(this).data('user-id') }).appendTo(form);
+        confirmAndSubmit('حذف این فرد؟', 'شمارش موارد بدون چاپ او از نو آغاز می‌شود.');
+    });
+})();
+</script>
+}

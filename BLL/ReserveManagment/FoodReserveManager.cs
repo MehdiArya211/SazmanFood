@@ -1,6 +1,7 @@
 ﻿using Domain.Entities.FoodReservation;
 using DTO.Base;
 using DTO.Entities.FoodReservation;
+using BLL.Interface;
 using Infrastructure.Data;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Hosting;
@@ -27,6 +28,7 @@ namespace BLL.ReserveManagment
         private readonly string _configuredPrinterName;
         private readonly ApplicationContext _db;
         private readonly IWebHostEnvironment _webEnvironment;
+        private readonly IConstantManager _constantManager;
         private static readonly object PrintDiagnosticLock = new();
 
         public FoodReserveManager(
@@ -35,13 +37,15 @@ namespace BLL.ReserveManagment
             IFoodReserveDetailManager foodReserveDetailManager,
             IOptions<PrinterOptions> printerOptions,
             ILogger<FoodReserveManager> printLogger,
-            IWebHostEnvironment webEnvironment) : base(context, httpContextAccessor)
+            IWebHostEnvironment webEnvironment,
+            IConstantManager constantManager) : base(context, httpContextAccessor)
         {
             this.httpContextAccessor = httpContextAccessor;
             Session = httpContextAccessor.HttpContext?.Session;
             _foodReserveDetailManager = foodReserveDetailManager;
             _printLogger = printLogger;
             _webEnvironment = webEnvironment;
+            _constantManager = constantManager;
             _db = (ApplicationContext)context["ApplicationContext"];
 
             // هرگز بدون پیکربندی صریح به یک نام چاپگر قدیمی و احتمالاً
@@ -659,6 +663,7 @@ SELECT @@ROWCOUNT;";
         }
 
         private static readonly ConcurrentDictionary<long, byte> _printedFoodReserveDetailIds = new();
+        private sealed class QrDisabledException : Exception { }
 
         public async Task<BaseResult> PrintFoodReserveAsync(
             List<long> foodReserveDetaileIds,
@@ -799,6 +804,8 @@ SELECT @@ROWCOUNT;";
                      */
                     try
                     {
+                        if (!_constantManager.GetFoodTimingPolicy().QrForPersonalTickets)
+                            throw new QrDisabledException();
                         var personalCode =
                             user.PersonCode?
                                 .ToString() ??
@@ -929,6 +936,10 @@ SELECT @@ROWCOUNT;";
                                     new Bitmap(image);
                             }
                         }
+                    }
+                    catch (QrDisabledException)
+                    {
+                        qrBitmap = null;
                     }
                     catch (Exception qrException)
                     {

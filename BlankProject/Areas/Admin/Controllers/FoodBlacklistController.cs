@@ -54,5 +54,18 @@ public sealed class FoodBlacklistController(ApplicationContext db, FoodBlacklist
         return RedirectToAction(nameof(Index));
     }
 
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public IActionResult RemoveMany(long[] userIds, bool removeAll = false)
+    {
+        if (!IsAdmin()) return Forbid();
+        var ids = removeAll
+            ? db.FoodReservationBlacklists.Where(x => x.BlockedAtUtc != null).Select(x => x.UserId).ToList()
+            : (userIds ?? Array.Empty<long>()).Where(x => x > 0).Distinct().ToList();
+        foreach (var id in ids) service.Remove(id);
+        TempData["Success"] = ids.Count == 0 ? "موردی برای حذف انتخاب نشده است." : $"{ids.Count} نفر از فهرست سیاه حذف شدند.";
+        return RedirectToAction(nameof(Index));
+    }
+
     public record FoodBlacklistRow(long UserId, string Name, string Username, int Missed, DateTime? BlockedAtUtc);
 }

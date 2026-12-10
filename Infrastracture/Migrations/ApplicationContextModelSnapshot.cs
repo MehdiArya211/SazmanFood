@@ -933,6 +933,9 @@ namespace Infrastracture.Migrations
                     b.Property<DateTime?>("GuestBulkPrintedAtUtc")
                         .HasColumnType("datetime2");
 
+                    b.Property<string>("GuestBulkDeliveryKeyHash").HasMaxLength(64).HasColumnType("nvarchar(64)");
+                    b.Property<DateTime?>("GuestBulkDeliveredAtUtc").HasColumnType("datetime2");
+
                     b.Property<int?>("GuestPrintMode")
                         .HasColumnType("int");
 
@@ -1019,6 +1022,8 @@ namespace Infrastracture.Migrations
                     b.Property<long>("Id").ValueGeneratedOnAdd().HasColumnType("bigint");
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
                     b.Property<string>("Code").IsRequired().HasMaxLength(6).HasColumnType("nvarchar(6)");
+                    b.Property<string>("DeliveryKeyHash").HasMaxLength(64).HasColumnType("nvarchar(64)");
+                    b.Property<DateTime?>("DeliveredAtUtc").HasColumnType("datetime2");
                     b.Property<DateTime>("ExpiresAtUtc").HasColumnType("datetime2");
                     b.Property<DateTime>("IssuedAtUtc").HasColumnType("datetime2");
                     b.Property<long>("IssuedByUserId").HasColumnType("bigint");

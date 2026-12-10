@@ -17,6 +17,9 @@ namespace DTO.Base
 
         public bool BlockPastDays { get; set; } = false;
         public int MaxPrintCount { get; set; } = 3;
+        public bool QrForPersonalTickets { get; set; } = true;
+        public bool QrForGuestCodeTickets { get; set; } = true;
+        public bool QrForGuestBulkTickets { get; set; } = true;
 
         /// <summary>پس از چاپ مرورگری ژتون در نشست چهره، نشست کاربر بسته شود.</summary>
         public bool LogoutFaceUserAfterPrint { get; set; } = false;
