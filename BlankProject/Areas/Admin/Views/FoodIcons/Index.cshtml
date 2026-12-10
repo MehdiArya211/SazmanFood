@@ -1,139 +1,144 @@
 @{
-    ViewData["Title"] = "آیکون‌های غذا و تغذیه";
+    ViewData["Title"] = "کتابخانه آیکون‌های غذا و رستوران";
     Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
 }
-<div class="content" dir="rtl">
-    <div class="container-fluid">
-        <div class="card">
-            <div class="card-header card-header-icon" data-background-color="rose"><i class="material-icons">restaurant_menu</i></div>
-            <div class="card-content">
-                <h3 class="card-title">آیکون‌های غذا و تغذیه</h3>
-                <p>نام آیکون را کپی کنید و در فیلد «آیکون متریال» منو قرار دهید.</p>
-                <label for="food-icon-search">جستجوی فارسی یا نام آیکون</label>
-                <input id="food-icon-search" class="form-control" type="search" placeholder="مثلاً غذا، رستوران، قهوه، چاپ، restaurant" autocomplete="off" />
-                <p id="food-icon-count" class="text-muted" aria-live="polite" style="margin-top:12px"></p>
-                <div id="food-icon-grid" class="row"></div>
-                <p id="food-icon-empty" hidden>آیکونی با این عبارت پیدا نشد.</p>
-                <p id="food-icon-message" role="status" aria-live="polite"></p>
-            </div>
-        </div>
-    </div>
-</div>
+@section styles {
+<style>
+.food-library { direction:rtl; max-width:1420px; margin:0 auto 50px; padding:24px 18px; color:#263547; }
+.food-library * { box-sizing:border-box; }
+.food-hero { background:linear-gradient(115deg,#124d56,#198274); border-radius:20px; padding:26px 30px; color:white; box-shadow:0 12px 30px rgba(17,77,86,.18); }
+.food-hero h1 { font-size:26px; font-weight:700; margin:0 0 12px; color:white; }
+.food-hero p { margin:0; color:#ecfffa; line-height:1.9; }
+.food-toolbar { background:#fff; margin-top:18px; padding:20px; border:1px solid #e6eaed; border-radius:16px; box-shadow:0 6px 18px rgba(15,35,48,.05); }
+.food-toolbar label { display:block; font-weight:700; margin-bottom:9px; }
+.food-toolbar input { width:100%; height:48px; border:1px solid #ccd7db; border-radius:11px; padding:0 16px; background:#f8fafb; color:#263547; font-size:15px; outline:0; }
+.food-toolbar input:focus { border-color:#198274; box-shadow:0 0 0 3px rgba(25,130,116,.12); }
+.food-filters { display:flex; flex-wrap:wrap; gap:8px; margin-top:16px; }
+.food-filter { background:#f1f5f5; color:#38545a; border:1px solid transparent; border-radius:22px; padding:8px 14px; cursor:pointer; font:inherit; }
+.food-filter:hover,.food-filter:focus { border-color:#198274; }
+.food-filter.is-active { background:#147467; color:white; }
+.food-summary { margin:20px 4px 12px; color:#557075; }
+.food-group { margin:20px 0 30px; }
+.food-group h2 { font-size:19px; font-weight:700; margin:0 3px 15px; border-right:4px solid #dfaa57; padding-right:11px; color:#24464b; }
+.food-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(210px,1fr)); gap:14px; }
+.food-icon-card { position:relative; display:flex; align-items:center; gap:13px; width:100%; min-height:94px; text-align:right; direction:rtl; padding:15px; border:1px solid #e3eaec; border-radius:14px; background:white; color:#263547; cursor:pointer; box-shadow:0 4px 12px rgba(18,50,59,.05); font:inherit; transition:transform .15s,box-shadow .15s,border-color .15s; }
+.food-icon-card:hover,.food-icon-card:focus { transform:translateY(-2px); border-color:#148578; box-shadow:0 8px 22px rgba(18,83,76,.14); outline:0; }
+.food-icon-glyph { display:flex; align-items:center; justify-content:center; flex:0 0 48px; height:48px; border-radius:12px; background:#e9f6f2; color:#16806e; overflow:hidden; }
+.food-icon-glyph .material-icons { font-size:28px; width:30px; height:30px; line-height:30px; text-align:center; overflow:hidden; }
+.food-icon-text { display:block; min-width:0; flex:1; }
+.food-icon-title { display:block; font-size:14px; font-weight:700; line-height:1.5; }
+.food-icon-code { display:block; color:#60787d; direction:ltr; text-align:right; font-size:12px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-top:5px; }
+.food-icon-copy { color:#418d80; flex:0 0 18px; font-size:17px; }
+.food-empty { background:#fff; border:1px dashed #cbd9d9; border-radius:14px; padding:35px; text-align:center; }
+.food-toast { position:fixed; bottom:22px; left:22px; z-index:9999; border-radius:10px; padding:12px 18px; background:#184e48; color:white; box-shadow:0 8px 25px rgba(0,0,0,.2); max-width:90vw; }
+@@media (max-width:600px) { .food-library { padding:14px 10px; } .food-hero { padding:20px; } .food-hero h1 { font-size:20px; } .food-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px; } .food-icon-card { padding:10px; gap:8px; min-height:80px; } .food-icon-glyph { flex-basis:38px; height:38px; } .food-icon-title { font-size:12px; } .food-icon-copy { display:none; } }
+</style>
+}
+<main class="food-library">
+    <header class="food-hero">
+        <h1>کتابخانه آیکون‌های غذا و رستوران</h1>
+        <p>آیکون موردنظر را پیدا کنید و روی کارت بزنید؛ نام آمادهٔ استفاده در فیلد «آیکون متریال» منو کپی می‌شود.</p>
+    </header>
+    <section class="food-toolbar" aria-label="جستجو و دسته‌بندی آیکون‌ها">
+        <label for="food-icon-search">جستجو در آیکون‌ها</label>
+        <input id="food-icon-search" type="search" placeholder="مثلاً غذا، ژتون، رزرو، مهمان، چاپ یا نام انگلیسی آیکون" autocomplete="off" />
+        <div id="food-filters" class="food-filters" role="group" aria-label="دسته‌بندی‌ها"></div>
+    </section>
+    <div id="food-summary" class="food-summary" aria-live="polite"></div>
+    <div id="food-results"></div>
+    <p id="food-empty" class="food-empty" hidden>آیکونی با این عبارت پیدا نشد. واژهٔ دیگری جستجو کنید.</p>
+    <div id="food-toast" class="food-toast" role="status" aria-live="polite" hidden></div>
+</main>
 @section Scripts {
 <script>
 (function () {
-    // نام‌ها همان ligature مورد استفاده در فیلد MaterialIcon منو هستند.
-    var icons = [
-        ['restaurant', 'رستوران', 'غذا خوراک غذاخوری وعده'],
-        ['restaurant_menu', 'منوی غذا', 'منو خوراک غذاخوری'],
-        ['local_dining', 'غذاخوری', 'رستوران قاشق چنگال'],
-        ['local_restaurant', 'رستوران محلی', 'غذا غذاخوری'],
-        ['fastfood', 'فست فود', 'ساندویچ همبرگر غذا'],
-        ['lunch_dining', 'ناهار', 'غذا ساندویچ'],
-        ['dinner_dining', 'شام', 'غذا رستوران'],
-        ['breakfast_dining', 'صبحانه', 'غذا نان'],
-        ['brunch_dining', 'میان وعده', 'صبحانه ناهار غذا'],
-        ['ramen_dining', 'سوپ و غذا', 'نودل کاسه خوراک'],
-        ['rice_bowl', 'کاسه برنج', 'برنج غذا پلو'],
-        ['soup_kitchen', 'آشپزخانه سوپ', 'آش غذا خوراک'],
-        ['set_meal', 'سینی غذا', 'وعده ژتون غذا'],
-        ['flatware', 'قاشق و چنگال', 'ظروف غذاخوری'],
-        ['kitchen', 'آشپزخانه', 'پخت غذا یخچال'],
-        ['outdoor_grill', 'کباب‌پز', 'گریل پخت کباب'],
-        ['bakery_dining', 'نانوایی', 'نان غذا'],
-        ['cake', 'کیک', 'دسر شیرینی تولد'],
-        ['icecream', 'بستنی', 'دسر خوراکی'],
-        ['cookie', 'بیسکویت', 'شیرینی دسر'],
-        ['egg', 'تخم مرغ', 'صبحانه غذا'],
-        ['egg_alt', 'تخم مرغ دیگر', 'صبحانه غذا'],
-        ['coffee', 'قهوه', 'نوشیدنی کافه'],
-        ['local_cafe', 'کافه', 'قهوه نوشیدنی'],
-        ['free_breakfast', 'نوشیدنی گرم', 'چای قهوه صبحانه'],
-        ['emoji_food_beverage', 'چای', 'نوشیدنی گرم دمنوش'],
-        ['local_drink', 'نوشیدنی', 'آب لیوان'],
-        ['local_bar', 'لیوان نوشیدنی', 'نوشیدنی'],
-        ['liquor', 'بطری نوشیدنی', 'آب نوشیدنی'],
-        ['water_drop', 'آب', 'نوشیدنی قطره'],
-        ['local_pizza', 'پیتزا', 'غذا فست فود'],
-        ['takeout_dining', 'غذای بیرون‌بر', 'بسته بندی غذا'],
-        ['delivery_dining', 'ارسال غذا', 'تحویل پیک'],
-        ['room_service', 'سرو غذا', 'سینی خدمات'],
-        ['food_bank', 'بانک غذا', 'انبار تغذیه'],
-        ['storefront', 'فروشگاه غذا', 'فروش تغذیه'],
-        ['shopping_basket', 'سبد خرید', 'مواد غذایی فروش'],
-        ['shopping_cart', 'خرید', 'سبد غذا سفارش'],
-        ['inventory_2', 'بسته غذا', 'بسته بندی انبار'],
-        ['compost', 'محصول ارگانیک', 'سبزی تغذیه سالم'],
-        ['eco', 'برگ', 'گیاهی سبزی تغذیه سالم'],
-        ['spa', 'گیاه', 'سلامت تغذیه سبزی'],
-        ['nutrition', 'تغذیه', 'میوه سیب سلامت'],
-        ['health_and_safety', 'سلامت غذا', 'بهداشت تغذیه'],
-        ['monitor_weight', 'وزن', 'رژیم تغذیه سلامت'],
-        ['scale', 'ترازو', 'وزن تغذیه'],
-        ['event_available', 'رزرو غذا', 'تقویم وعده سفارش'],
-        ['event_note', 'برنامه غذایی', 'تقویم رزرو'],
-        ['receipt', 'رسید غذا', 'فیش ژتون قبض'],
-        ['receipt_long', 'ژتون', 'رسید فیش غذا'],
-        ['confirmation_number', 'بلیط غذا', 'ژتون کوپن'],
-        ['qr_code', 'کد QR', 'کیوآر ژتون بارکد'],
-        ['qr_code_scanner', 'اسکن QR', 'بارکد خوان ژتون'],
-        ['print', 'چاپ ژتون', 'پرینتر فیش رسید'],
-        ['people', 'مهمان‌ها', 'کاربران غذا'],
-        ['person', 'مهمان', 'کاربر'],
-        ['groups', 'گروه مهمان', 'کاربران تغذیه'],
-        ['no_food', 'بدون غذا', 'ممنوعیت غذا لیست سیاه'],
-        ['no_meals', 'وعده لغوشده', 'غذا لغو']
-    ];
+    // همه نام‌ها در فونت محلی Material Icons پروژه بررسی شده‌اند.
+    var groups = [{"title":"غذا و غذاخوری","icons":[["restaurant","رستوران","غذا خوراک"],["restaurant_menu","منوی غذا","فهرست خوراک"],["local_dining","غذاخوری","قاشق چنگال"],["local_restaurant","رستوران محلی","غذاخوری"],["fastfood","فست‌فود","ساندویچ برگر"],["local_pizza","پیتزا","فست‌فود"],["free_breakfast","صبحانه","چای نوشیدنی"],["local_cafe","کافه","قهوه چای"],["local_drink","نوشیدنی","آب لیوان"],["local_bar","لیوان","نوشیدنی"],["room_service","سرو غذا","سینی پذیرایی"],["cake","کیک و دسر","شیرینی"],["local_grocery_store","خواربار","مواد غذایی"],["local_convenience_store","فروشگاه مواد غذایی","سوپرمارکت"],["kitchen","آشپزخانه","پخت نگهداری"],["spa","گیاهی و سالم","تغذیه"],["eco","برگ و طبیعت","سبزی"]]},{"title":"رزرو و برنامه","icons":[["event_available","رزرو تأییدشده","غذا وعده"],["event","رویداد","تقویم"],["event_note","برنامه غذایی","تقویم یادداشت"],["event_busy","رزرو لغوشده","وعده"],["calendar_today","تقویم امروز","رزرو"],["today","امروز","تقویم"],["date_range","بازه تاریخ","برنامه"],["access_time","ساعت وعده","زمان"],["schedule","زمان‌بندی","وعده"],["alarm","یادآوری","وعده"],["alarm_on","هشدار فعال","یادآور"],["alarm_off","هشدار غیرفعال","یادآور"],["timer","تایمر پخت","زمان"],["query_builder","زمان سفارش","ساعت"],["history","سابقه رزرو","تاریخچه"],["update","به‌روزرسانی برنامه","رزرو"]]},{"title":"ژتون و تحویل","icons":[["receipt","رسید غذا","فیش ژتون"],["confirmation_number","ژتون","بلیط کوپن"],["local_activity","بلیط","ژتون"],["print","چاپ ژتون","پرینتر فیش"],["local_print_shop","مرکز چاپ","پرینتر"],["scanner","اسکنر","بارکدخوان"],["beenhere","تحویل تأییدشده","غذا"],["check_circle","دریافت غذا","تایید"],["done_all","تحویل کامل","دریافت"],["check_box","تیک دریافت","غذا"],["assignment_turned_in","ثبت تحویل","تایید"],["assignment_late","تحویل معوق","ژتون"],["assignment_return","عودت ژتون","بازگشت"],["remove_from_queue","حذف از صف","نوبت"],["local_shipping","ارسال غذا","تحویل"],["redeem","هدیه و بن","ژتون"],["card_giftcard","بن هدیه","کوپن"]]},{"title":"سفارش و فروش","icons":[["shopping_cart","سبد سفارش","خرید غذا"],["shopping_basket","سبد خرید","غذا"],["add_shopping_cart","افزودن به سبد","سفارش"],["remove_shopping_cart","حذف از سبد","سفارش"],["store","فروشگاه","بوفه"],["store_mall_directory","غرفه فروش","رستوران"],["shop","خرید","فروش"],["shop_two","سفارش‌ها","خرید"],["local_offer","تخفیف","پیشنهاد ویژه"],["loyalty","باشگاه مشتریان","امتیاز"],["payment","پرداخت","صورتحساب"],["credit_card","کارت بانکی","پرداخت"],["account_balance_wallet","کیف پول","اعتبار"],["monetization_on","مبلغ","قیمت"],["attach_money","هزینه","قیمت"],["local_atm","پرداخت نقدی","پول"]]},{"title":"انبار و تجهیزات","icons":[["ac_unit","سرمایش","یخچال"],["device_thermostat","دما","نگهداری"],["storage","انبار","موجودی"],["archive","بایگانی","انبار"],["unarchive","خروج از انبار","موجودی"],["inbox","ورودی انبار","موجودی"],["category","دسته‌بندی","کالا"],["view_list","فهرست کالا","موجودی"],["view_module","نمایش شبکه‌ای","کالا"],["linear_scale","اندازه‌گیری","وزن"],["straighten","خط‌کش","اندازه گیری"],["build","تعمیر تجهیزات","آشپزخانه"],["settings","تنظیمات دستگاه","تجهیزات"]]},{"title":"کاربر و مهمان","icons":[["person","کاربر","پرسنل"],["people","کاربران","مهمان"],["group","گروه","مهمانان"],["group_add","افزودن گروه","مهمان"],["person_add","افزودن مهمان","ثبت"],["person_outline","پروفایل","مهمان"],["account_circle","حساب کاربری","پرسنل"],["face","تشخیص چهره","ورود"],["person_pin","موقعیت کاربر","مهمان"],["supervisor_account","مدیر کاربران","پرسنل"],["assignment_ind","اطلاعات پرسنل","کاربر"],["contact_phone","تماس","مهمان"],["verified_user","کاربر تأییدشده","مدیر"],["block","لیست سیاه","ممنوع"],["remove_circle","حذف دسترسی","کاربر"]]},{"title":"سلامت و کیفیت","icons":[["nature","طبیعت","محصول سالم"],["local_florist","گل و گیاه","سلامت"],["healing","سلامت","بهداشت"],["favorite","سلامتی","علاقه"],["fitness_center","تناسب اندام","تغذیه"],["opacity","آب","مایعات"],["invert_colors","آب و مایعات","نوشیدنی"],["whatshot","گرم","پخت"],["star","کیفیت","امتیاز"],["stars","امتیازها","کیفیت"],["thumb_up","رضایت","بازخورد"],["rate_review","ثبت نظر","کیفیت"],["feedback","بازخورد","نظرسنجی"],["warning","هشدار","کیفیت"],["error_outline","خطا","مشکل"]]},{"title":"مدیریت و گزارش","icons":[["dashboard","داشبورد","مدیریت"],["assessment","گزارش عملکرد","آمار"],["bar_chart","نمودار میله‌ای","گزارش"],["insert_chart","نمودار","آمار"],["pie_chart","نمودار دایره‌ای","آمار"],["show_chart","روند","گزارش"],["timeline","روند زمانی","آمار"],["table_chart","جدول","گزارش"],["list","فهرست","لیست"],["assignment","فرم","ثبت"],["description","سند","گزارش"],["filter_list","فیلتر","جستجو"],["search","جستجو","غذا"],["sort","مرتب‌سازی","جدول"],["tune","تنظیمات","مدیریت"],["security","امنیت","دسترسی"],["lock","قفل","دسترسی"],["notifications","اعلان","پیام"],["announcement","اطلاعیه","خبر"],["help_outline","راهنما","کمک"],["info_outline","اطلاعات","جزئیات"]]}];
     var search = document.getElementById('food-icon-search');
-    var grid = document.getElementById('food-icon-grid');
-    var count = document.getElementById('food-icon-count');
-    var empty = document.getElementById('food-icon-empty');
-    var message = document.getElementById('food-icon-message');
-    function normalize(value) {
-        return value.toLowerCase().replace(/ي/g, 'ی').replace(/ك/g, 'ک').replace(/[\u200c\s_-]+/g, ' ').trim();
+    var filters = document.getElementById('food-filters');
+    var results = document.getElementById('food-results');
+    var summary = document.getElementById('food-summary');
+    var empty = document.getElementById('food-empty');
+    var toast = document.getElementById('food-toast');
+    var selected = 'همه';
+    var toastTimer;
+    function normalize(text) {
+        return text.toLowerCase().replace(/ي/g,'ی').replace(/ك/g,'ک').replace(/[\u200c\s_-]+/g,' ').trim();
+    }
+    function showMessage(text) {
+        toast.textContent = text;
+        toast.hidden = false;
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () { toast.hidden = true; }, 3500);
+    }
+    function copy(code) {
+        function success() { showMessage('«' + code + '» کپی شد؛ آن را در فیلد آیکون منو قرار دهید.'); }
+        function fallback() {
+            var field = document.createElement('textarea');
+            field.value = code;
+            field.style.position = 'fixed'; field.style.opacity = '0';
+            document.body.appendChild(field); field.select();
+            try {
+                if (document.execCommand('copy')) success();
+                else showMessage('کپی نشد؛ نام انگلیسی را از روی کارت انتخاب کنید.');
+            } catch (error) { showMessage('کپی نشد؛ نام انگلیسی را از روی کارت انتخاب کنید.'); }
+            document.body.removeChild(field);
+        }
+        if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(code).then(success, fallback);
+        else fallback();
+    }
+    function renderFilters() {
+        filters.textContent = '';
+        ['همه'].concat(groups.map(function (g) { return g.title; })).forEach(function (title) {
+            var button = document.createElement('button');
+            button.type = 'button'; button.className = 'food-filter' + (selected === title ? ' is-active' : '');
+            button.textContent = title;
+            button.setAttribute('aria-pressed', selected === title ? 'true' : 'false');
+            button.addEventListener('click', function () { selected = title; renderFilters(); render(); });
+            filters.appendChild(button);
+        });
     }
     function render() {
         var query = normalize(search.value);
-        var found = icons.filter(function (icon) { return normalize(icon.join(' ')).indexOf(query) !== -1; });
-        grid.textContent = '';
-        found.forEach(function (icon) {
-            var column = document.createElement('div');
-            column.className = 'col-lg-3 col-md-4 col-sm-6';
-            var button = document.createElement('button');
-            button.type = 'button';
-            button.className = 'btn btn-default btn-block';
-            button.style.cssText = 'display:flex;align-items:center;gap:12px;text-align:right;white-space:normal;min-height:75px;width:100%;margin:6px 0';
-            button.setAttribute('aria-label', 'کپی آیکون ' + icon[1] + ' با نام ' + icon[0]);
-            var glyph = document.createElement('i');
-            glyph.className = 'material-icons';
-            glyph.textContent = icon[0];
-            var label = document.createElement('span');
-            label.textContent = icon[1] + ' (' + icon[0] + ')';
-            button.appendChild(glyph);
-            button.appendChild(label);
-            button.addEventListener('click', function () { copy(icon[0]); });
-            column.appendChild(button);
-            grid.appendChild(column);
+        var total = 0;
+        results.textContent = '';
+        groups.forEach(function (group) {
+            if (selected !== 'همه' && selected !== group.title) return;
+            var matching = group.icons.filter(function (icon) {
+                return normalize(icon.join(' ') + ' ' + group.title).indexOf(query) !== -1;
+            });
+            if (!matching.length) return;
+            total += matching.length;
+            var section = document.createElement('section');
+            section.className = 'food-group';
+            var heading = document.createElement('h2');
+            heading.textContent = group.title;
+            section.appendChild(heading);
+            var grid = document.createElement('div'); grid.className = 'food-grid';
+            matching.forEach(function (icon) {
+                var card = document.createElement('button');
+                card.type = 'button'; card.className = 'food-icon-card';
+                card.title = 'کپی ' + icon[0];
+                card.setAttribute('aria-label', 'کپی آیکون ' + icon[1] + ': ' + icon[0]);
+                var square = document.createElement('span'); square.className = 'food-icon-glyph';
+                var glyph = document.createElement('i'); glyph.className = 'material-icons'; glyph.setAttribute('aria-hidden','true'); glyph.textContent = icon[0];
+                square.appendChild(glyph);
+                var info = document.createElement('span'); info.className = 'food-icon-text';
+                var title = document.createElement('span'); title.className = 'food-icon-title'; title.textContent = icon[1];
+                var code = document.createElement('span'); code.className = 'food-icon-code'; code.textContent = icon[0];
+                info.appendChild(title); info.appendChild(code);
+                var copyIcon = document.createElement('i'); copyIcon.className = 'material-icons food-icon-copy'; copyIcon.setAttribute('aria-hidden','true'); copyIcon.textContent = 'content_copy';
+                card.appendChild(square); card.appendChild(info); card.appendChild(copyIcon);
+                card.addEventListener('click', function () { copy(icon[0]); });
+                grid.appendChild(card);
+            });
+            section.appendChild(grid); results.appendChild(section);
         });
-        count.textContent = found.length + ' آیکون نمایش داده شد';
-        empty.hidden = found.length !== 0;
-    }
-    function copy(value) {
-        function success() { message.textContent = 'نام آیکون «' + value + '» کپی شد.'; }
-        function fallback() {
-            var input = document.createElement('textarea');
-            input.value = value;
-            input.style.position = 'fixed'; input.style.opacity = '0';
-            document.body.appendChild(input); input.select();
-            try { if (document.execCommand('copy')) success(); else message.textContent = 'کپی انجام نشد؛ نام آیکون را از روی کارت انتخاب کنید.'; }
-            catch (e) { message.textContent = 'کپی انجام نشد؛ نام آیکون را از روی کارت انتخاب کنید.'; }
-            document.body.removeChild(input);
-        }
-        if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(value).then(success, fallback);
-        else fallback();
+        summary.textContent = total + ' آیکون قابل استفاده' + (query ? ' برای «' + search.value + '»' : '');
+        empty.hidden = total !== 0;
     }
     search.addEventListener('input', render);
-    render();
+    renderFilters(); render();
 })();
 </script>
 }
