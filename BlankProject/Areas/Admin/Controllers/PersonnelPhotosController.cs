@@ -21,6 +21,7 @@ public sealed class PersonnelPhotosController : Controller
     { _store = store; _logger = logger; }
     private bool IsAdmin => HttpContext.Session.GetUser()?.RoleId == RoleConstant.Admin;
     private bool IsMealBooker => HttpContext.Session.GetUser()?.RoleId == RoleConstant.MealBooker;
+    private bool CanSubmitOwnPhoto => IsMealBooker && !HttpContext.Session.GetInt32("ImpersonationAdminId").HasValue;
 
     public override void OnActionExecuting(ActionExecutingContext context)
     {
@@ -53,16 +54,17 @@ public sealed class PersonnelPhotosController : Controller
             page = Math.Clamp(page, 1, pages);
             return new PersonnelPhotosPage
             {
-                Form = form ?? NewFormForCurrentUser(), Records = matching.Skip((page - 1) * 20).Take(20).ToList(),
+                Form = IsAdmin ? new PersonnelPhotoForm() : NewFormForCurrentUser(), Records = matching.Skip((page - 1) * 20).Take(20).ToList(),
                 Search = search, Page = page, Pages = pages, Matches = matching.Count, Total = all.Count,
-                IsAdmin = IsAdmin, HasSubmitted = IsMealBooker && _store.HasSubmitted(HttpContext.Session.GetUser().Id)
+                IsAdmin = IsAdmin, HasSubmitted = IsMealBooker && _store.HasSubmitted(HttpContext.Session.GetUser().Id),
+                CanSubmit = CanSubmitOwnPhoto
             };
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             _logger.LogError(ex, "Could not load personnel photo records");
             ModelState.AddModelError("", "محل نگهداری عکس‌ها در دسترس نیست؛ مجوز پوشهٔ ذخیره‌سازی روی سرور را بررسی کنید.");
-            return new PersonnelPhotosPage { Form = form ?? new(), IsAdmin = IsAdmin };
+            return new PersonnelPhotosPage { Form = IsAdmin ? new() : NewFormForCurrentUser(), IsAdmin = IsAdmin, CanSubmit = CanSubmitOwnPhoto };
         }
     }
 
@@ -86,23 +88,21 @@ public sealed class PersonnelPhotosController : Controller
     {
         var user = HttpContext.Session.GetUser();
         var username = PersonnelPhotoStore.NormalizeCode(user?.Username);
-        if (username.Length is >= 1 and <= 20 && username.All(char.IsAsciiDigit)) return username;
-        return user?.PersonCode?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "";
-    }
-
-    private static string NormalizePersonName(string? value)
-    {
-        var normalized = (value ?? "").Normalize(System.Text.NormalizationForm.FormKC)
-            .Replace('ي', 'ی').Replace('ك', 'ک');
-        return string.Join(" ", normalized.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
+        var personCode = user?.PersonCode?.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        if (username.Length is >= 1 and <= 20 && username.All(char.IsAsciiDigit) &&
+            (personCode == null || (int.TryParse(username, out var numericUsername) && numericUsername == user?.PersonCode)))
+            return username;
+        return personCode ?? "";
     }
 
     [HttpPost, RequestSizeLimit(6 * 1024 * 1024)]
     [RequestFormLimits(MultipartBodyLengthLimit = 6 * 1024 * 1024)]
     public async Task<IActionResult> Save(PersonnelPhotoForm form)
     {
+        if (!CanSubmitOwnPhoto)
+            return StatusCode(403, "ثبت عکس فقط توسط خود پرسنل از حساب شخصی‌شان امکان‌پذیر است.");
         var user = HttpContext.Session.GetUser();
-        if (IsMealBooker)
+        if (CanSubmitOwnPhoto)
         {
             try
             {
@@ -119,30 +119,22 @@ public sealed class PersonnelPhotosController : Controller
                 return View("Index", PageModel(form));
             }
         }
-        form.FirstName = (form.FirstName ?? "").Trim();
-        form.LastName = (form.LastName ?? "").Trim();
-        form.PersonnelCode = PersonnelPhotoStore.NormalizeCode(form.PersonnelCode);
+        var ownDetails = NewFormForCurrentUser();
+        form.FirstName = ownDetails.FirstName;
+        form.LastName = ownDetails.LastName;
+        form.PersonnelCode = ownDetails.PersonnelCode;
         ModelState.Clear();
         TryValidateModel(form);
-        if (IsMealBooker)
-        {
-            var ownCode = CurrentUserPersonnelCode();
-            if (string.IsNullOrWhiteSpace(ownCode))
-                ModelState.AddModelError("PersonnelCode", "کد پرسنلی حساب شما مشخص نیست؛ برای تکمیل اطلاعات با مدیر سامانه تماس بگیرید.");
-            else if (!string.Equals(form.PersonnelCode, ownCode, StringComparison.Ordinal))
-                ModelState.AddModelError("PersonnelCode", "فقط می‌توانید اطلاعات و عکس مربوط به کد پرسنلی حساب خودتان را ثبت کنید.");
-
-            var ownName = NormalizePersonName(user.FullName);
-            var submittedName = NormalizePersonName(form.FirstName + " " + form.LastName);
-            if (ownName.Length == 0 || !string.Equals(submittedName, ownName, StringComparison.Ordinal))
-                ModelState.AddModelError("FirstName", "نام و نام خانوادگی باید مطابق اطلاعات حساب کاربری شما باشد.");
-        }
+        if (string.IsNullOrWhiteSpace(form.PersonnelCode))
+            ModelState.AddModelError("PersonnelCode", "کد پرسنلی حساب شما مشخص نیست؛ برای تکمیل اطلاعات با مدیر سامانه تماس بگیرید.");
+        if (string.IsNullOrWhiteSpace(form.LastName))
+            ModelState.AddModelError("LastName", "نام و نام خانوادگی حساب شما کامل نیست؛ با مدیر سامانه تماس بگیرید.");
         if (form.Photo != null && (form.Photo.Length == 0 || form.Photo.Length > PersonnelPhotoStore.MaxPhotoBytes))
             ModelState.AddModelError("Photo", "عکس باید بین ۱ بایت و ۵ مگابایت باشد.");
         if (!ModelState.IsValid) return View("Index", PageModel(form));
         try
         {
-            var record = await _store.SaveAsync(form, user.Id, HttpContext.RequestAborted, enforceSingleSubmission: IsMealBooker);
+            var record = await _store.SaveAsync(form, user.Id, HttpContext.RequestAborted, enforceSingleSubmission: true);
             _logger.LogInformation("Personnel photo saved. PhotoId: {PhotoId}, UserId: {UserId}", record.Id, user.Id);
             TempData["PersonnelPhotoSuccess"] = $"اطلاعات و عکس با نام «{record.PhotoName}» ثبت شد.";
             return RedirectToAction(nameof(Index));
@@ -191,6 +183,8 @@ public sealed class PersonnelPhotosController : Controller
         sheet.Cell(1, 1).Value = "نام";
         sheet.Cell(1, 2).Value = "نام خانوادگی";
         sheet.Cell(1, 3).Value = "کد پرسنلی";
+        sheet.Cell(1, 4).Value = "نام فایل عکس";
+        sheet.Cell(1, 5).Value = "تاریخ ثبت (UTC)";
         sheet.Column(3).Style.NumberFormat.Format = "@";
         var row = 2;
         foreach (var record in records)
@@ -198,15 +192,17 @@ public sealed class PersonnelPhotosController : Controller
             sheet.Cell(row, 1).Value = record.FirstName;
             sheet.Cell(row, 2).Value = record.LastName;
             sheet.Cell(row, 3).Value = record.PersonnelCode;
+            sheet.Cell(row, 4).Value = record.PhotoName;
+            sheet.Cell(row, 5).Value = record.CreatedUtc.ToString("yyyy-MM-dd HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture);
             row++;
         }
-        sheet.Columns(1, 3).Width = 26;
-        var header = sheet.Range(1, 1, 1, 3);
+        sheet.Columns(1, 5).Width = 26;
+        var header = sheet.Range(1, 1, 1, 5);
         header.Style.Font.Bold = true;
         header.Style.Font.FontColor = XLColor.White;
         header.Style.Fill.BackgroundColor = XLColor.FromHtml("#167868");
         sheet.SheetView.FreezeRows(1);
-        if (records.Count > 0) sheet.Range(1, 1, row - 1, 3).SetAutoFilter();
+        if (records.Count > 0) sheet.Range(1, 1, row - 1, 5).SetAutoFilter();
         using var stream = new MemoryStream();
         workbook.SaveAs(stream);
         return File(stream.ToArray(), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "PersonnelPhotos.xlsx");
