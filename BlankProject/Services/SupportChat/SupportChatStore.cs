@@ -7,7 +7,7 @@ public sealed record SupportMessage(long Id, long ConversationId, long SenderId,
     DateTime CreatedUtc, DateTime? ReadUtc, string? AttachmentName, long? ByteLength);
 public sealed record SupportThread(long Id, long UserId, string Name, string Username,
     DateTime UpdatedUtc, int Unread, string? LastMessage);
-public sealed record SupportAttachment(long MessageId, long ConversationId, long UserId, string Name,
+public sealed record SupportAttachment(long MessageId, long ConversationId, long UserId, long SenderId, string Name,
     string Username, string FileName, string StorageName, string ContentType, long Size, DateTime CreatedUtc);
 
 public sealed class SupportChatStore(IConfiguration configuration, IWebHostEnvironment environment)
@@ -161,7 +161,7 @@ public sealed class SupportChatStore(IConfiguration configuration, IWebHostEnvir
     {
         await using var db = await Open(ct);
         await using var cmd = new SqlCommand("""
-            SELECT m.Id,c.Id,c.UserId,u.Name,u.Username,m.AttachmentName,m.StorageName,
+            SELECT m.Id,c.Id,c.UserId,m.SenderId,u.Name,u.Username,m.AttachmentName,m.StorageName,
                 m.ContentType,m.ByteLength,m.CreatedUtc
             FROM dbo.SupportMessages m JOIN dbo.SupportConversations c ON c.Id=m.ConversationId
             JOIN dbo.Users u ON u.Id=c.UserId WHERE m.StorageName IS NOT NULL AND
@@ -174,8 +174,8 @@ public sealed class SupportChatStore(IConfiguration configuration, IWebHostEnvir
         var result = new List<SupportAttachment>();
         await using var reader = await cmd.ExecuteReaderAsync(ct);
         while (await reader.ReadAsync(ct)) result.Add(new SupportAttachment(reader.GetInt64(0),reader.GetInt64(1),
-            reader.GetInt64(2),reader.GetString(3),reader.GetString(4),reader.GetString(5),
-            reader.GetString(6),reader.GetString(7),reader.GetInt64(8),reader.GetDateTime(9)));
+            reader.GetInt64(2),reader.GetInt64(3),reader.GetString(4),reader.GetString(5),reader.GetString(6),
+            reader.GetString(7),reader.GetString(8),reader.GetInt64(9),reader.GetDateTime(10)));
         return result;
     }
 
@@ -183,7 +183,7 @@ public sealed class SupportChatStore(IConfiguration configuration, IWebHostEnvir
     {
         await using var db = await Open(ct);
         await using var cmd = new SqlCommand("""
-            SELECT m.Id,c.Id,c.UserId,u.Name,u.Username,m.AttachmentName,m.StorageName,
+            SELECT m.Id,c.Id,c.UserId,m.SenderId,u.Name,u.Username,m.AttachmentName,m.StorageName,
                 m.ContentType,m.ByteLength,m.CreatedUtc
             FROM dbo.SupportMessages m JOIN dbo.SupportConversations c ON c.Id=m.ConversationId
             JOIN dbo.Users u ON u.Id=c.UserId WHERE m.Id=@id AND m.StorageName IS NOT NULL
@@ -191,7 +191,7 @@ public sealed class SupportChatStore(IConfiguration configuration, IWebHostEnvir
         cmd.Parameters.Add(P("@id", id));
         await using var r = await cmd.ExecuteReaderAsync(ct);
         return await r.ReadAsync(ct) ? new SupportAttachment(r.GetInt64(0),r.GetInt64(1),r.GetInt64(2),
-            r.GetString(3),r.GetString(4),r.GetString(5),r.GetString(6),r.GetString(7),r.GetInt64(8),r.GetDateTime(9)) : null;
+            r.GetInt64(3),r.GetString(4),r.GetString(5),r.GetString(6),r.GetString(7),r.GetString(8),r.GetInt64(9),r.GetDateTime(10)) : null;
     }
 
     public async Task<string> SaveFile(IFormFile file, CancellationToken ct)
