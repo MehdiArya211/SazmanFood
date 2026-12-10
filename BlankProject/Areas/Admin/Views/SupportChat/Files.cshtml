@@ -1,0 +1,71 @@
+@{
+    ViewData["Title"] = "مدیریت پیوست‌های پشتیبانی";
+    Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
+}
+@section styles {
+<style>
+.support-files-page { direction:rtl; max-width:1240px; margin:18px auto; padding:0 12px 30px; font-family:Vazirmatn,IRANSans,Tahoma,sans-serif; }
+.support-files-page * { box-sizing:border-box; }
+.files-hero { display:flex; align-items:center; justify-content:space-between; gap:15px; flex-wrap:wrap; padding:23px 26px; border-radius:20px; color:#fff; background:linear-gradient(115deg,#163348,#0e766f); box-shadow:0 13px 30px #245a5a26; }
+.files-hero h1 { margin:0 0 7px; color:white; font-size:23px; font-weight:900; }
+.files-hero p { margin:0; color:#d5eeea; }
+.files-back { display:inline-flex; align-items:center; gap:6px; padding:10px 15px; border:1px solid #ffffff99; border-radius:11px; color:#fff !important; text-decoration:none !important; font-weight:800; }
+.files-card { border:1px solid #e1eaec; border-radius:19px; background:#fff; padding:21px; margin-top:17px; box-shadow:0 8px 26px #1a485714; }
+.files-toolbar { display:flex; align-items:center; gap:10px; flex-wrap:wrap; justify-content:space-between; margin-bottom:15px; }
+.files-toolbar h2 { font-size:17px; font-weight:900; margin:0; color:#24434e; }
+.files-search { position:relative; flex:1; max-width:440px; }
+.files-search input { width:100%; min-height:44px; padding:9px 40px 9px 12px; border:1px solid #dce8e9; border-radius:12px; background:#f7fafb; outline:0; }
+.files-search input:focus { border-color:#169789; box-shadow:0 0 0 3px #1697891c; }
+.files-search .material-icons { position:absolute; right:12px; top:11px; color:#79979e; }
+.files-table { width:100%; border-collapse:separate; border-spacing:0; text-align:right; }
+.files-table th { background:#f5f9f9; color:#607d85; font-size:12px; padding:14px; white-space:nowrap; }
+.files-table th:first-child { border-radius:0 11px 11px 0; }.files-table th:last-child { border-radius:11px 0 0 11px; }
+.files-table td { border-bottom:1px solid #edf2f2; padding:13px 14px; color:#36545c; font-size:13px; }
+.files-name { display:flex; align-items:center; gap:10px; font-weight:800; overflow-wrap:anywhere; }
+.files-icon { display:grid; place-items:center; width:38px; height:38px; border-radius:10px; flex:none; background:#e5f4ee; color:#138176; }
+.files-user { font-weight:800; color:#1e4d59; }
+.files-sub { display:block; font-size:11px; color:#8ca0a6; margin-top:4px; }
+.files-link { display:inline-flex; align-items:center; gap:4px; text-decoration:none !important; padding:7px 10px; border-radius:9px; color:#087a72 !important; background:#e6f5f0; font-weight:800; white-space:nowrap; }
+.files-link:hover { background:#d5eee4; }
+.files-pager { display:flex; align-items:center; justify-content:center; gap:10px; margin-top:17px; }
+.files-pager button { border:0; padding:9px 14px; border-radius:10px; background:#e7f2ef; color:#196e67; cursor:pointer; }
+.files-pager button:disabled { opacity:.4; cursor:default; }
+.files-empty { text-align:center; color:#789399; padding:35px; }
+@@media(max-width:850px) { .files-table thead { display:none; }.files-table tr { display:block; margin-bottom:10px; border:1px solid #e4eeee; border-radius:12px; }.files-table td { display:flex; justify-content:space-between; align-items:center; gap:15px; border-bottom:1px solid #f0f3f4; }.files-table td:last-child { border:0; }.files-table td:before { content:attr(data-label); font-weight:800; color:#8aa0a5; flex:none; }.files-name { max-width:67%; } }
+</style>
+}
+<div class="support-files-page">
+    <header class="files-hero"><div><h1><i class="material-icons" style="vertical-align:middle" aria-hidden="true">folder_shared</i> مدیریت پیوست‌های پشتیبانی</h1><p>فایل‌ها، فرستنده و صاحب گفتگو را از یک جا بررسی کنید.</p></div>
+        <a class="files-back" asp-area="Admin" asp-controller="SupportChat" asp-action="Index"><i class="material-icons" aria-hidden="true">arrow_forward</i> بازگشت به گفتگو</a></header>
+    <section class="files-card"><div class="files-toolbar"><h2>فایل‌های گفتگو <span id="filesCount" style="color:#94a8a9"></span></h2>
+        <div class="files-search"><i class="material-icons" aria-hidden="true">search</i><input id="fileSearch" placeholder="نام فایل، نام یا کد کاربر" autocomplete="off" /></div></div>
+        <div class="table-responsive"><table class="files-table"><thead><tr><th>پیوست</th><th>صاحب گفتگو</th><th>فرستنده</th><th>زمان ارسال</th><th>حجم</th><th>عملیات</th></tr></thead><tbody id="filesRows"></tbody></table></div>
+        <div class="files-pager"><button type="button" id="prevPage">قبلی</button><span id="pageNumber">۱</span><button type="button" id="nextPage">بعدی</button></div>
+    </section>
+</div>
+@section Scripts {
+<script>
+(function(){'use strict';var page=1,timer,rows=document.getElementById('filesRows');var base='@Url.Action("Index", "SupportChat", new { area = "Admin" })'.replace(/\/Index$/i,'');
+    function date(value){return new Date(value.endsWith('Z')?value:value+'Z').toLocaleString('fa-IR-u-ca-persian',{timeZone:'Asia/Tehran',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'})}
+    function cell(tr,label){var td=document.createElement('td');td.setAttribute('data-label',label);tr.appendChild(td);return td}
+    async function load(){rows.innerHTML='<tr><td colspan="6" class="files-empty">در حال دریافت فایل‌ها...</td></tr>';
+        try{var response=await fetch(base+'/Attachments?'+new URLSearchParams({search:document.getElementById('fileSearch').value.trim(),page:page}),{credentials:'same-origin'});
+            if(!response.ok)throw new Error('فهرست پیوست‌ها دریافت نشد.');var files=await response.json();rows.textContent='';
+            if(!files.length){rows.innerHTML='<tr><td colspan="6" class="files-empty">پیوستی یافت نشد.</td></tr>'}
+            files.forEach(function(f){var tr=document.createElement('tr');var name=cell(tr,'پیوست');var file=document.createElement('span');file.className='files-name';
+                var icon=document.createElement('span');icon.className='files-icon';icon.innerHTML='<i class="material-icons" aria-hidden="true">insert_drive_file</i>';file.appendChild(icon);
+                var title=document.createElement('span');title.textContent=f.fileName;file.appendChild(title);name.appendChild(file);
+                var user=cell(tr,'صاحب گفتگو');var userName=document.createElement('span');userName.className='files-user';userName.textContent=f.name||f.username;user.appendChild(userName);
+                var code=document.createElement('small');code.className='files-sub';code.textContent='نام کاربری: '+f.username;user.appendChild(code);
+                cell(tr,'فرستنده').textContent=f.senderId===f.userId?'کاربر':'پشتیبان';cell(tr,'تاریخ').textContent=date(f.createdUtc);
+                cell(tr,'حجم').textContent=(f.size/1024/1024>=1?(f.size/1024/1024).toFixed(1)+' MB':Math.ceil(f.size/1024)+' KB');
+                var actions=cell(tr,'عملیات');var download=document.createElement('a');download.className='files-link';download.href=base+'/Download?id='+encodeURIComponent(f.messageId);download.textContent='↓ دانلود';actions.appendChild(download);
+                var open=document.createElement('a');open.className='files-link';open.href=base+'?conversationId='+encodeURIComponent(f.conversationId);open.textContent='مشاهده گفتگو';open.style.marginRight='7px';actions.appendChild(open);rows.appendChild(tr)});
+            document.getElementById('filesCount').textContent=files.length===50?'(۵۰ فایل در این صفحه)':'('+files.length.toLocaleString('fa-IR')+' فایل)';
+            document.getElementById('pageNumber').textContent=page.toLocaleString('fa-IR');document.getElementById('prevPage').disabled=page===1;document.getElementById('nextPage').disabled=files.length<50;
+        }catch(e){rows.textContent='';var tr=document.createElement('tr');cell(tr,'').textContent=e.message;rows.appendChild(tr)}}
+    document.getElementById('fileSearch').oninput=function(){clearTimeout(timer);timer=setTimeout(function(){page=1;load()},300)};
+    document.getElementById('prevPage').onclick=function(){if(page>1){page--;load()}};document.getElementById('nextPage').onclick=function(){page++;load()};load();
+})();
+</script>
+}
