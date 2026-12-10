@@ -437,6 +437,7 @@
             <a href="#general-system-settings"><i class="material-icons" aria-hidden="true">settings</i><span>عمومی و امنیت</span></a>
             <a href="#initial-personnel-login"><i class="material-icons" aria-hidden="true">person</i><span>حساب پرسنل</span></a>
             <a href="#food-timing-settings"><i class="material-icons" aria-hidden="true">restaurant</i><span>رزرو و ژتون</span></a>
+            <a href="#support-chat-settings"><i class="material-icons" aria-hidden="true">support_agent</i><span>پشتیبانی آنلاین</span></a>
             <a href="#login-page-settings"><i class="material-icons" aria-hidden="true">message</i><span>پیام‌های ورود</span></a>
             <a href="@Url.Action("PrinterDiagnostics", "QuotaControl", new { area = "Admin" })"><i class="material-icons" aria-hidden="true">print</i><span>عیب‌یابی چاپگر</span></a>
         </nav>
@@ -812,6 +813,28 @@
             </!form>
             <div id="food-timing-notice" class="timing-notice" role="status"></div>
         </div>
+        <section class="timing-card" id="support-chat-settings" style="scroll-margin-top:95px">
+            <h3><i class="material-icons" aria-hidden="true">support_agent</i> تنظیمات گفتگوی پشتیبانی</h3>
+            <p class="timing-intro">دسترسی به صفحه گفتگو را برای نقش‌ها از بخش مدیریت نقش‌ها تعیین کنید. این کلیدها روی همه کاربران اثر می‌گذارند.</p>
+            <form id="support-settings-form" action="@Url.Action("SaveSettings", "SupportChat", new { area = "Admin" })" method="post">
+                @Html.AntiForgeryToken()
+                <div class="wizard-fields">
+                    <div class="wizard-message-card"><h4>وضعیت گفتگو</h4>
+                        <label style="display:flex;align-items:center;gap:12px"><input id="supportChatEnabled" name="enabled" type="checkbox" style="width:22px;height:22px" /> گفتگو برای کاربران فعال باشد</label>
+                        <p class="timing-help">هنگام غیرفعال‌بودن، پیام جدید ثبت نمی‌شود؛ تاریخچه برای مدیر قابل مشاهده است.</p>
+                    </div>
+                    <div class="wizard-message-card"><h4>ارسال پیوست</h4>
+                        <label style="display:flex;align-items:center;gap:12px"><input id="supportFilesEnabled" name="attachments" type="checkbox" style="width:22px;height:22px" /> کاربران بتوانند فایل بفرستند</label>
+                        <p class="timing-help">فایل‌های قبلی محفوظ می‌مانند. سقف هر فایل ۱۰ مگابایت است.</p>
+                    </div>
+                </div>
+                <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:15px">
+                    <button class="btn btn-success" type="submit" id="supportSettingsSave"><i class="material-icons" aria-hidden="true">save</i> ذخیره تنظیمات پشتیبانی</button>
+                    <a class="btn btn-default" href="@Url.Action("Files", "SupportChat", new { area = "Admin" })"><i class="material-icons" aria-hidden="true">folder_open</i> مدیریت پیوست‌ها</a>
+                </div>
+                <div id="supportSettingsNotice" class="timing-notice" role="status" aria-live="polite"></div>
+            </form>
+        </section>
         <div class="timing-card" id="login-page-settings">
             <h3><i class="material-icons" aria-hidden="true">message</i> پیام‌های صفحه ورود</h3>
             <p class="timing-intro">برای هر روش ورود پیام جداگانه بنویسید. متن به شکل امن نمایش داده می‌شود و می‌توانید رنگ، اندازه و ضخامت تمام پیام را تنظیم کنید.</p>
@@ -841,6 +864,23 @@
 </div>
 
 @section Scripts {
+    <script>
+    (function(){
+        var form=document.getElementById('support-settings-form');if(!form)return;
+        var notice=document.getElementById('supportSettingsNotice'),button=document.getElementById('supportSettingsSave');
+        fetch('@Url.Action("Settings", "SupportChat", new { area = "Admin" })',{credentials:'same-origin'})
+            .then(function(r){if(!r.ok)throw new Error('تنظیمات پشتیبانی دریافت نشد.');return r.json()})
+            .then(function(data){document.getElementById('supportChatEnabled').checked=data.enabled;document.getElementById('supportFilesEnabled').checked=data.attachments})
+            .catch(function(e){notice.className='timing-notice error';notice.textContent=e.message;button.disabled=true});
+        form.addEventListener('submit',async function(event){event.preventDefault();button.disabled=true;notice.className='timing-notice';
+            var data=new FormData(form);data.set('enabled',document.getElementById('supportChatEnabled').checked?'true':'false');
+            data.set('attachments',document.getElementById('supportFilesEnabled').checked?'true':'false');
+            try{var response=await fetch(form.action,{method:'POST',credentials:'same-origin',body:data});if(!response.ok)throw new Error('ذخیره تنظیمات پشتیبانی انجام نشد.');
+                notice.className='timing-notice success';notice.textContent='تنظیمات پشتیبانی ذخیره شد.'}
+            catch(e){notice.className='timing-notice error';notice.textContent=e.message}finally{button.disabled=false}
+        });
+    })();
+    </script>
     <script>
         (function () {
             var panels = Array.prototype.slice.call(document.querySelectorAll('.quota-policy-page > .quota-policy-card, .quota-policy-page > .settings-section, .quota-policy-page > .timing-card'));
