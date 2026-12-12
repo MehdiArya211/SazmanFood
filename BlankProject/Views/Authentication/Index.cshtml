@@ -1,4 +1,4 @@
-@using Domain.Resources
+﻿@using Domain.Resources
 @inject BLL.Interface.IConstantManager Settings
 @{
     Layout = "/Views/Shared/_AuthLayout.cshtml";
@@ -165,6 +165,7 @@
                 $.getJSON(gallery.getAttribute("data-images-url"), function (items) {
                     slides = items || [];
                     if (!slides.length) return;
+                    gallery.parentElement.classList.add("has-gallery");
                     gallery.hidden = false;
                     showSlide(0);
                     startTimer();
