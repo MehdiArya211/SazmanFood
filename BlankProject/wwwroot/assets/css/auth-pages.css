@@ -1,4 +1,4 @@
-/* پوسته اختصاصی صفحات ورود سامانه تغذیه */
+﻿/* پوسته اختصاصی صفحات ورود سامانه تغذیه */
 :root {
     --auth-primary: #176b4d;
     --auth-primary-dark: #0e4f39;
@@ -109,7 +109,10 @@
 .auth-gallery { position:absolute; inset:0; z-index:0; overflow:hidden; }
 .auth-gallery[hidden] { display:none !important; }
 .auth-gallery > img { display:block; width:100%; height:100%; object-fit:cover; }
-.auth-gallery::after { content:""; position:absolute; inset:0; background:linear-gradient(160deg,rgba(10,62,44,.84),rgba(23,107,77,.78)); }
+.auth-gallery::after { content:""; position:absolute; inset:0; background:linear-gradient(180deg,rgba(0,0,0,.02),rgba(0,0,0,.12)); }
+.auth-visual-side.has-gallery { min-height:570px; padding:0; }
+.auth-visual-side.has-gallery::after,
+.auth-visual-side.has-gallery .auth-visual-content { display:none; }
 .auth-gallery-controls { position:absolute; z-index:3; left:22px; bottom:20px; display:flex; align-items:center; gap:8px; padding:5px 8px; border:1px solid rgba(255,255,255,.35); border-radius:30px; background:rgba(5,35,25,.35); backdrop-filter:blur(8px); }
 .auth-gallery-controls button { display:grid; place-items:center; width:34px; height:34px; border:0; border-radius:50%; color:#fff; background:rgba(255,255,255,.16); cursor:pointer; }
 .auth-gallery-controls button:hover,.auth-gallery-controls button:focus { background:rgba(255,255,255,.3); outline:2px solid rgba(255,255,255,.6); }
@@ -297,6 +300,7 @@
 @media (max-width: 991px) {
     .auth-main { align-items: flex-start; padding-top: 18px; }
     .auth-visual-side { min-height: auto; padding: 34px 30px; }
+    .auth-visual-side.has-gallery { width:100%; max-width:475px; height:auto; min-height:0; aspect-ratio:5/6; margin-left:auto; margin-right:auto; }
     .auth-form-side { padding: 38px 34px; }
     .auth-feature-list { display: none; }
 }
