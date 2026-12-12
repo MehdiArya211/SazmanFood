@@ -48,7 +48,7 @@
     });
     $('#selectAllBlacklist').on('change', function () {
         var checked = this.checked;
-        table.rows({ search: 'applied', page: 'current' }).nodes().to$().find('.blacklist-row-check').each(function () {
+        table.rows({ search: 'applied' }).nodes().to$().find('.blacklist-row-check').each(function () {
             this.checked = checked;
             if (checked) selected[this.value] = true;
             else delete selected[this.value];
