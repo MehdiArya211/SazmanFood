@@ -3,10 +3,10 @@
 <div class="col-md-10 col-md-offset-1"><div class="card"><div class="card-content">
 <h3>فهرست سیاه رزرو غذا</h3>
 <p>هر وعده‌ای که تاریخ آن گذشته و ژتونش چاپ نشده، یک مورد حساب می‌شود. حذف فرد، شمارش او را از نو آغاز می‌کند.</p>
-<form asp-action="SaveThreshold" method="post">@Html.AntiForgeryToken()
-<label for="threshold">تعداد مجاز رزرو بدون چاپ ژتون</label>
+<form asp-action="SaveSettings" method="post">@Html.AntiForgeryToken()
+<label for="threshold">حداکثر وعده‌های رزروشده و دریافت‌نشده با تاریخ گذشته</label>
 <input id="threshold" type="number" min="1" max="100" name="threshold" value="@ViewBag.Threshold" required />
-<button class="btn btn-primary" type="submit">ذخیره تنظیمات</button></form>
+<label style="display:inline-flex;align-items:center;gap:8px;margin:12px 18px">\n    <input type="checkbox" name="isEnabled" value="true" checked="@(ViewBag.IsEnabled == true ? "checked" : null)" /> فعال بودن محدودیت فهرست سیاه\n</label>\n<button class="btn btn-primary" type="submit">ذخیره تنظیمات</button></form>
 <div class="row" style="margin:12px 0">
     <button id="removeSelected" type="button" class="btn btn-warning">حذف انتخاب‌شده‌ها</button>
     <button id="removeAll" type="button" class="btn btn-danger">حذف همه از فهرست سیاه</button>
@@ -44,7 +44,7 @@
         table.rows({ page: 'current' }).nodes().to$().find('.blacklist-row-check').each(function () {
             this.checked = !!selected[this.value];
         });
-        $('#selectAllBlacklist').prop('checked', false);
+        syncSelectAll();
     });
     $('#selectAllBlacklist').on('change', function () {
         var checked = this.checked;
@@ -57,7 +57,7 @@
     $('#foodBlacklistTable').on('change', '.blacklist-row-check', function () {
         if (this.checked) selected[this.value] = true;
         else delete selected[this.value];
-        if (!this.checked) $('#selectAllBlacklist').prop('checked', false);
+        syncSelectAll();
     });
     function submitRemoval(ids, all, message) {
         if (!window.confirm(message)) return;

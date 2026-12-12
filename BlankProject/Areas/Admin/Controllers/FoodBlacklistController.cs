@@ -20,8 +20,10 @@ public sealed class FoodBlacklistController(ApplicationContext db, FoodBlacklist
     {
         if (!IsAdmin()) return Forbid();
         // هر بار باز شدن صفحه، افراد تازه‌رسیده به آستانه نیز شناسایی می‌شوند.
-        var users = db.FoodReserveDetails.AsNoTracking().Where(d => d.PrintCount == 0)
-            .Select(d => d.FoodReserve.UserId).Distinct().ToList();
+        var users = service.IsEnabled
+            ? db.FoodReserveDetails.AsNoTracking().Where(d => d.PrintCount == 0)
+                .Select(d => d.FoodReserve.UserId).Distinct().ToList()
+            : new List<long>();
         foreach (var id in users) service.IsBlocked(id);
         var rows = db.FoodReservationBlacklists.AsNoTracking().Where(x => x.BlockedAtUtc != null)
             .Join(db.Users.AsNoTracking(), x => x.UserId, u => u.Id,
@@ -29,18 +31,23 @@ public sealed class FoodBlacklistController(ApplicationContext db, FoodBlacklist
             .Select(x => new FoodBlacklistRow(x.UserId, x.Name, x.Username,
                 service.MissedCount(x.UserId, x.ResetAfterDetailId), x.BlockedAtUtc)).ToList();
         ViewBag.Threshold = service.Threshold;
+        ViewBag.IsEnabled = service.IsEnabled;
         return View(rows);
     }
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public IActionResult SaveThreshold(int threshold)
+    public IActionResult SaveSettings(int threshold, bool isEnabled)
     {
         if (!IsAdmin()) return Forbid();
         if (threshold is < 1 or > 100) return BadRequest("آستانه باید بین ۱ تا ۱۰۰ باشد.");
         var setting = db.FoodBlacklistSettings.Find(1);
-        if (setting == null) db.FoodBlacklistSettings.Add(new FoodBlacklistSetting { Id = 1, Threshold = threshold });
-        else setting.Threshold = threshold;
+        if (setting == null) db.FoodBlacklistSettings.Add(new FoodBlacklistSetting { Id = 1, Threshold = threshold, IsEnabled = isEnabled });
+        else
+        {
+            setting.Threshold = threshold;
+            setting.IsEnabled = isEnabled;
+        }
         db.SaveChanges();
         return RedirectToAction(nameof(Index));
     }
