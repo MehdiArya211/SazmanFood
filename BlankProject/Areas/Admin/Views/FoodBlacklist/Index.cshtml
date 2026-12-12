@@ -9,7 +9,7 @@
 <label style="display:inline-flex;align-items:center;gap:8px;margin:12px 18px">\n    <input type="checkbox" name="isEnabled" value="true" checked="@(ViewBag.IsEnabled == true ? "checked" : null)" /> فعال بودن محدودیت فهرست سیاه\n</label>\n<button class="btn btn-primary" type="submit">ذخیره تنظیمات</button></form>
 <div class="row" style="margin:12px 0">
     <button id="removeSelected" type="button" class="btn btn-warning">حذف انتخاب‌شده‌ها</button>
-    <button id="removeAll" type="button" class="btn btn-danger">حذف همه از فهرست سیاه</button>
+    <form asp-action="RemoveMany" method="post" style="display:inline-block" id="removeAllForm">@Html.AntiForgeryToken()<input type="hidden" name="removeAll" value="true" /><button id="removeAll" type="submit" class="btn btn-danger">حذف همه از فهرست سیاه</button></form>
 </div>
 <form id="removeBlacklistForm" asp-action="RemoveMany" method="post">
 @Html.AntiForgeryToken()
@@ -96,8 +96,8 @@
         }
         submitRemoval(ids, false, 'افراد انتخاب‌شده از فهرست سیاه حذف شوند؟');
     });
-    $('#removeAll').on('click', function () {
-        submitRemoval([], true, 'همه افراد فعلی از فهرست سیاه حذف شوند؟');
+    $('#removeAll').on('click', function (event) {
+        if (!window.confirm('همه افراد فعلی از فهرست سیاه حذف شوند؟')) event.preventDefault();
     });
     $('#foodBlacklistTable').on('click', '.remove-one', function () {
         submitRemoval([this.getAttribute('data-user-id')], false, 'این فرد از فهرست سیاه حذف شود؟');
