@@ -11,6 +11,11 @@
     .lg-hero p { margin: 0; opacity: .85; }
     .lg-panel { margin-top: 20px; padding: 22px; border-radius: 18px; background: #fff; box-shadow: 0 8px 26px rgba(25,60,48,.08); }
     .lg-upload { display: grid; grid-template-columns: minmax(180px,1fr) minmax(220px,2fr) 120px auto; gap: 14px; align-items: end; }
+    .lg-upload-preview { grid-column: 1/-1; display:flex; align-items:center; gap:14px; color:#71847c; }
+    .lg-upload-preview [hidden] { display:none !important; }
+    .lg-upload-preview img { display:block; width:160px; aspect-ratio:5/6; object-fit:cover; border:1px solid #e6eeea; border-radius:12px; background:#f2f6f4; }
+    .lg-preview-placeholder { display:grid; place-items:center; width:160px; aspect-ratio:5/6; padding:12px; border:1px dashed #b8cbc2; border-radius:12px; background:#f6faf8; text-align:center; }
+    .lg-image-status { color:#71847c; font-size:12px; }
     .lg-field label { display:block; margin-bottom:7px; color:#345b4d; font-weight:700; }
     .lg-field input[type=text],.lg-field input[type=number],.lg-field input[type=file] { width:100%; min-height:42px; padding:8px 10px; border:1px solid #dce8e2; border-radius:10px; background:#fff; }
     .lg-check { display:flex; gap:8px; align-items:center; min-height:42px; }
@@ -18,7 +23,7 @@
     .lg-alert.error { background:#fff0ee; color:#9d3026; }
     .lg-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(265px,1fr)); gap:16px; margin-top:18px; }
     .lg-card { overflow:hidden; border:1px solid #e6eeea; border-radius:16px; background:#fff; }
-    .lg-preview { width:100%; height:180px; object-fit:cover; background:#f2f6f4; display:block; }
+    .lg-preview { width:100%; aspect-ratio:5/6; object-fit:cover; background:#f2f6f4; display:block; }
     .lg-card-body { padding:14px; }
     .lg-card-form { display:grid; grid-template-columns:1fr 90px; gap:10px; }
     .lg-card-form .lg-field:first-child,.lg-card-form .lg-field:nth-child(3) { grid-column:1/-1; }
@@ -36,11 +41,12 @@
         <form asp-action="Save" method="post" enctype="multipart/form-data" class="lg-upload">
             @Html.AntiForgeryToken()
             <div class="lg-field"><label for="new-title">عنوان تصویر</label><input id="new-title" name="Title" type="text" maxlength="120" required placeholder="مثلاً برنامه غذایی این هفته" /></div>
-            <div class="lg-field"><label for="new-image">انتخاب تصویر</label><input id="new-image" name="Image" type="file" accept="image/jpeg,image/png,image/webp" required /></div>
+            <div class="lg-field"><label for="new-image">انتخاب تصویر</label><input id="new-image" class="lg-image-input" data-preview-target="#new-image-preview" name="Image" type="file" accept="image/jpeg,image/png,image/webp" required /></div>
             <div class="lg-field"><label for="new-order">ترتیب</label><input id="new-order" name="SortOrder" type="number" value="0" /></div>
             <div><label class="lg-check"><input name="IsActive" type="checkbox" value="true" checked /> نمایش در صفحه ورود</label><button class="btn btn-success" type="submit"><i class="material-icons">add_photo_alternate</i> بارگذاری تصویر</button></div>
+            <div class="lg-upload-preview"><img id="new-image-preview" alt="پیش‌نمایش تصویر پس از برش و تغییر اندازه" hidden /><span id="new-image-placeholder" class="lg-preview-placeholder">پیش‌نمایش تصویر پس از انتخاب فایل</span><span class="lg-image-status" aria-live="polite">تصویر به نسبت کادر صفحه ورود (۱۰۰۰ × ۱۲۰۰ پیکسل) تبدیل می‌شود.</span></div>
         </form>
-        <p>فرمت‌های مجاز JPG، PNG و WebP هستند؛ حداکثر حجم هر تصویر ۵ مگابایت است.</p>
+        <p>فرمت‌های مجاز JPG، PNG و WebP هستند؛ حداکثر حجم هر تصویر ۵ مگابایت است. تصویر برای کادر صفحه ورود با نسبت ۵ به ۶ از مرکز برش می‌خورد؛ پیش‌نمایش، نسخهٔ نهایی ذخیره‌شده را نشان می‌دهد.</p>
     </section>
     <section class="lg-panel">
         <h2>تصاویر بارگذاری‌شده <small>(@Model.Count)</small></h2>
@@ -56,7 +62,7 @@
                             <div class="lg-card-form">
                                 <div class="lg-field"><label>عنوان</label><input name="Title" type="text" value="@image.Title" maxlength="120" required /></div>
                                 <div class="lg-field"><label>ترتیب</label><input name="SortOrder" type="number" value="@image.SortOrder" /></div>
-                                <div class="lg-field"><label>جایگزینی تصویر (اختیاری)</label><input name="Image" type="file" accept="image/jpeg,image/png,image/webp" /></div>
+                                <div class="lg-field"><label>جایگزینی تصویر (اختیاری)</label><input class="lg-image-input" data-preview-target="card" name="Image" type="file" accept="image/jpeg,image/png,image/webp" /><small class="lg-image-status" aria-live="polite"></small></div>
                             </div>
                             <label class="lg-check"><input name="IsActive" type="checkbox" value="true" checked="@(image.IsActive ? "checked" : null)" /> فعال در صفحه ورود</label>
                             <div class="lg-card-actions"><button class="btn btn-primary btn-sm" type="submit">ذخیره ویرایش</button></div>
@@ -69,3 +75,132 @@
         }
     </section>
 </div>
+@section Scripts {
+<script>
+(function () {
+    "use strict";
+    var targetWidth = 1000;
+    var targetHeight = 1200;
+    var maxBytes = 5 * 1024 * 1024;
+
+    function setStatus(input, message, isError) {
+        var form = input.closest("form");
+        var status = form && form.querySelector(".lg-image-status");
+        if (!status) return;
+        status.textContent = message;
+        status.style.color = isError ? "#9d3026" : "#71847c";
+    }
+
+    function loadImage(file) {
+        if (typeof window.createImageBitmap === "function") return window.createImageBitmap(file);
+        return new Promise(function (resolve, reject) {
+            var image = new Image();
+            var url = URL.createObjectURL(file);
+            image.onload = function () { URL.revokeObjectURL(url); resolve(image); };
+            image.onerror = function () { URL.revokeObjectURL(url); reject(new Error("تصویر قابل خواندن نیست.")); };
+            image.src = url;
+        });
+    }
+
+    function makeJpeg(source) {
+        var sourceWidth = source.width || source.naturalWidth;
+        var sourceHeight = source.height || source.naturalHeight;
+        if (!sourceWidth || !sourceHeight) return Promise.reject(new Error("ابعاد تصویر قابل تشخیص نیست."));
+
+        var targetRatio = targetWidth / targetHeight;
+        var sourceRatio = sourceWidth / sourceHeight;
+        var cropX = 0, cropY = 0, cropWidth = sourceWidth, cropHeight = sourceHeight;
+        if (sourceRatio > targetRatio) {
+            cropWidth = sourceHeight * targetRatio;
+            cropX = (sourceWidth - cropWidth) / 2;
+        } else {
+            cropHeight = sourceWidth / targetRatio;
+            cropY = (sourceHeight - cropHeight) / 2;
+        }
+
+        var canvas = document.createElement("canvas");
+        canvas.width = targetWidth;
+        canvas.height = targetHeight;
+        var context = canvas.getContext("2d", { alpha: false });
+        if (!context) return Promise.reject(new Error("پردازش تصویر در این مرورگر پشتیبانی نمی‌شود."));
+        context.fillStyle = "#ffffff";
+        context.fillRect(0, 0, targetWidth, targetHeight);
+        context.drawImage(source, cropX, cropY, cropWidth, cropHeight, 0, 0, targetWidth, targetHeight);
+
+        return new Promise(function (resolve, reject) {
+            canvas.toBlob(function (blob) {
+                if (!blob) { reject(new Error("تبدیل تصویر انجام نشد.")); return; }
+                resolve(blob);
+            }, "image/jpeg", 0.9);
+        });
+    }
+
+    function showPreview(input, file) {
+        var selector = input.getAttribute("data-preview-target");
+        var preview = selector === "card"
+            ? input.closest(".lg-card").querySelector(".lg-preview")
+            : document.querySelector(selector);
+        if (!preview) return;
+
+        if (preview.dataset.objectUrl) URL.revokeObjectURL(preview.dataset.objectUrl);
+        preview.dataset.objectUrl = URL.createObjectURL(file);
+        preview.src = preview.dataset.objectUrl;
+        preview.hidden = false;
+        var placeholder = document.getElementById("new-image-placeholder");
+        if (placeholder && preview.id === "new-image-preview") placeholder.hidden = true;
+    }
+
+    document.querySelectorAll(".lg-image-input").forEach(function (input) {
+        input.addEventListener("change", async function () {
+            var original = input.files && input.files[0];
+            if (!original) return;
+            if (original.size > maxBytes) {
+                input.value = "";
+                setStatus(input, "حجم تصویر نباید بیشتر از ۵ مگابایت باشد.", true);
+                return;
+            }
+
+            var form = input.closest("form");
+            var submit = form && form.querySelector('button[type="submit"]');
+            if (submit) submit.disabled = true;
+            input.dataset.processing = "true";
+            setStatus(input, "در حال برش و تغییر اندازهٔ تصویر…", false);
+
+            try {
+                var source = await loadImage(original);
+                var blob = await makeJpeg(source);
+                if (typeof source.close === "function") source.close();
+                var normalized = new File([blob], original.name.replace(/\.[^.]+$/, "") + ".jpg", {
+                    type: "image/jpeg",
+                    lastModified: Date.now()
+                });
+                var transfer = new DataTransfer();
+                transfer.items.add(normalized);
+                input.files = transfer.files;
+                input.dataset.normalized = "true";
+                showPreview(input, normalized);
+                setStatus(input, "پیش‌نمایش نهایی آماده است؛ اندازهٔ ذخیره‌شده ۱۰۰۰ × ۱۲۰۰ پیکسل است.", false);
+            } catch (error) {
+                input.value = "";
+                input.dataset.normalized = "false";
+                setStatus(input, error && error.message ? error.message : "تغییر اندازهٔ تصویر انجام نشد.", true);
+            } finally {
+                input.dataset.processing = "false";
+                if (submit) submit.disabled = false;
+            }
+        });
+
+        var form = input.closest("form");
+        if (form) form.addEventListener("submit", function (event) {
+            if (input.dataset.processing === "true") {
+                event.preventDefault();
+                setStatus(input, "لطفاً تا پایان آماده‌شدن پیش‌نمایش صبر کنید.", true);
+            } else if (input.files && input.files.length && input.dataset.normalized !== "true") {
+                event.preventDefault();
+                setStatus(input, "ابتدا تصویر را دوباره انتخاب کنید تا اندازهٔ آن آماده شود.", true);
+            }
+        });
+    });
+})();
+</script>
+}
