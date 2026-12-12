@@ -605,10 +605,7 @@ namespace Food.Areas.AuthSystem.Controllers
         [ValidateAntiForgeryToken]
         public IActionResult ResetPassword(long id)
         {
-            if (!CanImportMealBookers())
-                return StatusCode(StatusCodes.Status403Forbidden,
-                    new { status = false, message = "فقط مدیر سامانه اجازهٔ بازنشانی رمز کاربران را دارد." });
-
+            // دسترسی این عملیات با مجوز «کاربران» در UserAuthorize کنترل می‌شود.
             var result = UserManager.ResetPasswordToPersonnelCode(id);
             if (result.Status)
                 _logger.LogInformation("Administrator reset a user's password to personnel code. TargetUserId: {UserId}, AdminId: {AdminId}",
