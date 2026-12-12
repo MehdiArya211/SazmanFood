@@ -14,8 +14,6 @@ using Utilities.Extentions;
 
 namespace BLL
 {
-
-
     /// <summary>
     /// عملیات احراز هویت و لاگین
     /// </summary>
