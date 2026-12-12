@@ -165,6 +165,9 @@ public class AuthenticationController : Controller
     public async Task<IActionResult> Index(string Mobile, string Password, string Captcha, string RetUrl, long? MenuId)
     {
         Mobile = Mobile?.Trim().ToLower().ToEnglishNumber().ToPersianCharacter();
+        // رمز حساب‌های قدیمی ممکن است با فاصله یا ارقام فارسی ذخیره شده باشد.
+        // پیش از امتحان نسخه استانداردشده، مقدار واقعی واردشده را نگه می‌داریم.
+        var enteredPassword = Password;
         Password = Password?.Trim().ToEnglishNumber();
 
         if (string.IsNullOrWhiteSpace(Mobile) || string.IsNullOrWhiteSpace(Password))
@@ -211,7 +214,9 @@ public class AuthenticationController : Controller
         // هر ورود با رمز، مجوز استثنای ورود چهره قبلی را حذف می‌کند.
         HttpContext.Session.Remove("VerifiedFaceLogin");
 
-        var res = AuthManager.Login(Mobile, Password);
+        var res = AuthManager.Login(Mobile, enteredPassword);
+        if (!res.Status && !string.Equals(enteredPassword, Password, StringComparison.Ordinal))
+            res = AuthManager.Login(Mobile, Password);
         var User = res.Model as UserSessionDTO;
 
         // برای فردی که حساب سامانه ندارد، فقط برابر بودن رمز و نام کاربری
