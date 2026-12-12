@@ -10,6 +10,14 @@
 <div class="auth-panel">
     <div class="row" style="margin:0">
         <section class="col-md-5 auth-visual-side" aria-label="معرفی سامانه">
+            <div id="loginGallery" class="auth-gallery" data-images-url="@Url.Action("LoginGalleryImages", "Authentication")" hidden aria-label="تصاویر سامانه">
+                <img id="loginGalleryImage" alt="تصاویر سامانه" />
+                <div class="auth-gallery-controls">
+                    <button id="loginGalleryPrev" type="button" aria-label="تصویر قبلی"><i class="material-icons" aria-hidden="true">chevron_right</i></button>
+                    <span id="loginGalleryCounter" aria-live="polite"></span>
+                    <button id="loginGalleryNext" type="button" aria-label="تصویر بعدی"><i class="material-icons" aria-hidden="true">chevron_left</i></button>
+                </div>
+            </div>
             <div class="auth-visual-content">
                 <div class="auth-eyebrow">مدیریت هوشمند تغذیه</div>
                 <h1 class="auth-title">یک تجربه سریع، امن و یکپارچه</h1>
@@ -135,6 +143,39 @@
     <script>
         (function () {
             "use strict";
+
+            var gallery = document.getElementById("loginGallery");
+            if (gallery && window.jQuery) {
+                var slides = [];
+                var currentSlide = 0;
+                var timer = null;
+                function showSlide(index) {
+                    if (!slides.length) return;
+                    currentSlide = (index + slides.length) % slides.length;
+                    var slide = slides[currentSlide];
+                    document.getElementById("loginGalleryImage").src = slide.src;
+                    document.getElementById("loginGalleryImage").alt = slide.title || "تصویر سامانه";
+                    document.getElementById("loginGalleryCounter").textContent = (currentSlide + 1) + " / " + slides.length;
+                }
+                function stopTimer() { if (timer) { window.clearInterval(timer); timer = null; } }
+                function startTimer() {
+                    stopTimer();
+                    if (slides.length > 1) timer = window.setInterval(function () { showSlide(currentSlide + 1); }, 4000);
+                }
+                $.getJSON(gallery.getAttribute("data-images-url"), function (items) {
+                    slides = items || [];
+                    if (!slides.length) return;
+                    gallery.hidden = false;
+                    showSlide(0);
+                    startTimer();
+                });
+                document.getElementById("loginGalleryPrev").addEventListener("click", function () { showSlide(currentSlide - 1); startTimer(); });
+                document.getElementById("loginGalleryNext").addEventListener("click", function () { showSlide(currentSlide + 1); startTimer(); });
+                gallery.addEventListener("mouseenter", stopTimer);
+                gallery.addEventListener("mouseleave", startTimer);
+                gallery.addEventListener("focusin", stopTimer);
+                gallery.addEventListener("focusout", startTimer);
+            }
 
             var toggle = document.getElementById("togglePassword");
             var password = document.getElementById("Password");

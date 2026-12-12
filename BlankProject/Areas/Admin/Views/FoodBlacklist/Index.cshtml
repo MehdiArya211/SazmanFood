@@ -9,16 +9,16 @@
 <label style="display:inline-flex;align-items:center;gap:8px;margin:12px 18px">\n    <input type="checkbox" name="isEnabled" value="true" checked="@(ViewBag.IsEnabled == true ? "checked" : null)" /> فعال بودن محدودیت فهرست سیاه\n</label>\n<button class="btn btn-primary" type="submit">ذخیره تنظیمات</button></form>
 <div class="row" style="margin:12px 0">
     <button id="removeSelected" type="button" class="btn btn-warning">حذف انتخاب‌شده‌ها</button>
-    <button id="removeAll" type="button" class="btn btn-danger">حذف همه از فهرست سیاه</button>
+    <form asp-action="RemoveMany" method="post" style="display:inline-block" id="removeAllForm">@Html.AntiForgeryToken()<input type="hidden" name="removeAll" value="true" /><button id="removeAll" type="submit" class="btn btn-danger">حذف همه از فهرست سیاه</button></form>
 </div>
 <form id="removeBlacklistForm" asp-action="RemoveMany" method="post">
 @Html.AntiForgeryToken()
 <table id="foodBlacklistTable" class="table table-striped table-hover"><thead><tr>
-<th><input type="checkbox" id="selectAllBlacklist" aria-label="انتخاب همه" /></th>
+<th><input type="checkbox" class="blacklist-checkbox" id="selectAllBlacklist" aria-label="انتخاب همه" title="انتخاب همه افراد فهرست" /></th>
 <th>نام</th><th>نام کاربری</th><th>موارد بدون چاپ</th><th>تاریخ ورود به فهرست</th><th>عملیات</th></tr></thead><tbody>
 @foreach (var person in Model)
 {
-<tr><td><input type="checkbox" class="blacklist-row-check" name="userIds" value="@person.UserId" aria-label="انتخاب @person.Name" /></td>
+<tr><td><input type="checkbox" class="blacklist-checkbox blacklist-row-check" name="userIds" value="@person.UserId" aria-label="انتخاب @person.Name" /></td>
 <td>@person.Name</td><td>@person.Username</td><td>@person.Missed</td><td>@person.BlockedAtUtc?.ToLocalTime().ToString("yyyy/MM/dd HH:mm")</td><td>
 <button class="btn btn-danger btn-sm remove-one" type="button" data-user-id="@person.UserId">حذف از فهرست سیاه</button></td></tr>
 }
@@ -26,6 +26,25 @@
 </div></div></div>
 @section styles {
 <link rel="stylesheet" href="~/assets/datatables/withbuttons/datatables.min.css" />
+<style>
+    #foodBlacklistTable .blacklist-checkbox {
+        appearance: auto !important;
+        -webkit-appearance: checkbox !important;
+        position: static !important;
+        display: inline-block !important;
+        visibility: visible !important;
+        opacity: 1 !important;
+        clip: auto !important;
+        clip-path: none !important;
+        transform: none !important;
+        width: 18px !important;
+        height: 18px !important;
+        margin: 0 6px !important;
+        cursor: pointer;
+        vertical-align: middle;
+        accent-color: #087f75;
+    }
+</style>
 }
 @section Scripts {
 <script src="~/assets/datatables/withbuttons/datatables.min.js"></script>
@@ -77,8 +96,8 @@
         }
         submitRemoval(ids, false, 'افراد انتخاب‌شده از فهرست سیاه حذف شوند؟');
     });
-    $('#removeAll').on('click', function () {
-        submitRemoval([], true, 'همه افراد فعلی از فهرست سیاه حذف شوند؟');
+    $('#removeAll').on('click', function (event) {
+        if (!window.confirm('همه افراد فعلی از فهرست سیاه حذف شوند؟')) event.preventDefault();
     });
     $('#foodBlacklistTable').on('click', '.remove-one', function () {
         submitRemoval([this.getAttribute('data-user-id')], false, 'این فرد از فهرست سیاه حذف شود؟');

@@ -90,9 +90,7 @@
     min-height: 570px;
     padding: 52px 46px;
     color: #fff;
-    background:
-        linear-gradient(160deg, rgba(10, 62, 44, .94), rgba(23, 107, 77, .90)),
-        url('/assets/img/login.jpeg') center/cover;
+    background: linear-gradient(160deg, #0a3e2c, #176b4d);
 }
 
 .auth-visual-side::after {
@@ -107,7 +105,15 @@
     box-shadow: 0 0 0 40px rgba(255,255,255,.04), 0 0 0 80px rgba(255,255,255,.03);
 }
 
-.auth-visual-content { position: relative; z-index: 1; }
+.auth-visual-content { position: relative; z-index: 2; }
+.auth-gallery { position:absolute; inset:0; z-index:0; overflow:hidden; }
+.auth-gallery[hidden] { display:none !important; }
+.auth-gallery > img { display:block; width:100%; height:100%; object-fit:cover; }
+.auth-gallery::after { content:""; position:absolute; inset:0; background:linear-gradient(160deg,rgba(10,62,44,.84),rgba(23,107,77,.78)); }
+.auth-gallery-controls { position:absolute; z-index:3; left:22px; bottom:20px; display:flex; align-items:center; gap:8px; padding:5px 8px; border:1px solid rgba(255,255,255,.35); border-radius:30px; background:rgba(5,35,25,.35); backdrop-filter:blur(8px); }
+.auth-gallery-controls button { display:grid; place-items:center; width:34px; height:34px; border:0; border-radius:50%; color:#fff; background:rgba(255,255,255,.16); cursor:pointer; }
+.auth-gallery-controls button:hover,.auth-gallery-controls button:focus { background:rgba(255,255,255,.3); outline:2px solid rgba(255,255,255,.6); }
+#loginGalleryCounter { min-width:42px; text-align:center; direction:ltr; color:#fff; font-size:12px; }
 .auth-eyebrow { color: var(--auth-primary); font-size: 13px; font-weight: 700; }
 .auth-visual-side .auth-eyebrow { color: #f6cf82; }
 .auth-title { margin: 10px 0 8px; font-size: 30px; font-weight: 800; line-height: 1.55; }
