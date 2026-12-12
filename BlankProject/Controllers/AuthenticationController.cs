@@ -1,5 +1,6 @@
 ﻿using BLL;
 using BLL.FajrLog;
+using Food.Services.LoginGallery;
 using Microsoft.Extensions.Caching.Memory;
 using System.Security.Cryptography;
 using System.Text;
@@ -37,6 +38,7 @@ public class AuthenticationController : Controller
     private readonly IReservationUserProvisioningManager _reservationUserProvisioning;
     private readonly FaceKioskIdentity _faceKioskIdentity;
     private readonly KioskRegistryOptions _kioskRegistryOptions;
+    private readonly LoginGalleryStore _loginGalleryStore;
     private static readonly object FaceProofSync = new();
     private const string FaceChallengeSessionKey = "FaceLoginChallenge";
     private const string FaceKioskSessionKey = "FaceLoginKioskId";
@@ -101,6 +103,7 @@ public class AuthenticationController : Controller
         IReservationUserProvisioningManager reservationUserProvisioning,
         FaceKioskIdentity faceKioskIdentity,
         KioskRegistryOptions kioskRegistryOptions,
+        LoginGalleryStore loginGalleryStore,
         IFajrLogManager fajrLogManager = null
         ) : base()
     {
@@ -113,6 +116,7 @@ public class AuthenticationController : Controller
         _reservationUserProvisioning = reservationUserProvisioning;
         _faceKioskIdentity = faceKioskIdentity;
         _kioskRegistryOptions = kioskRegistryOptions;
+        _loginGalleryStore = loginGalleryStore;
         AuthManager = _AuthManager;
         UserLogManager = _UserLogManager;
         Redis = _Redis;
@@ -141,6 +145,23 @@ public class AuthenticationController : Controller
         return View();
     }
 
+
+    [HttpGet]
+    public IActionResult LoginGalleryImages()
+    {
+        var images = _loginGalleryStore.List(activeOnly: true)
+            .Select(image => new { title = image.Title, src = Url.Action(nameof(LoginGalleryImage), new { id = image.Id }) });
+        return Json(images);
+    }
+
+    [HttpGet]
+    [ResponseCache(Duration = 60, Location = ResponseCacheLocation.Client)]
+    public IActionResult LoginGalleryImage(Guid id)
+    {
+        var allowInactive = Session.GetUser() is { IsEnabled: true, RoleId: Domain.Constants.RoleConstant.Admin };
+        var image = _loginGalleryStore.Read(id, activeOnly: !allowInactive);
+        return image == null ? NotFound() : File(image.Value.Bytes, image.Value.ContentType);
+    }
 
     public IActionResult Login()
     {
