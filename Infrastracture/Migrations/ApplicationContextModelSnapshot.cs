@@ -875,6 +875,7 @@ namespace Infrastracture.Migrations
                 {
                     b.Property<int>("Id").HasColumnType("int");
                     b.Property<int>("Threshold").HasColumnType("int");
+                    b.Property<bool>("IsEnabled").HasColumnType("bit");
                     b.HasKey("Id");
                     b.ToTable("FoodBlacklistSettings");
                 });
