@@ -1,4 +1,7 @@
 using System.Text.Json;
+using System.Drawing;
+using System.Drawing.Imaging;
+using System.Runtime.InteropServices;
 using Food.Models.LoginGallery;
 
 namespace Food.Services.LoginGallery;
@@ -6,6 +9,8 @@ namespace Food.Services.LoginGallery;
 public sealed class LoginGalleryStore
 {
     public const long MaxImageBytes = 5L * 1024 * 1024;
+    public const int DisplayImageWidth = 1000;
+    public const int DisplayImageHeight = 1200;
     private static readonly SemaphoreSlim Gate = new(1, 1);
     private readonly string _root;
     private readonly string _metadataPath;
@@ -43,6 +48,8 @@ public sealed class LoginGalleryStore
         }
     }
 
+    public LoginGalleryImage? Find(Guid id) => List().FirstOrDefault(x => x.Id == id);
+
     public async Task<LoginGalleryImage> SaveAsync(LoginGalleryForm form, CancellationToken cancellationToken)
     {
         var title = (form.Title ?? "").Trim();
@@ -65,13 +72,16 @@ public sealed class LoginGalleryStore
             item.IsActive = form.IsActive;
             if (form.Image is { Length: > 0 })
             {
-                stagedPath = Path.Combine(_root, ".pending-" + Guid.NewGuid().ToString("N"));
+                var tempName = ".pending-" + Guid.NewGuid().ToString("N");
+                stagedPath = Path.Combine(_root, tempName);
                 await using (var output = new FileStream(stagedPath, FileMode.CreateNew, FileAccess.Write, FileShare.None))
                     await form.Image.CopyToAsync(output, cancellationToken);
                 if (new FileInfo(stagedPath).Length != form.Image.Length) throw new InvalidOperationException("بارگذاری تصویر کامل نشد.");
                 var (extension, contentType) = DetectImage(stagedPath);
+                ValidateNormalizedImage(stagedPath, contentType);
                 var newName = item.Id.ToString("N") + extension;
-                File.Move(stagedPath, Path.Combine(_root, newName), true);
+                var finalPath = Path.Combine(_root, newName);
+                File.Move(stagedPath, finalPath, true);
                 stagedPath = null;
                 oldImagePath = current == null || current.FileName == newName ? null : ImagePath(current);
                 item.FileName = newName;
@@ -130,5 +140,23 @@ public sealed class LoginGalleryStore
         if (read >= 8 && header[..8].SequenceEqual(new byte[] { 137, 80, 78, 71, 13, 10, 26, 10 })) return (".png", "image/png");
         if (read >= 12 && header[..4].SequenceEqual("RIFF"u8) && header[8..12].SequenceEqual("WEBP"u8)) return (".webp", "image/webp");
         throw new InvalidOperationException("فرمت تصویر معتبر نیست؛ فقط JPG، PNG یا WebP قابل بارگذاری است.");
+    }
+
+    private static void ValidateNormalizedImage(string path, string contentType)
+    {
+        if (contentType != "image/jpeg")
+            throw new InvalidOperationException("تصویر قبل از بارگذاری باید به JPG با اندازهٔ ۱۰۰۰ × ۱۲۰۰ پیکسل تبدیل شود. فایل را از همین صفحه دوباره انتخاب کنید.");
+
+        try
+        {
+            using var image = Image.FromFile(path);
+            if (image.RawFormat.Guid != ImageFormat.Jpeg.Guid ||
+                image.Width != DisplayImageWidth || image.Height != DisplayImageHeight)
+                throw new InvalidOperationException("اندازهٔ تصویر باید ۱۰۰۰ × ۱۲۰۰ پیکسل باشد. فایل را از همین صفحه دوباره انتخاب کنید.");
+        }
+        catch (Exception ex) when (ex is ArgumentException or OutOfMemoryException or ExternalException)
+        {
+            throw new InvalidOperationException("تصویر JPG معتبر نیست یا قابل خواندن نیست.", ex);
+        }
     }
 }
