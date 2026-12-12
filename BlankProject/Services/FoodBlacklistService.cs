@@ -13,6 +13,9 @@ public sealed class FoodBlacklistService(ApplicationContext db)
             .Select(x => (int?)x.Threshold).FirstOrDefault() ?? 3;
     }
 
+    public bool IsEnabled => db.FoodBlacklistSettings.AsNoTracking()
+        .Where(x => x.Id == 1).Select(x => (bool?)x.IsEnabled).FirstOrDefault() ?? true;
+
     public int MissedCount(long userId, long resetAfterDetailId)
     {
         var today = FoodTimingRules.GetIranNow().Date;
@@ -24,6 +27,7 @@ public sealed class FoodBlacklistService(ApplicationContext db)
 
     public bool IsBlocked(long userId)
     {
+        if (!IsEnabled) return false;
         var entry = db.FoodReservationBlacklists.Find(userId);
         if (entry?.BlockedAtUtc != null) return true;
         var missed = MissedCount(userId, entry?.ResetAfterDetailId ?? 0);
