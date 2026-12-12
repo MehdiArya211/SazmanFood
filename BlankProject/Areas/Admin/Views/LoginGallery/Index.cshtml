@@ -1,0 +1,71 @@
+@model IReadOnlyList<Food.Models.LoginGallery.LoginGalleryImage>
+@{
+    Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
+    ViewData["Title"] = "مدیریت تصاویر صفحه ورود";
+}
+@section styles {
+<style>
+    .login-gallery { direction: rtl; max-width: 1180px; margin: 20px auto; }
+    .lg-hero { padding: 26px 30px; border-radius: 20px; color: #fff; background: linear-gradient(120deg,#135b49,#168b75); box-shadow: 0 12px 30px rgba(13,78,61,.16); }
+    .lg-hero h1 { margin: 0 0 8px; font-size: 24px; font-weight: 800; }
+    .lg-hero p { margin: 0; opacity: .85; }
+    .lg-panel { margin-top: 20px; padding: 22px; border-radius: 18px; background: #fff; box-shadow: 0 8px 26px rgba(25,60,48,.08); }
+    .lg-upload { display: grid; grid-template-columns: minmax(180px,1fr) minmax(220px,2fr) 120px auto; gap: 14px; align-items: end; }
+    .lg-field label { display:block; margin-bottom:7px; color:#345b4d; font-weight:700; }
+    .lg-field input[type=text],.lg-field input[type=number],.lg-field input[type=file] { width:100%; min-height:42px; padding:8px 10px; border:1px solid #dce8e2; border-radius:10px; background:#fff; }
+    .lg-check { display:flex; gap:8px; align-items:center; min-height:42px; }
+    .lg-alert { margin-top:16px; padding:12px 15px; border-radius:10px; background:#e9f7ef; color:#176b4d; }
+    .lg-alert.error { background:#fff0ee; color:#9d3026; }
+    .lg-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(265px,1fr)); gap:16px; margin-top:18px; }
+    .lg-card { overflow:hidden; border:1px solid #e6eeea; border-radius:16px; background:#fff; }
+    .lg-preview { width:100%; height:180px; object-fit:cover; background:#f2f6f4; display:block; }
+    .lg-card-body { padding:14px; }
+    .lg-card-form { display:grid; grid-template-columns:1fr 90px; gap:10px; }
+    .lg-card-form .lg-field:first-child,.lg-card-form .lg-field:nth-child(3) { grid-column:1/-1; }
+    .lg-card-actions { display:flex; justify-content:space-between; align-items:center; gap:8px; margin-top:12px; }
+    .lg-empty { padding:30px; text-align:center; color:#71847c; }
+    @media(max-width:700px) { .lg-upload { grid-template-columns:1fr; } .lg-hero { padding:22px; } .lg-panel { padding:16px; } }
+</style>
+}
+<div class="login-gallery">
+    <header class="lg-hero"><h1><i class="material-icons" aria-hidden="true">collections</i> مدیریت تصاویر صفحه ورود</h1><p>تصاویر فعال در صفحه ورود نمایش داده می‌شوند و هر ۴ ثانیه جابه‌جا می‌شوند.</p></header>
+    @if (ViewBag.Error is string error) { <div class="lg-alert error" role="alert">@error</div> }
+    @if (ViewBag.Success is string success) { <div class="lg-alert" role="status">@success</div> }
+    <section class="lg-panel">
+        <h2>افزودن تصویر</h2>
+        <form asp-action="Save" method="post" enctype="multipart/form-data" class="lg-upload">
+            @Html.AntiForgeryToken()
+            <div class="lg-field"><label for="new-title">عنوان تصویر</label><input id="new-title" name="Title" type="text" maxlength="120" required placeholder="مثلاً برنامه غذایی این هفته" /></div>
+            <div class="lg-field"><label for="new-image">انتخاب تصویر</label><input id="new-image" name="Image" type="file" accept="image/jpeg,image/png,image/webp" required /></div>
+            <div class="lg-field"><label for="new-order">ترتیب</label><input id="new-order" name="SortOrder" type="number" value="0" /></div>
+            <div><label class="lg-check"><input name="IsActive" type="checkbox" value="true" checked /> نمایش در صفحه ورود</label><button class="btn btn-success" type="submit"><i class="material-icons">add_photo_alternate</i> بارگذاری تصویر</button></div>
+        </form>
+        <p>فرمت‌های مجاز JPG، PNG و WebP هستند؛ حداکثر حجم هر تصویر ۵ مگابایت است.</p>
+    </section>
+    <section class="lg-panel">
+        <h2>تصاویر بارگذاری‌شده <small>(@Model.Count)</small></h2>
+        @if (Model.Count == 0) { <div class="lg-empty">هنوز تصویری ثبت نشده است.</div> }
+        else {
+            <div class="lg-grid">
+            @foreach (var image in Model) {
+                <article class="lg-card">
+                    <img class="lg-preview" src="@Url.Action("LoginGalleryImage", "Authentication", new { id = image.Id })" alt="@image.Title" loading="lazy" />
+                    <div class="lg-card-body">
+                        <form asp-action="Save" method="post" enctype="multipart/form-data">
+                            @Html.AntiForgeryToken()<input type="hidden" name="Id" value="@image.Id" />
+                            <div class="lg-card-form">
+                                <div class="lg-field"><label>عنوان</label><input name="Title" type="text" value="@image.Title" maxlength="120" required /></div>
+                                <div class="lg-field"><label>ترتیب</label><input name="SortOrder" type="number" value="@image.SortOrder" /></div>
+                                <div class="lg-field"><label>جایگزینی تصویر (اختیاری)</label><input name="Image" type="file" accept="image/jpeg,image/png,image/webp" /></div>
+                            </div>
+                            <label class="lg-check"><input name="IsActive" type="checkbox" value="true" checked="@(image.IsActive ? "checked" : null)" /> فعال در صفحه ورود</label>
+                            <div class="lg-card-actions"><button class="btn btn-primary btn-sm" type="submit">ذخیره ویرایش</button></div>
+                        </form>
+                        <form asp-action="Delete" method="post" onsubmit="return confirm('این تصویر حذف شود؟');" class="lg-card-actions">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@image.Id" /><button class="btn btn-danger btn-sm" type="submit">حذف</button></form>
+                    </div>
+                </article>
+            }
+            </div>
+        }
+    </section>
+</div>
