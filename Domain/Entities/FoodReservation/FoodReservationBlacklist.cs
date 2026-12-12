@@ -11,4 +11,5 @@ public class FoodBlacklistSetting
 {
     public int Id { get; set; }
     public int Threshold { get; set; } = 3;
+    public bool IsEnabled { get; set; } = true;
 }
