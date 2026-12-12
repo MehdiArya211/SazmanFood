@@ -91,7 +91,7 @@ namespace DAL
                                         .Select(UserDataTableDTO.Selector)
                                         .Future();
 
-       model.data = selectedModel.ToList();
+            model.data = selectedModel.ToList();
             model.recordsTotal = recordTotal.Value;
             model.recordsFiltered = recordsFiltered.Value;
             model.draw = searchData.draw;
