@@ -15,7 +15,7 @@ public sealed class LoginGalleryController(LoginGalleryStore store, ILogger<Logi
 {
     private bool IsAdmin => HttpContext.Session.GetUser() is { IsEnabled: true, RoleId: RoleConstant.Admin };
 
-    [HttpGet]
+    [HttpGet("/Admin/LoginGallery")]
     public IActionResult Index()
     {
         if (!IsAdmin) return Forbid();
@@ -24,7 +24,7 @@ public sealed class LoginGalleryController(LoginGalleryStore store, ILogger<Logi
         return View(store.List());
     }
 
-    [HttpPost, RequestSizeLimit(6 * 1024 * 1024), RequestFormLimits(MultipartBodyLengthLimit = 6 * 1024 * 1024)]
+    [HttpPost("/Admin/LoginGallery/Save"), RequestSizeLimit(6 * 1024 * 1024), RequestFormLimits(MultipartBodyLengthLimit = 6 * 1024 * 1024)]
     public async Task<IActionResult> Save(LoginGalleryForm form, CancellationToken cancellationToken)
     {
         if (!IsAdmin) return Forbid();
@@ -45,7 +45,7 @@ public sealed class LoginGalleryController(LoginGalleryStore store, ILogger<Logi
         return RedirectToAction(nameof(Index));
     }
 
-    [HttpPost]
+    [HttpPost("/Admin/LoginGallery/Delete")]
     public async Task<IActionResult> Delete(Guid id, CancellationToken cancellationToken)
     {
         if (!IsAdmin) return Forbid();
