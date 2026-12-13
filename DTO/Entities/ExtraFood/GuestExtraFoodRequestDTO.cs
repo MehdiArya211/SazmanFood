@@ -44,6 +44,14 @@ namespace DTO.Entities
         public string ReturnReason { get; set; }
         public string CreatorFullName { get; set; }
         public string SenderFullName { get; set; }
+        public long? RecipientUserId { get; set; }
+        public string RecipientFullName { get; set; }
+        public string ApproverFullName { get; set; }
+
+        public bool CanCurrentUserEdit { get; set; }
+        public bool CanCurrentUserSend { get; set; }
+        public bool CanCurrentUserApprove { get; set; }
+        public bool CanCurrentUserReturn { get; set; }
 
         public string CancelerFullName { get; set; }
 
@@ -77,6 +85,28 @@ namespace DTO.Entities
 
                 _ => "نامشخص"
             };
+    }
+
+    public class GuestExtraFoodApprovalRecipientDTO
+    {
+        public long UserId { get; set; }
+        public string FullName { get; set; }
+        public string UserName { get; set; }
+        public long RoleId { get; set; }
+        public string RoleTitle { get; set; }
+        public bool IsSystemAdministrator { get; set; }
+    }
+
+    public class GuestExtraFoodRequestSendFormDTO
+    {
+        public long RequestId { get; set; }
+        public string OrgTitle { get; set; }
+        public string MealTitle { get; set; }
+        public string FromDateFa { get; set; }
+        public string ToDateFa { get; set; }
+        public int GuestCount { get; set; }
+        public int ExtraQuotaCount { get; set; }
+        public List<GuestExtraFoodApprovalRecipientDTO> Recipients { get; set; } = new();
     }
 
     public class GuestExtraFoodRequestFilterDTO
