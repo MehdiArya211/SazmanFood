@@ -1059,6 +1059,45 @@
         @@media (max-width: 575px) {
             .reserve-page.kiosk-mode .reserve-head .kiosk-range-card { width:100%; }
         }
+        /* وعده‌های روز بدون اسکرول داخلی و پشت‌سرهم نمایش داده شوند؛ در صفحه کوتاه، اسکرول با خود صفحه باشد. */
+        html:has(.reserve-page.kiosk-mode),
+        body:has(.reserve-page.kiosk-mode) {
+            height: auto;
+            min-height: 100%;
+            overflow-x: hidden;
+            overflow-y: auto !important;
+            overscroll-behavior: auto;
+        }
+        .reserve-form:has(.reserve-page.kiosk-mode) {
+            height: auto;
+            max-height: none;
+            min-height: calc(100vh - 160px);
+            overflow: visible;
+        }
+        .reserve-page.kiosk-mode {
+            height: auto;
+            min-height: calc(100vh - 160px);
+            overflow: visible;
+        }
+        .kiosk-mode .reserve-container,
+        .kiosk-mode .reserve-card {
+            height: auto;
+            max-height: none;
+            min-height: 0;
+            overflow: visible;
+        }
+        .kiosk-mode .reserve-content {
+            flex: 0 0 auto;
+            min-height: 0;
+            overflow: visible;
+        }
+        .reserve-page.kiosk-mode .reserve-table-wrap {
+            flex: 0 0 auto;
+            height: auto;
+            max-height: none;
+            overflow: visible;
+            scrollbar-gutter: auto;
+        }
     </style>
 }
 @if (saveSuccess != null || saveError != null)

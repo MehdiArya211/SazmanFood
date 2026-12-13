@@ -88,8 +88,20 @@ namespace Food.Areas.FoodPlan.Controllers
         private IActionResult Build(string kind, string title, DateTime? fromDate, DateTime? toDate)
         {
             var user = _session.GetUser();
-            if (user?.IsEnabled != true || user.RoleId != RoleConstant.Admin)
-                return Forbid();
+            if (user?.IsEnabled != true)
+                return StatusCode(StatusCodes.Status403Forbidden);
+
+            var reportAction = RouteData.Values["action"]?.ToString()?.ToLowerInvariant();
+            if (user.RoleId != RoleConstant.Admin &&
+                (!user.RoleId.HasValue || string.IsNullOrEmpty(reportAction) ||
+                 !_db.RoleMenus.AsNoTracking().Any(access =>
+                     access.RoleId == user.RoleId.Value &&
+                     access.Menu.IsEnabled && access.Menu.IsDeleted == false &&
+                     access.Menu.HasLink &&
+                     access.Menu.Area != null && access.Menu.Area.ToLower() == "foodplan" &&
+                     access.Menu.Controller != null && access.Menu.Controller.ToLower() == "operationalreports" &&
+                     access.Menu.Action != null && access.Menu.Action.ToLower() == reportAction)))
+                return RedirectToAction("Index", "Forbidden", new { area = "Admin" });
 
             var today = FoodTimingRules.GetIranNow().Date;
             var from = (fromDate ?? today).Date;
