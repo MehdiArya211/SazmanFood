@@ -121,36 +121,80 @@ namespace BLL
             return CanView() && HasAction("Approve");
         }
 
-        public string GetApprovalRecipients(int orgId)
+        public List<GuestExtraFoodApprovalRecipientDTO> GetApprovalRecipients(int orgId)
         {
-            var menuIds = UOW.Menus.GetAll().Where(m =>
-                string.Equals(m.Area, "FoodPlan", StringComparison.OrdinalIgnoreCase) &&
-                string.Equals(m.Controller, "GuestExtraFoodRequest", StringComparison.OrdinalIgnoreCase) &&
-                string.Equals(m.Action, "Approve", StringComparison.OrdinalIgnoreCase) &&
-                m.IsEnabled && m.IsDeleted != true).Select(m => m.Id).ToList();
-            var approverRoles = UOW.RoleMenus.GetAll()
-                .Where(r => menuIds.Contains(r.MenuId))
-                .Select(r => r.RoleId).ToList();
-            var viewMenuIds = UOW.Menus.GetAll().Where(m =>
-                string.Equals(m.Area, "FoodPlan", StringComparison.OrdinalIgnoreCase) &&
-                string.Equals(m.Controller, "GuestExtraFoodRequest", StringComparison.OrdinalIgnoreCase) &&
-                string.Equals(m.Action, "Index", StringComparison.OrdinalIgnoreCase) &&
-                m.IsEnabled && m.IsDeleted != true).Select(m => m.Id).ToList();
-            var viewingRoles = UOW.RoleMenus.GetAll().Where(r => viewMenuIds.Contains(r.MenuId))
-                .Select(r => r.RoleId).ToHashSet();
-            approverRoles = approverRoles.Where(viewingRoles.Contains).ToList();
-            if (!approverRoles.Contains(RoleConstant.Admin))
-                approverRoles.Add(RoleConstant.Admin);
+            if (!CanSend() || orgId <= 0)
+                return new List<GuestExtraFoodApprovalRecipientDTO>();
 
-            var names = UOW.Users.GetAll()
+            var approveMenuIds = UOW.Menus.GetAll().Where(m =>
+                    string.Equals(m.Area, "FoodPlan", StringComparison.OrdinalIgnoreCase) &&
+                    string.Equals(m.Controller, "GuestExtraFoodRequest", StringComparison.OrdinalIgnoreCase) &&
+                    string.Equals(m.Action, "Approve", StringComparison.OrdinalIgnoreCase) &&
+                    m.IsEnabled && m.IsDeleted != true)
+                .Select(m => m.Id).ToList();
+            var indexMenuIds = UOW.Menus.GetAll().Where(m =>
+                    string.Equals(m.Area, "FoodPlan", StringComparison.OrdinalIgnoreCase) &&
+                    string.Equals(m.Controller, "GuestExtraFoodRequest", StringComparison.OrdinalIgnoreCase) &&
+                    string.Equals(m.Action, "Index", StringComparison.OrdinalIgnoreCase) &&
+                    m.IsEnabled && m.IsDeleted != true)
+                .Select(m => m.Id).ToList();
+
+            var rolesWithApprove = UOW.RoleMenus.GetAll()
+                .Where(r => approveMenuIds.Contains(r.MenuId))
+                .Select(r => r.RoleId).Distinct().ToHashSet();
+            var rolesWithView = UOW.RoleMenus.GetAll()
+                .Where(r => indexMenuIds.Contains(r.MenuId))
+                .Select(r => r.RoleId).Distinct().ToHashSet();
+            var roles = UOW.Roles.GetAll()
+                .Where(r => r.IsEnabled && r.IsDeleted != true)
+                .ToDictionary(r => r.Id, r => r.Title);
+            var currentUser = GetCurrentUser();
+
+            return UOW.Users.GetAll()
                 .Where(u => u.IsEnabled && u.IsDeleted != true &&
-                    approverRoles.Contains(u.RoleId) &&
-                    (u.OmdOrgId == orgId || u.RoleId == RoleConstant.Admin ||
-                     u.RoleId == RoleConstant.FoodSupport))
-                .Select(u => u.Name)
-                .Where(name => name != null && name != "")
-                .Distinct().ToList();
-            return string.Join("، ", names);
+                    u.OmdOrgId == orgId)
+                .ToList()
+                .Where(u => u.Id != currentUser?.Id && roles.ContainsKey(u.RoleId) &&
+                    (u.RoleId == RoleConstant.Admin ||
+                     (rolesWithApprove.Contains(u.RoleId) && rolesWithView.Contains(u.RoleId))))
+                .Select(u => new GuestExtraFoodApprovalRecipientDTO
+                {
+                    UserId = u.Id,
+                    FullName = u.Name,
+                    UserName = u.Username,
+                    RoleId = u.RoleId,
+                    RoleTitle = roles[u.RoleId],
+                    IsSystemAdministrator = u.RoleId == RoleConstant.Admin
+                })
+                .OrderBy(x => x.IsSystemAdministrator)
+                .ThenBy(x => x.FullName)
+                .ToList();
+        }
+
+        public GuestExtraFoodRequestSendFormDTO GetSendForm(long id)
+        {
+            if (!CanSend())
+                return null;
+
+            var request = GetAuthorizedRequest(id);
+            var user = GetCurrentUser();
+            if (request == null || user == null ||
+                request.Status != GuestExtraFoodRequestStatus.Draft ||
+                (user.RoleId != RoleConstant.Admin && request.CreatorId != user.Id &&
+                 request.SenderId != user.Id))
+                return null;
+
+            return new GuestExtraFoodRequestSendFormDTO
+            {
+                RequestId = request.Id,
+                OrgTitle = request.OrgTitle,
+                MealTitle = UOW.Meal.GetAll().FirstOrDefault(m => m.Id == request.MealId)?.Title,
+                FromDateFa = request.FromDate.ToPersianDateTime().ToString(),
+                ToDateFa = request.ToDate.ToPersianDateTime().ToString(),
+                GuestCount = request.GuestCount,
+                ExtraQuotaCount = request.ExtraQuotaCount,
+                Recipients = GetApprovalRecipients(request.OrgId)
+            };
         }
 
         public bool CanPrintGuest()
@@ -300,6 +344,13 @@ namespace BLL
                 .OrderByDescending(x => x.Id)
                 .ToList();
 
+            var currentUserId = user.Id;
+            var isAdmin = user.RoleId == RoleConstant.Admin;
+            var canCreate = CanCreate();
+            var canSend = CanSend();
+            var canApprove = CanApprove();
+            var canReturn = CanReturn();
+
             return requests.Select(x => new GuestExtraFoodRequestDTO
             {
                 Id = x.Id,
@@ -324,6 +375,22 @@ namespace BLL
                 ReturnReason = x.ReturnReason,
                 CreatorFullName = x.CreatorFullName,
                 SenderFullName = x.SenderFullName,
+                RecipientUserId = x.RecipientUserId,
+                RecipientFullName = x.RecipientFullName,
+                ApproverFullName = x.ApproverFullName,
+                CanCurrentUserEdit = canCreate &&
+                    (x.Status == GuestExtraFoodRequestStatus.Draft ||
+                     x.Status == GuestExtraFoodRequestStatus.Returned) &&
+                    (isAdmin || (x.Status == GuestExtraFoodRequestStatus.Draft
+                        ? x.CreatorId == currentUserId || x.SenderId == currentUserId
+                        : x.SenderId == currentUserId)),
+                CanCurrentUserSend = canSend &&
+                    x.Status == GuestExtraFoodRequestStatus.Draft &&
+                    (isAdmin || x.CreatorId == currentUserId || x.SenderId == currentUserId),
+                CanCurrentUserApprove = x.Status == GuestExtraFoodRequestStatus.Sent &&
+                    canApprove && (isAdmin || x.RecipientUserId == currentUserId),
+                CanCurrentUserReturn = x.Status == GuestExtraFoodRequestStatus.Sent &&
+                    canReturn && (isAdmin || x.RecipientUserId == currentUserId),
                 CancelerFullName = x.CancelerFullName,
                 CancelDate = x.CancelDate,
                 CancelReason = x.CancelReason
@@ -337,8 +404,9 @@ namespace BLL
         public GuestExtraFoodRequestEditDTO GetEditDTO(long id)
         {
             var request = GetAuthorizedRequest(id);
+            var user = GetCurrentUser();
 
-            if (request == null ||
+            if (request == null || user == null || !CanModifyRequest(request, user) ||
                 (request.Status != GuestExtraFoodRequestStatus.Draft &&
                  request.Status != GuestExtraFoodRequestStatus.Returned))
                 return null;
@@ -434,6 +502,9 @@ namespace BLL
             if (entity == null)
                 return new BaseResult(false, "درخواست یافت نشد یا شما به آن دسترسی ندارید.");
 
+            if (!CanModifyRequest(entity, user))
+                return new BaseResult(false, "فقط ثبت‌کنندهٔ درخواست می‌تواند آن را ویرایش کند.");
+
             if (entity.Status != GuestExtraFoodRequestStatus.Draft &&
                 entity.Status != GuestExtraFoodRequestStatus.Returned)
                 return new BaseResult(false, "فقط درخواست ثبت اولیه یا عودت‌شده قابل ویرایش است.");
@@ -456,6 +527,8 @@ namespace BLL
             entity.GuestCount = model.GuestCount;
             entity.ExtraQuotaCount = model.ExtraQuotaCount;
             entity.Status = GuestExtraFoodRequestStatus.Draft;
+            entity.RecipientUserId = null;
+            entity.RecipientFullName = null;
             entity.LastEditUserId = user.Id;
             entity.LastEditDate = DateTime.Now;
 
@@ -486,6 +559,9 @@ namespace BLL
             if (entity == null)
                 return new BaseResult(false, "درخواست یافت نشد یا شما به آن دسترسی ندارید.");
 
+            if (!CanModifyRequest(entity, user))
+                return new BaseResult(false, "فقط ثبت‌کنندهٔ درخواست می‌تواند آن را حذف کند.");
+
             if (entity.Status != GuestExtraFoodRequestStatus.Draft &&
                 entity.Status != GuestExtraFoodRequestStatus.Returned)
                 return new BaseResult(false, "فقط درخواست ثبت اولیه یا عودت‌شده قابل حذف است.");
@@ -509,10 +585,12 @@ namespace BLL
 
         #region Send
 
-        public BaseResult Send(long id)
+        public BaseResult Send(long id, long recipientUserId)
         {
             if (!CanSend())
                 return new BaseResult(false, "مجوز ارسال درخواست را ندارید.");
+            if (recipientUserId <= 0)
+                return new BaseResult(false, "برای ارسال، یک تأییدکننده را انتخاب کنید.");
             var user = GetCurrentUser();
             if (user == null || !CanView())
                 return new BaseResult(false, "اطلاعات کاربر یافت نشد یا دسترسی مجاز نیست.");
@@ -521,18 +599,31 @@ namespace BLL
             if (entity == null)
                 return new BaseResult(false, "درخواست یافت نشد یا شما به آن دسترسی ندارید.");
 
+            if (!CanModifyRequest(entity, user))
+                return new BaseResult(false, "فقط ثبت‌کنندهٔ درخواست می‌تواند آن را ارسال کند.");
+
             if (entity.Status != GuestExtraFoodRequestStatus.Draft)
                 return new BaseResult(false, "فقط درخواست ثبت اولیه قابل ارسال است.");
 
             var recipients = GetApprovalRecipients(entity.OrgId);
-            if (string.IsNullOrWhiteSpace(recipients))
-                return new BaseResult(false, "برای این یگان تأییدکنندهٔ فعالی با مجوز تأیید پیدا نشد.");
+            var recipient = recipients.FirstOrDefault(x => x.UserId == recipientUserId);
+            if (recipient == null)
+            {
+                if (!recipients.Any())
+                    return new BaseResult(false, "برای این یگان تأییدکنندهٔ فعالی با مجوز مشاهده و تأیید پیدا نشد.");
+                return new BaseResult(false, "تأییدکنندهٔ انتخاب‌شده دیگر واجد شرایط نیست؛ فهرست را تازه‌سازی و دوباره انتخاب کنید.");
+            }
+
+            if (recipient.UserId == user.Id)
+                return new BaseResult(false, "ارسال درخواست به خودتان مجاز نیست.");
 
             var now = DateTime.Now;
 
             entity.Status = GuestExtraFoodRequestStatus.Sent;
             entity.SenderId = user.Id;
             entity.SenderFullName = user.FullName;
+            entity.RecipientUserId = recipient.UserId;
+            entity.RecipientFullName = recipient.FullName;
             entity.SendDate = now;
             entity.LastEditUserId = user.Id;
             entity.LastEditDate = now;
@@ -544,7 +635,7 @@ namespace BLL
             return new BaseResult(
                 success,
                 success
-                    ? $"درخواست برای تأیید به {recipients} ارسال شد."
+                    ? $"درخواست برای تأیید به {recipient.FullName} ({recipient.UserName}) ارسال شد."
                     : "ارسال درخواست با خطا همراه بود.");
         }
 
@@ -564,6 +655,9 @@ namespace BLL
             var entity = GetAuthorizedRequest(id);
             if (entity == null)
                 return new BaseResult(false, "درخواست یافت نشد یا شما به آن دسترسی ندارید.");
+
+            if (user.RoleId != RoleConstant.Admin && entity.RecipientUserId != user.Id)
+                return new BaseResult(false, "این درخواست برای تأیید به شما ارجاع نشده است.");
 
             if (entity.Status != GuestExtraFoodRequestStatus.Sent)
                 return new BaseResult(false, "فقط درخواست ارسال‌شده قابل تأیید است.");
@@ -617,6 +711,9 @@ namespace BLL
 
             if (entity == null)
                 return new BaseResult(false, "درخواست یافت نشد یا شما به آن دسترسی ندارید.");
+
+            if (user.RoleId != RoleConstant.Admin && entity.RecipientUserId != user.Id)
+                return new BaseResult(false, "این درخواست برای عودت به شما ارجاع نشده است.");
 
             if (entity.Status != GuestExtraFoodRequestStatus.Sent)
                 return new BaseResult(false, "فقط درخواست ارسال‌شده قابل عودت است.");
@@ -880,6 +977,22 @@ namespace BLL
                 return null;
 
             return request;
+        }
+
+        private static bool CanModifyRequest(
+            GuestExtraFoodRequest request,
+            UserSessionDTO user)
+        {
+            if (request == null || user == null)
+                return false;
+
+            if (user.RoleId == RoleConstant.Admin)
+                return true;
+
+            return request.Status == GuestExtraFoodRequestStatus.Draft
+                ? request.CreatorId == user.Id || request.SenderId == user.Id
+                : request.Status == GuestExtraFoodRequestStatus.Returned &&
+                  request.SenderId == user.Id;
         }
 
         #endregion
