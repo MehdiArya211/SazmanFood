@@ -33,12 +33,13 @@ public interface IGuestExtraFoodRequestManager
     bool CanSend();
     bool CanReturn();
     bool CanCancel();
-    string GetApprovalRecipients(int orgId);
+    List<GuestExtraFoodApprovalRecipientDTO> GetApprovalRecipients(int orgId);
+    GuestExtraFoodRequestSendFormDTO GetSendForm(long id);
     GuestExtraFoodRequestEditDTO GetEditDTO(long id);
     BaseResult CreateRequest(GuestExtraFoodRequestCreateDTO model);
     BaseResult EditRequest(GuestExtraFoodRequestEditDTO model);
     BaseResult DeleteRequest(long id);
-    BaseResult Send(long id);
+    BaseResult Send(long id, long recipientUserId);
     BaseResult Approve(long id);
     BaseResult Return(long id, string reason);
     BaseResult Cancel(long id, string reason);
