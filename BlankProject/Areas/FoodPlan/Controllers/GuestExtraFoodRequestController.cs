@@ -47,14 +47,8 @@ namespace Food.Areas.FoodPlan.Controllers
                 return AccessDenied();
 
             var data = manager.GetList(filters);
-            var canApprove = manager.CanApprove();
             var canCreate = manager.CanCreate();
-            var canSend = manager.CanSend();
-            var canReturn = manager.CanReturn();
             var canCancel = manager.CanCancel();
-            var recipientsByOrg = data.Where(x => x.Status == GuestExtraFoodRequestStatus.Sent ||
-                x.Status == GuestExtraFoodRequestStatus.Draft)
-                .Select(x => x.OrgId).Distinct().ToDictionary(id => id, id => manager.GetApprovalRecipients(id));
 
             var result = data.Select((x, index) => new
             {
@@ -70,20 +64,20 @@ namespace Food.Areas.FoodPlan.Controllers
                 extraQuotaCount = x.ExtraQuotaCount,
                 status = x.Status,
                 statusTitle = x.StatusTitle,
-                recipientTitle = x.Status == GuestExtraFoodRequestStatus.Sent || x.Status == GuestExtraFoodRequestStatus.Draft
-                    ? recipientsByOrg[x.OrgId]
-                    : x.Status == GuestExtraFoodRequestStatus.Returned ? x.SenderFullName ?? x.CreatorFullName : "",
+                recipientTitle = x.Status == GuestExtraFoodRequestStatus.Returned
+                    ? x.SenderFullName ?? x.CreatorFullName
+                    : x.Status == GuestExtraFoodRequestStatus.Approved
+                        ? x.ApproverFullName ?? x.RecipientFullName
+                        : x.RecipientFullName,
                 senderFullName = x.SenderFullName ?? x.CreatorFullName,
                 attachmentCount = x.AttachmentCount,
                 returnReason = x.ReturnReason,
                 cancelReason = x.CancelReason,
-                canEdit = canCreate && (x.Status == GuestExtraFoodRequestStatus.Draft ||
-                          x.Status == GuestExtraFoodRequestStatus.Returned),
-                canDelete = canCreate && (x.Status == GuestExtraFoodRequestStatus.Draft ||
-                            x.Status == GuestExtraFoodRequestStatus.Returned),
-                canSend = canSend && x.Status == GuestExtraFoodRequestStatus.Draft,
-                canApprove = x.Status == GuestExtraFoodRequestStatus.Sent && canApprove,
-                canReturn = x.Status == GuestExtraFoodRequestStatus.Sent && canReturn,
+                canEdit = x.CanCurrentUserEdit,
+                canDelete = x.CanCurrentUserEdit,
+                canSend = x.CanCurrentUserSend,
+                canApprove = x.CanCurrentUserApprove,
+                canReturn = x.CanCurrentUserReturn,
                 canCancel = x.Status == GuestExtraFoodRequestStatus.Sent && canCancel,
                 canPrintGuest = x.Status == GuestExtraFoodRequestStatus.Approved &&
                                 x.GuestCount > 0 &&
@@ -295,14 +289,31 @@ namespace Food.Areas.FoodPlan.Controllers
 
         #region ارسال درخواست
 
-        [HttpPost]
-        [ValidateAntiForgeryToken]
-        public IActionResult Send(long id)
+        [HttpGet]
+        public IActionResult LoadSendForm(long id)
         {
             if (!manager.CanSend())
                 return AccessDenied();
 
-            return Json(manager.Send(id));
+            var model = manager.GetSendForm(id);
+            if (model == null)
+                return NotFound(new
+                {
+                    Status = false,
+                    Message = "درخواست در اختیار شما نیست یا دیگر قابل ارسال نیست."
+                });
+
+            return PartialView("_Send", model);
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public IActionResult Send(long id, long recipientUserId)
+        {
+            if (!manager.CanSend())
+                return AccessDenied();
+
+            return Json(manager.Send(id, recipientUserId));
         }
 
         #endregion
