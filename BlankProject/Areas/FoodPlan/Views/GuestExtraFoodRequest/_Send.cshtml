@@ -1,0 +1,97 @@
+@model DTO.Entities.GuestExtraFoodRequestSendFormDTO
+
+<div class="modal-header">
+    <button type="button" class="close" data-dismiss="modal" aria-label="بستن">
+        <span aria-hidden="true">&times;</span>
+    </button>
+    <h4 class="modal-title">انتخاب تأییدکننده و ارسال درخواست</h4>
+</div>
+
+<div class="modal-body">
+    <form class="send-form" onsubmit="return guestExtraFoodRequest.send.save(event)">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="id" value="@Model.RequestId" />
+
+        <div class="alert alert-info" style="line-height:2">
+            این درخواست فقط برای <strong>یک تأییدکننده</strong> ارسال می‌شود. نام، نام کاربری و نقش فرد را بررسی کنید؛
+            پس از ارسال، فقط همان تأییدکننده یا مدیر سیستم می‌تواند آن را تأیید یا عودت دهد.
+        </div>
+
+        <div class="well well-sm" style="line-height:2">
+            <strong>یگان:</strong> @Model.OrgTitle
+            <span class="send-summary-separator"> | </span>
+            <strong>وعده:</strong> @Model.MealTitle
+            <br />
+            <strong>بازه:</strong> @Model.FromDateFa تا @Model.ToDateFa
+            <span class="send-summary-separator"> | </span>
+            <strong>تعداد مهمان:</strong> @Model.GuestCount
+            <span class="send-summary-separator"> | </span>
+            <strong>مازاد سهمیه:</strong> @Model.ExtraQuotaCount
+        </div>
+
+        <div class="error text-center text-danger"></div>
+
+        @if (Model.Recipients == null || !Model.Recipients.Any())
+        {
+            <div class="alert alert-warning">
+                برای این یگان تأییدکنندهٔ فعالی با مجوز «مشاهده» و «تأیید» پیدا نشد. مدیر سیستم باید دسترسی نقش تأییدکننده را بررسی کند.
+            </div>
+        }
+        else
+        {
+            <p class="text-muted">یک نفر را تیک بزنید. فهرست بر اساس دسترسی تأیید و یگان درخواست تهیه شده است.</p>
+            <div class="guest-approver-list">
+                @foreach (var recipient in Model.Recipients)
+                {
+                    <label class="guest-approver-option">
+                        <input type="checkbox"
+                               name="recipientUserId"
+                               value="@recipient.UserId"
+                               autocomplete="off" />
+                        <span class="guest-approver-check"><i class="material-icons">check</i></span>
+                        <span class="guest-approver-info">
+                            <strong>@recipient.FullName</strong>
+                            <small>
+                                نام کاربری: @recipient.UserName
+                                <span> | </span>
+                                نقش: @recipient.RoleTitle
+                                @if (recipient.IsSystemAdministrator)
+                                {
+                                    <span> | مدیر سیستم</span>
+                                }
+                            </small>
+                        </span>
+                    </label>
+                }
+            </div>
+        }
+
+        <div class="modal-footer">
+            <button type="button" class="btn btn-default" data-dismiss="modal">انصراف</button>
+            @if (Model.Recipients != null && Model.Recipients.Any())
+            {
+                <button type="submit" class="btn btn-warning">
+                    <i class="material-icons">send</i> ارسال برای تأییدکنندهٔ انتخاب‌شده
+                </button>
+            }
+        </div>
+    </form>
+</div>
+
+<style>
+    .guest-approver-list { max-height: 340px; overflow-y: auto; margin: 12px 0; }
+    .guest-approver-option { display: flex; align-items: center; gap: 12px; padding: 12px 14px; margin: 7px 0; border: 1px solid #ddd; border-radius: 6px; cursor: pointer; }
+    .guest-approver-option:hover { border-color: #9c27b0; background: #faf6fb; }
+    .guest-approver-option.is-selected { border-color: #4caf50; background: #f4fbf4; }
+    .guest-approver-option input { position: absolute; opacity: 0; pointer-events: none; }
+    .guest-approver-check { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; flex: 0 0 22px; border: 2px solid #999; border-radius: 4px; color: transparent; }
+    .guest-approver-check .material-icons { font-size: 17px; }
+    .guest-approver-option input:checked + .guest-approver-check { border-color: #4caf50; background: #4caf50; color: #fff; }
+    .guest-approver-info { display: flex; flex-direction: column; gap: 3px; }
+    .guest-approver-info small { color: #777; }
+    .send-summary-separator { padding: 0 5px; }
+    @@media (max-width: 600px) {
+        .send-summary-separator { display: none; }
+        .guest-approver-info small span { display: none; }
+    }
+</style>
