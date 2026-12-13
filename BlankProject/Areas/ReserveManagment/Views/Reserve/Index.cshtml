@@ -30,6 +30,8 @@
         ViewBag.FreeReservationEnabled is bool freeMode && freeMode;
     var reservationDeadlineEnabled =
         ViewBag.ReservationDeadlineEnabled is bool deadlineMode && deadlineMode;
+    var selectedDayDeadlineClosed =
+        ViewBag.SelectedDayDeadlineClosed is bool selectedDeadlineClosed && selectedDeadlineClosed;
     var closedReservationSlotsCount =
         ViewBag.ClosedReservationSlotsCount is int closedCount ? closedCount : 0;
     var weekOffset = ViewBag.WeekOffset is int selectedWeek ? selectedWeek : 0;
@@ -1013,6 +1015,7 @@
         .reserve-page .reserve-print-notice { background:#edf7f7; color:#255c65; }
         .reserve-page .reserve-alert.alert-info { background:#edf7fa; color:#265767; }
         .reserve-page .reserve-alert.alert-warning { background:#fff8e9; color:#785821; border-color:#f1dfb8; }
+        .reserve-page .reserve-alert.alert-danger { background:#fff0f1; color:#a51d35; border-color:#efb9c1; }
         .reserve-page.kiosk-mode .reserve-table-wrap { flex:0 1 auto; margin:0; max-height:100%; overflow-y:auto; }
         .reserve-page.kiosk-mode .reserve-table tr.meal-row { margin:0 0 8px; border:1px solid #dce9e7; border-radius:13px; box-shadow:0 3px 12px rgba(25,60,65,.04); }
         .reserve-page.kiosk-mode .reserve-table > tbody > tr.meal-row > td:first-child { background:#eef6f4; }
@@ -1203,16 +1206,11 @@
 
             <div class="reserve-content">
             <div class="reserve-messages" aria-label="پیام‌های رزرو">
-            @if (reservationDeadlineEnabled)
+            @if (selectedDayDeadlineClosed)
             {
-                <div class="alert alert-info reserve-alert" role="status">
-                    <i class="material-icons" aria-hidden="true">schedule</i>
-                    <span>محدودیت مهلت رزرو فعال است.
-                        @if (closedReservationSlotsCount > 0)
-                        {
-                            <span>مهلت رزرو @closedReservationSlotsCount وعده از این هفته به پایان رسیده است. رزروهای ثبت‌شده قبلی حذف نمی‌شوند و ژتون آن‌ها طبق شرایط چاپ قابل دریافت است.</span>
-                        }
-                    </span>
+                <div class="alert alert-danger reserve-alert" role="alert">
+                    <i class="material-icons" aria-hidden="true">error_outline</i>
+                    <span>مهلت رزرو تا ۲۴ ساعت پیش از روز دریافت غذاست؛ برای این روز امکان رزرو وجود ندارد.</span>
                 </div>
             }
             @if (!string.IsNullOrWhiteSpace(ViewBag.QuotaError as string))
