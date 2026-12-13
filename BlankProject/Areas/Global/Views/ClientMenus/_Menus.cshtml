@@ -3,15 +3,18 @@
 @using System.Collections.Generic
 @using System.Linq
 
+@{
+    var rootMenu = ViewData["IsRootMenu"] is bool isRoot && isRoot;
+}
+
 @if (Model != null)
 {
-    var menuItems = Model.ToList();
-    @foreach (var item in menuItems)
+    @foreach (var item in Model)
     {
         if (item.SubMenus == null || item.SubMenus.Count() == 0)
         {
             var itemViewData = new Microsoft.AspNetCore.Mvc.ViewFeatures.ViewDataDictionary(ViewData);
-            itemViewData["MatchMenuAction"] = menuItems.Count(sibling =>
+            itemViewData["MatchMenuAction"] = Model.Count(sibling =>
                 string.Equals(sibling.Area, item.Area, StringComparison.OrdinalIgnoreCase) &&
                 string.Equals(sibling.Controller, item.Controller, StringComparison.OrdinalIgnoreCase)) > 1;
             <partial name="_SingleMenuItem" model="item" view-data="itemViewData" />
@@ -21,72 +24,6 @@
             <partial name="_MenuWithSubmenu" model="item" />
         }
     }
-}
-@{
-    var rootMenu = ViewData["IsRootMenu"] is bool isRoot && isRoot;
-    var hasManagementMenu = Model != null && Model.Any(item =>
-        item.Title != null &&
-        item.Title.Trim().Contains("امکانات مدیریت") &&
-        item.SubMenus != null && item.SubMenus.Any());
-}
-
-
-@if (rootMenu && ViewBag.CanControlQuota == true && !hasManagementMenu)
-{
-    <li class="nav-item @(ViewBag.Controller == "quotacontrol" ? "active" : "")">
-        <a data-toggle="collapse" href="#foodQuotaManagementMenu">
-            <i class="material-icons">settings</i>
-            <p>امکانات مدیریت <b class="caret"></b></p>
-        </a>
-        <div class="collapse" id="foodQuotaManagementMenu">
-            <ul class="nav">
-                <li class="nav-item @(ViewBag.Controller == "quotacontrol" ? "active" : "")">
-                    <a class="nav-link" href="/Admin/QuotaControl/Index">
-                        <i class="material-icons">tune</i>
-                        <p>مرکز تنظیمات سامانه</p>
-                    </a>
-                </li>
-                <li class="nav-item">
-                    <a class="nav-link" href="/Admin/QuotaControl/Index#general-system-settings">
-                        <i class="material-icons">admin_panel_settings</i>
-                        <p>تنظیمات عمومی و امنیت</p>
-                    </a>
-                </li>
-                <li class="nav-item">
-                    <a class="nav-link" href="/Admin/QuotaControl/Index#initial-personnel-login">
-                        <i class="material-icons">manage_accounts</i>
-                        <p>آماده‌سازی ورود اولیه پرسنل</p>
-                    </a>
-                </li>
-                <li class="nav-item"><a class="nav-link" href="/Admin/QuotaControl/Index#support-chat-settings"><i class="material-icons">support_agent</i><p>تنظیمات پشتیبانی</p></a></li>
-                <li class="nav-item">
-                    <a class="nav-link" href="/Admin/QuotaControl/Index#food-timing-settings">
-                        <i class="material-icons">schedule</i>
-                        <p>رزرو، ورود چهره و چاپ ژتون</p>
-                    </a>
-                </li>
-                <li class="nav-item">
-                    <a class="nav-link" href="/Admin/QuotaControl/PrinterDiagnostics">
-                        <i class="material-icons">print</i>
-                        <p>عیب‌یابی چاپگر سرور</p>
-                    </a>
-                </li>
-                @if (ViewBag.AddPersonnelPhotosShortcut == true)
-                {
-                    <li class="nav-item"><a class="nav-link" href="/Admin/PersonnelPhotos/Index"><i class="material-icons">portrait</i><p>عکس پرسنل و گزارش</p></a></li>
-                }
-                <li class="nav-item @(ViewBag.Controller == "userimpersonation" ? "active" : "")">
-                    <a class="nav-link" href="/Admin/UserImpersonation/Index"><i class="material-icons">supervisor_account</i><p>ورود به جای کاربر</p></a>
-                </li>
-                <li class="nav-item">
-                    <a class="nav-link" href="/Admin/FoodIcons/Index">
-                        <i class="material-icons">restaurant_menu</i>
-                        <p>آیکون‌های غذا و تغذیه</p>
-                    </a>
-                </li>
-            </ul>
-        </div>
-    </li>
 }
 
 @if (rootMenu && ViewBag.AddPersonnelPhotosShortcut == true && ViewBag.CanControlQuota != true)
