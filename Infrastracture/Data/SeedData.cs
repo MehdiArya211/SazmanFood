@@ -113,7 +113,7 @@ namespace Infrastracture.Data
                 Action = "index",
                 Sort = 4,
                 ParentId = 2,
-                MaterialIcon = null,
+                MaterialIcon = "settings",
                 CreateDate = new DateTime(2022, 7, 25)
             });
             #endregion
