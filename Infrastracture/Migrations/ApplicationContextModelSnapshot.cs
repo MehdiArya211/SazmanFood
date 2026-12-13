@@ -969,6 +969,13 @@ namespace Infrastracture.Migrations
                     b.Property<long?>("RegUserId")
                         .HasColumnType("bigint");
 
+                    b.Property<string>("RecipientFullName")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<long?>("RecipientUserId")
+                        .HasColumnType("bigint");
+
                     b.Property<DateTime>("RequestCreateDate")
                         .HasColumnType("datetime2");
 
