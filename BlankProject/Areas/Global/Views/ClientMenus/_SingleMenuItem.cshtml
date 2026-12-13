@@ -6,53 +6,17 @@
     string CController = ViewBag.Controller;
     string CAction = ViewBag.Action;
     string CArea = ViewBag.Area;
-    var title = Model.Title ?? string.Empty;
-    var normalizedTitle = title.Trim();
-    var isGeneralSettings = normalizedTitle.Contains("تنظیمات عمومی") || normalizedTitle == "تنظیمات";
-    var isPersonnelSetup = normalizedTitle.Contains("ورود اولیه پرسنل") || normalizedTitle.Contains("آماده‌سازی ورود");
-    var isFoodTimingSettings = normalizedTitle.Contains("ورود چهره") ||
-        (normalizedTitle.Contains("رزرو") && normalizedTitle.Contains("چاپ ژتون"));
-    var isPrinterDiagnostics = normalizedTitle.Contains("عیب‌یابی چاپگر") || normalizedTitle.Contains("عیب یابی چاپگر");
-
     var menuArea = Model.Area;
     var menuController = Model.Controller;
     var menuAction = Model.Action;
-    var menuUrl = (string)null;
-    if (isGeneralSettings)
-    {
-        menuArea = "Shared";
-        menuController = "Constants";
-        menuAction = "Index";
-        menuUrl = Url.Action("Index", "Constants", new { area = "Shared" });
-    }
-    else if (isPersonnelSetup)
-    {
-        menuUrl = Url.Action("Index", "QuotaControl", new { area = "Admin" }) + "#initial-personnel-login";
-    }
-    else if (isFoodTimingSettings)
-    {
-        menuUrl = Url.Action("Index", "QuotaControl", new { area = "Admin" }) + "#food-timing-settings";
-    }
-    else if (isPrinterDiagnostics)
-    {
-        menuArea = "Admin";
-        menuController = "QuotaControl";
-        menuAction = "PrinterDiagnostics";
-        menuUrl = Url.Action("PrinterDiagnostics", "QuotaControl", new { area = "Admin" });
-    }
-
     var icon = !string.IsNullOrWhiteSpace(Model.Icon) ? Model.Icon :
-        isGeneralSettings ? "admin_panel_settings" :
-        isPersonnelSetup ? "person_add_alt_1" :
-        isFoodTimingSettings ? "restaurant_menu" :
-        isPrinterDiagnostics ? "print" :
-        normalizedTitle.Contains("منو") ? "menu_book" :
-        normalizedTitle.Contains("نقش") ? "manage_accounts" :
-        normalizedTitle.Contains("گزارش") ? "bar_chart" :
-        normalizedTitle.Contains("لاگ") || normalizedTitle.Contains("گزارش خطا") ? "assignment" :
-        normalizedTitle.Contains("رزرو") ? "event_available" :
-        normalizedTitle.Contains("کاربر") || normalizedTitle.Contains("پرسنل") ? "people" :
-        normalizedTitle.Contains("غذا") ? "restaurant" :
+        (Model.Title ?? string.Empty).Contains("منو") ? "menu_book" :
+        (Model.Title ?? string.Empty).Contains("نقش") ? "manage_accounts" :
+        (Model.Title ?? string.Empty).Contains("گزارش") ? "bar_chart" :
+        (Model.Title ?? string.Empty).Contains("لاگ") ? "assignment" :
+        (Model.Title ?? string.Empty).Contains("رزرو") ? "event_available" :
+        (Model.Title ?? string.Empty).Contains("کاربر") || (Model.Title ?? string.Empty).Contains("پرسنل") ? "people" :
+        (Model.Title ?? string.Empty).Contains("غذا") ? "restaurant" :
         "settings";
     bool matchAction = ViewData["MatchMenuAction"] is bool shouldMatchAction && shouldMatchAction;
     bool isActive = string.Equals(CController, menuController, StringComparison.OrdinalIgnoreCase)
@@ -63,14 +27,21 @@
         route = JsonConvert.DeserializeObject<Dictionary<string, string>>(Model.Parameters);
     }
     var menuRoute = route ?? new Dictionary<string, string>();
+    menuRoute.TryGetValue("fragment", out var fragment);
+    menuRoute.Remove("fragment");
     // Url.Action در partial مربوط به Global، محدودهٔ همان درخواست را به ارث می‌برد.
     // برای کنترلرهای ریشه (از جمله مدیریت کیوسک) محدوده را صریحاً خالی می‌کنیم.
     menuRoute["area"] = menuArea ?? string.Empty;
+    var menuUrl = Url.Action(menuAction, menuController, menuRoute);
+    if (!string.IsNullOrWhiteSpace(fragment))
+    {
+        menuUrl += "#" + System.Uri.EscapeDataString(fragment);
+    }
 }
 
 
 <li class="nav-item @(isActive ? "active" : "")" rel="@Model.Id">
-    <a class="nav-link" href="@(menuUrl ?? Url.Action(menuAction, menuController, menuRoute))">
+    <a class="nav-link" href="@menuUrl">
         <i class="material-icons" aria-hidden="true">@icon</i>
         <p>@Model.Title</p>
     </a>

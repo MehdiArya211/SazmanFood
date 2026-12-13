@@ -58,7 +58,7 @@ namespace Infrastracture.Data
                 Title = "امکانات مدیریتی",
                 Sort = 7,
                 ParentId = null,
-                MaterialIcon = "account_circle",
+                MaterialIcon = "settings_suggest",
                 HasLink = false,
                 CreateDate = new DateTime(2022, 7, 25)
             });
@@ -72,7 +72,7 @@ namespace Infrastracture.Data
                 Action = "index",
                 Sort = 1,
                 ParentId = 2,
-                MaterialIcon = null,
+                MaterialIcon = "people",
                 CreateDate = new DateTime(2022, 7, 25)
             });
 
@@ -86,7 +86,7 @@ namespace Infrastracture.Data
                 Action = "index",
                 Sort = 2,
                 ParentId = 2,
-                MaterialIcon = null,
+                MaterialIcon = "menu_book",
                 CreateDate = new DateTime(2022, 7, 25)
             });
 
@@ -99,7 +99,7 @@ namespace Infrastracture.Data
                 Action = "index",
                 Sort = 3,
                 ParentId = 2,
-                MaterialIcon = null,
+                MaterialIcon = "manage_accounts",
                 CreateDate = new DateTime(2022, 7, 25)
             });
 

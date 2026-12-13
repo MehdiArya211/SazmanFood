@@ -55,58 +55,6 @@
                 childViewData["IsRootMenu"] = false;
             }
             <partial name="_Menus" model="Model.SubMenus" view-data="childViewData" />
-            @if (ViewBag.CanControlQuota == true &&
-                Model.Title != null &&
-                Model.Title.Trim().Contains("امکانات مدیریت"))
-            {
-                <li class="nav-item @(ViewBag.Controller == "quotacontrol" ? "active" : "")">
-                    <a class="nav-link"
-                       href="/Admin/QuotaControl/Index">
-                        <i class="material-icons">tune</i>
-                        <p>مرکز تنظیمات سامانه</p>
-                    </a>
-                </li>
-                <li class="nav-item">
-                    <a class="nav-link" href="/Admin/QuotaControl/Index#general-system-settings">
-                        <i class="material-icons">admin_panel_settings</i>
-                        <p>تنظیمات عمومی و امنیت</p>
-                    </a>
-                </li>
-                <li class="nav-item">
-                    <a class="nav-link" href="/Admin/QuotaControl/Index#initial-personnel-login">
-                        <i class="material-icons">manage_accounts</i>
-                        <p>آماده‌سازی ورود اولیه پرسنل</p>
-                    </a>
-                </li>
-                <li class="nav-item">
-                    <a class="nav-link"
-                       href="/Admin/QuotaControl/Index#food-timing-settings">
-                        <i class="material-icons">schedule</i>
-                        <p>رزرو، ورود چهره و چاپ ژتون</p>
-                    </a>
-                </li>
-                <li class="nav-item"><a class="nav-link" href="/Admin/QuotaControl/Index#support-chat-settings"><i class="material-icons">support_agent</i><p>تنظیمات پشتیبانی</p></a></li>
-                <li class="nav-item">
-                    <a class="nav-link" href="/Admin/QuotaControl/PrinterDiagnostics">
-                        <i class="material-icons">print</i>
-                        <p>عیب‌یابی چاپگر سرور</p>
-                    </a>
-                </li>
-                @if (ViewBag.AddPersonnelPhotosShortcut == true)
-                {
-                    <li class="nav-item"><a class="nav-link" href="/Admin/PersonnelPhotos/Index"><i class="material-icons">portrait</i><p>عکس پرسنل و گزارش</p></a></li>
-                }
-                <li class="nav-item @(ViewBag.Controller == "userimpersonation" ? "active" : "")">
-                    <a class="nav-link" href="/Admin/UserImpersonation/Index"><i class="material-icons">supervisor_account</i><p>ورود به جای کاربر</p></a>
-                </li>
-                <li class="nav-item">
-                    <a class="nav-link" href="/Admin/FoodIcons/Index">
-                        <i class="material-icons">restaurant_menu</i>
-                        <p>آیکون‌های غذا و تغذیه</p>
-                    </a>
-                </li>
-            }            
-
         </ul>
     </div>
 </li>
