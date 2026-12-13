@@ -80,9 +80,11 @@ var guestExtraFoodRequest = {
                         data: "recipientTitle",
                         render: function (data, type, row) {
                             var label = row.status == 4 ? "عودت به: " :
-                                row.status == 2 ? "برای تأیید: " :
-                                row.status == 1 ? "ارسال به: " : "";
-                            return label ? $("<div>").text(label + (data || "تأییدکننده‌ای تعیین نشده")).html() : "—";
+                                row.status == 2 ? "ارسال‌شده به: " :
+                                row.status == 3 ? "تأییدکننده: " :
+                                row.status == 1 ? "گیرنده: " : "";
+                            var value = data || (row.status == 1 ? "هنگام ارسال انتخاب می‌شود" : "تعیین نشده");
+                            return label ? $("<div>").text(label + value).html() : "—";
                         }
                     },
                     {
@@ -418,38 +420,55 @@ var guestExtraFoodRequest = {
 
     send: {
         loadForm: function (id) {
-            var row = guestExtraFoodRequest.list.table.rows().data().toArray().filter(function (x) { return x.id == id; })[0];
-            var destination = row && row.recipientTitle ? row.recipientTitle : "تأییدکننده‌ای برای این یگان تعیین نشده است";
-            swal({
-                title: "ارسال درخواست",
-                text: "این درخواست برای تأیید به " + destination + " ارسال می‌شود. بعد از ارسال، درخواست قابل ویرایش نیست.",
-                type: "warning",
-                showCancelButton: true,
-                confirmButtonClass: "btn btn-warning",
-                cancelButtonClass: "btn btn-default",
-                confirmButtonText: "ارسال شود",
-                cancelButtonText: "لغو",
-                buttonsStyling: false
-            }).then(function (isConfirm) {
-                if (isConfirm)
-                    guestExtraFoodRequest.send.confirm(id);
+            $.get("/FoodPlan/GuestExtraFoodRequest/LoadSendForm/" + id, function (res) {
+                $("#modal-form").html(res);
+                modal.open();
+            }).fail(function (xhr) {
+                var message = xhr.responseJSON && xhr.responseJSON.message
+                    ? xhr.responseJSON.message
+                    : "فهرست تأییدکنندگان بارگذاری نشد.";
+                showNotification(message, "danger");
             });
         },
 
-        confirm: function (id) {
-            var token = $("#operation-token-form input[name='__RequestVerificationToken']").val();
+        save: function (e) {
+            e.preventDefault();
+            var $form = $(e.currentTarget);
+            var $selected = $form.find("input[name='recipientUserId']:checked");
 
-            $.post("/FoodPlan/GuestExtraFoodRequest/Send/" + id, {
-                __RequestVerificationToken: token
-            }, function (res) {
+            if ($selected.length !== 1) {
+                $form.find(".error").text("برای ارسال، دقیقاً یک تأییدکننده را تیک بزنید.");
+                return false;
+            }
+
+            if (startSubmition)
+                return false;
+
+            startSubmition = true;
+            var id = $form.find("input[name='id']").val();
+            var data = $form.serialize();
+            $form.find("button[type='submit']").prop("disabled", true);
+
+            $.post("/FoodPlan/GuestExtraFoodRequest/Send/" + id, data, function (res) {
+                startSubmition = false;
                 if (res.status) {
                     guestExtraFoodRequest.list.reload();
+                    modal.close();
                     swal("ارسال شد", res.message, "success");
                 }
                 else {
-                    swal("ارسال نشد", res.message, "error");
+                    $form.find(".error").text(res.message || "ارسال درخواست انجام نشد.");
+                    $form.find("button[type='submit']").prop("disabled", false);
                 }
+            }).fail(function (xhr) {
+                startSubmition = false;
+                $form.find(".error").text(xhr.responseJSON && xhr.responseJSON.message
+                    ? xhr.responseJSON.message
+                    : "ارسال درخواست با خطا همراه بود.");
+                $form.find("button[type='submit']").prop("disabled", false);
             });
+
+            return false;
         }
     },
 
@@ -667,6 +686,17 @@ var guestExtraFoodRequest = {
 };
 
 $(document).ready(function () {
+    $(document).on("change", ".guest-approver-option input[name='recipientUserId']", function () {
+        var $selected = $(this);
+        $(".guest-approver-option input[name='recipientUserId']")
+            .not($selected)
+            .prop("checked", false)
+            .closest(".guest-approver-option")
+            .removeClass("is-selected");
+        $selected.closest(".guest-approver-option").toggleClass("is-selected", $selected.is(":checked"));
+        $(".send-form .error").empty();
+    });
+
     guestExtraFoodRequest.list.initial();
     guestExtraFoodRequest.filter.initial();
 });

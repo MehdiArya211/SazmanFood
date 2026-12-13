@@ -125,6 +125,11 @@ namespace Food.Areas.ReserveManagment.Controllers
                 HttpContext.Session.Remove("FaceMealInitialVisit");
                 TempData.Remove("FaceMealPrintAfterSave");
             }
+            var selectedDayDate = weekStartDate.AddDays(selectedDay - 1).Date;
+            var selectedDayDeadlineClosed = isDailyReservation &&
+                timingPolicy.ReservationDeadlineEnabled &&
+                reservableSlots.Any(slot => slot.Date.Date == selectedDayDate &&
+                    !FoodTimingRules.CanReserve(timingPolicy, slot.Date, now, out _));
             var slotsBeforeTiming = reservableSlots.Count;
             reservableSlots.RemoveWhere(slot =>
                 !FoodTimingRules.CanReserve(
@@ -167,6 +172,7 @@ namespace Food.Areas.ReserveManagment.Controllers
             ViewBag.FoodPolicy = timingPolicy;
             ViewBag.TodayIranDate = now.Date;
             ViewBag.ReservationDeadlineEnabled = timingPolicy.ReservationDeadlineEnabled;
+            ViewBag.SelectedDayDeadlineClosed = selectedDayDeadlineClosed;
             ViewBag.ClosedReservationSlotsCount =
                 slotsBeforeTiming - slotsAfterTiming;
 
@@ -180,7 +186,9 @@ namespace Food.Areas.ReserveManagment.Controllers
 
             if (reservableSlots.Count == 0)
             {
-                ViewBag.QuotaError = slotsAfterTiming > 0
+                ViewBag.QuotaError = selectedDayDeadlineClosed
+                    ? null
+                    : slotsAfterTiming > 0
                     ? "رزرو وعده‌های این هفته غیرفعال است."
                     : ((timingPolicy.ReservationDeadlineEnabled || timingPolicy.BlockPastDays) &&
                        slotsBeforeTiming > 0)

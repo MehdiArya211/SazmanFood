@@ -65,6 +65,13 @@ namespace Domain.Entities
 
         public DateTime? SendDate { get; set; }
 
+        [Display(Name = "شناسه تأییدکننده انتخاب‌شده")]
+        public long? RecipientUserId { get; set; }
+
+        [Display(Name = "نام تأییدکننده انتخاب‌شده")]
+        [MaxLength(200)]
+        public string RecipientFullName { get; set; }
+
         public long? ApproverId { get; set; }
 
         [MaxLength(200)]
