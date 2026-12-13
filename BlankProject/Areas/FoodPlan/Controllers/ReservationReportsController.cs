@@ -47,8 +47,20 @@ namespace Food.Areas.FoodPlan.Controllers
         private IActionResult Report(string kind, DateTime? fromDate, DateTime? toDate, long? mealId, long? foodId, string groupBy)
         {
             var user = _session.GetUser();
-            if (user?.IsEnabled != true || user.RoleId != RoleConstant.Admin)
-                return Forbid();
+            if (user?.IsEnabled != true)
+                return StatusCode(StatusCodes.Status403Forbidden);
+
+            var reportAction = RouteData.Values["action"]?.ToString()?.ToLowerInvariant();
+            if (user.RoleId != RoleConstant.Admin &&
+                (!user.RoleId.HasValue || string.IsNullOrEmpty(reportAction) ||
+                 !_db.RoleMenus.AsNoTracking().Any(access =>
+                     access.RoleId == user.RoleId.Value &&
+                     access.Menu.IsEnabled && access.Menu.IsDeleted == false &&
+                     access.Menu.HasLink &&
+                     access.Menu.Area != null && access.Menu.Area.ToLower() == "foodplan" &&
+                     access.Menu.Controller != null && access.Menu.Controller.ToLower() == "reservationreports" &&
+                     access.Menu.Action != null && access.Menu.Action.ToLower() == reportAction)))
+                return RedirectToAction("Index", "Forbidden", new { area = "Admin" });
 
             var current = FoodTimingRules.GetIranNow().Date;
             var firstDay = Persian.ToDateTime(Persian.GetYear(current), Persian.GetMonth(current), 1, 0, 0, 0, 0);
