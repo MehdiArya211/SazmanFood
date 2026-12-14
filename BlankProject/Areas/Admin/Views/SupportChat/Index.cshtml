@@ -127,6 +127,13 @@
                 <div class="support-inbox-top"><h2>پیام‌ها <i class="material-icons" style="float:left;color:#1c8882" aria-hidden="true">chat_bubble_outline</i></h2>
                     <div class="support-search"><i class="material-icons" aria-hidden="true">search</i><input id="searchThreads" placeholder="نام یا کد کاربر را جستجو کنید" autocomplete="off" /></div>
                 </div>
+                <div style="padding:0 16px 12px">
+                    <label for="threadsSort" style="font-size:12px">زمان آخرین پیام</label>
+                    <select id="threadsSort" class="form-control" aria-label="مرتب‌سازی گفتگوها بر اساس زمان آخرین پیام">
+                        <option value="newest">جدیدترین پیام‌ها اول</option>
+                        <option value="oldest">قدیمی‌ترین پیام‌ها اول</option>
+                    </select>
+                </div>
                 <div id="threadList" class="support-threads"></div>
                 <div class="support-pager"><button type="button" id="threadsPrev">قبلی</button><span id="threadsPage">۱</span><button type="button" id="threadsNext">بعدی</button></div>
             </aside>
@@ -162,7 +169,7 @@
 (function () {
     'use strict';
     var root=document.querySelector('.support-shell'),admin=root.dataset.admin==='true',myId=Number(root.dataset.user);
-    var conversation=Number(root.dataset.id),currentUser=0,after=0,busy=false,sending=false,searchTimer,threadsPage=1,stickerPrefix=':sticker:';
+    var conversation=Number(root.dataset.id),currentUser=0,after=0,busy=false,sending=false,searchTimer,threadsPage=1,threadsRequest=0,stickerPrefix=':sticker:';
     var stickers=['😀','😍','🥳','👍','👏','❤️','🙏','🌟','🔥','🎉','😎','😊','🤝','💐','😢','😮','💪','✅','☕','🍕'];
     var list=document.getElementById('messageList'),error=document.getElementById('supportError'),layout=document.getElementById('supportLayout');
     var base='@Url.Action("Index", "SupportChat", new { area = "Admin" })'.replace(/\/$/,'');
@@ -188,10 +195,10 @@
             if(!list.children.length)empty('هنوز پیامی ثبت نشده است. همین‌جا گفتگو را شروع کنید.');
             if(!messages.length&&after&&!reset){var previous=await request('Messages',{conversationId:requestedConversation,after:0});if(requestedConversation!==conversation)return;previous.forEach(function(m){var b=list.querySelector('[data-id="'+m.id+'"] .ticks');if(b&&m.readUtc){b.classList.add('read');b.textContent='✓✓';b.title='خوانده شده: '+date(m.readUtc)}});}
         }catch(e){notice(e.message)}finally{busy=false}}
-    async function loadThreads(){if(!admin)return;
-        try{var threads=await request('Threads',{search:document.getElementById('searchThreads').value.trim(),page:threadsPage}),box=document.getElementById('threadList');box.textContent='';
+    async function loadThreads(){if(!admin)return;var requestId=++threadsRequest;
+        try{var threads=await request('Threads',{search:document.getElementById('searchThreads').value.trim(),page:threadsPage,sort:document.getElementById('threadsSort').value}),box=document.getElementById('threadList');if(requestId!==threadsRequest)return;box.textContent='';
             document.getElementById('threadsPage').textContent=threadsPage;document.getElementById('threadsPrev').disabled=threadsPage===1;document.getElementById('threadsNext').disabled=threads.length<50;
-            if(!threads.length)box.textContent='گفتگویی یافت نشد.';
+            if(!threads.length)box.textContent='گفتگویی با پیام ثبت‌شده یافت نشد.';
             threads.forEach(function(t){var item=document.createElement('button');item.type='button';item.className='support-thread'+(t.id===conversation?' active':'');
                 var avatar=document.createElement('span');avatar.className='support-avatar';avatar.textContent=(t.name||t.username||'؟').trim().charAt(0);
                 var dot=document.createElement('span');dot.className='support-dot'+(t.online?' online':'');avatar.appendChild(dot);item.appendChild(avatar);
@@ -221,6 +228,7 @@
     document.getElementById('sendForm').onsubmit=function(e){e.preventDefault();send(new FormData(this))};
     if(admin){document.getElementById('mobileBack').onclick=function(){layout.classList.remove('show-chat')};
         if(conversation)layout.classList.add('show-chat');document.getElementById('searchThreads').oninput=function(){clearTimeout(searchTimer);threadsPage=1;searchTimer=setTimeout(loadThreads,300)};
+        document.getElementById('threadsSort').onchange=function(){threadsPage=1;loadThreads()};
         document.getElementById('threadsPrev').onclick=function(){threadsPage=Math.max(1,threadsPage-1);loadThreads()};document.getElementById('threadsNext').onclick=function(){threadsPage++;loadThreads()};loadThreads();
         if(!conversation)empty('از فهرست سمت راست یک گفتگو را انتخاب کنید.');}
     if(conversation)loadMessages(true);supportStatus();
