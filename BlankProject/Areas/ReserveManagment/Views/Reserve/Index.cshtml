@@ -1098,6 +1098,15 @@
             overflow: visible;
             scrollbar-gutter: auto;
         }
+        .reserve-page .reserve-deadline-text {
+            display: block;
+            margin-top: 6px;
+            color: #a51d35;
+            font-size: 13px;
+            font-weight: 400;
+            line-height: 1.8;
+            white-space: normal;
+        }
     </style>
 }
 @if (saveSuccess != null || saveError != null)
@@ -1205,6 +1214,10 @@
                         <span class="reserve-day-caption">روز انتخاب‌شده</span>
                         @(Model.Days.FirstOrDefault(x => x.Code == selectedDay)?.Title ?? "روز انتخاب‌شده")
                         <small>@Shamsi(shownDate)</small>
+                        @if (selectedDayDeadlineClosed)
+                        {
+                            <span class="reserve-deadline-text">مهلت رزرو تا ۲۴ ساعت پیش از روز دریافت غذاست؛ برای این روز امکان رزرو وجود ندارد.</span>
+                        }
                     </span>
                     @if (nextAllowed)
                     {
@@ -1245,13 +1258,6 @@
 
             <div class="reserve-content">
             <div class="reserve-messages" aria-label="پیام‌های رزرو">
-            @if (selectedDayDeadlineClosed)
-            {
-                <div class="alert alert-danger reserve-alert" role="alert">
-                    <i class="material-icons" aria-hidden="true">error_outline</i>
-                    <span>مهلت رزرو تا ۲۴ ساعت پیش از روز دریافت غذاست؛ برای این روز امکان رزرو وجود ندارد.</span>
-                </div>
-            }
             @if (!string.IsNullOrWhiteSpace(ViewBag.QuotaError as string))
             {
                 <div class="alert alert-warning reserve-alert" role="alert">
