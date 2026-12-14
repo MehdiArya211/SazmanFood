@@ -12,7 +12,7 @@
         <span class="pp-hero-icon"><i class="fa fa-id-card-o" aria-hidden="true"></i></span>
         <div><span class="pp-eyebrow">عکس و اطلاعات پرسنلی</span><h1>ثبت عکس پرسنل</h1><p>@(Model.IsAdmin ? "فهرست عکس‌های ثبت‌شدهٔ پرسنل و گزارش آن را ببینید." : "مشخصات حساب شما به‌صورت خودکار تکمیل شده است؛ عکس خود را بررسی و ثبت کنید.")</p></div>
         @if (Model.IsAdmin)
-        { <a class="pp-button pp-light" href="@Url.Action("Export")"><i class="fa fa-file-excel-o" aria-hidden="true"></i> گزارش کلی Excel</a> }
+        { <a class="pp-button pp-light" href="#pp-list-title"><i class="fa fa-file-excel-o" aria-hidden="true"></i> خروجی عکس و Excel</a> }
     </header>
     @if (TempData["PersonnelPhotoSuccess"] is string success)
     { <div class="pp-notice" role="status">@success</div> }
@@ -64,21 +64,41 @@
         <div class="pp-list-tools">
             @if (Model.IsAdmin)
             {
-            <form method="get" class="pp-search" role="search"><label class="pp-sr-only" for="pp-search">جست‌وجو در نام یا کد پرسنلی</label><input id="pp-search" name="search" value="@Model.Search" maxlength="180" placeholder="نام، نام خانوادگی یا کد پرسنلی…" /><button type="submit" aria-label="جست‌وجو"><i class="fa fa-search" aria-hidden="true"></i></button></form>
-            @if (Model.IsAdmin) { <a class="pp-button pp-secondary" href="@Url.Action("Export")"><i class="fa fa-file-excel-o" aria-hidden="true"></i> دانلود گزارش کامل همهٔ ثبت‌ها</a> }
-            @if (Model.Search.Length > 0) { <a href="@Url.Action("Index")" class="pp-clear-search">حذف جست‌وجو</a> }
+            <form method="get" class="pp-filters" role="search" style="display:flex;flex-wrap:wrap;align-items:end;gap:12px;width:100%">
+                <div class="pp-field"><label for="pp-search">نام یا کد پرسنلی</label><input id="pp-search" name="search" value="@Model.Search" maxlength="180" placeholder="نام یا کد پرسنلی" /></div>
+                <div class="pp-field"><label for="pp-from-date">از تاریخ ثبت (شمسی)</label><input id="pp-from-date" name="fromDate" value="@Model.FromDate" placeholder="۱۴۰۵/۰۹/۰۱" dir="ltr" maxlength="10" /></div>
+                <div class="pp-field"><label for="pp-to-date">تا تاریخ ثبت (شمسی)</label><input id="pp-to-date" name="toDate" value="@Model.ToDate" placeholder="۱۴۰۵/۰۹/۳۰" dir="ltr" maxlength="10" /></div>
+                <button class="pp-button" type="submit">اعمال فیلتر</button>
+                <a href="@Url.Action("Index")" class="pp-clear-search">پاک کردن فیلترها</a>
+            </form>
+            <form method="post" id="pp-export-form" data-excel-url="@Url.Action("Export")" action="@Url.Action("Export")" data-photos-url="@Url.Action("ExportPhotos")" style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;width:100%">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="search" value="@Model.Search" />
+                <input type="hidden" name="fromDate" value="@Model.FromDate" />
+                <input type="hidden" name="toDate" value="@Model.ToDate" />
+                <input type="hidden" name="scope" value="all" />
+                <span id="pp-export-ids"></span>
+                <button type="button" class="pp-button" data-export="photos" data-scope="selected" disabled>دانلود عکس‌های انتخاب‌شده (ZIP)</button>
+                <button type="button" class="pp-button pp-secondary" data-export="excel" data-scope="selected" disabled>اکسل انتخاب‌شده‌ها</button>
+                <button type="button" class="pp-button pp-secondary" data-export="photos" data-scope="all">عکس‌های همهٔ نتایج فیلتر (ZIP)</button>
+                <button type="button" class="pp-button pp-secondary" data-export="excel" data-scope="all">اکسل همهٔ نتایج فیلتر</button>
+                <span id="pp-selection-count" role="status" aria-live="polite">۰ مورد انتخاب شده</span>
+                <button type="button" id="pp-clear-selection" class="pp-button pp-secondary">لغو انتخاب‌ها</button>
+            </form>
+            <p class="pp-help">تاریخ‌ها بر اساس زمان ایران و شامل تمام روز پایان هستند. تیک بالای جدول، همهٔ نتایج جست‌وجوی جدول را در تمام صفحه‌ها انتخاب می‌کند.</p>
             }
         </div>
         @if (Model.Records.Count == 0)
         { <div class="pp-empty"><i class="fa fa-address-card-o" aria-hidden="true"></i><h3>@(Model.Total == 0 ? "هنوز عکسی ثبت نشده است" : "پرونده‌ای پیدا نشد")</h3><p>@(Model.Total == 0 ? (Model.HasSubmitted ? "ثبت یک‌بارهٔ حساب شما قبلاً انجام شده است. اگر به پرونده دسترسی ندارید، با مدیر سامانه تماس بگیرید." : "چهار فیلد بالا را تکمیل و اولین پرونده را ثبت کنید.") : "نام یا کد دیگری جست‌وجو کنید.")</p></div> }
         else
         {
-            <div class="pp-table-scroll"><table class="pp-table"><thead><tr><th>عکس</th><th>نام</th><th>نام خانوادگی</th><th>کد پرسنلی</th><th>نام فایل عکس</th><th>تاریخ ثبت</th><th>عملیات</th></tr></thead><tbody>
+            <div class="pp-table-scroll"><table id="pp-records-table" class="pp-table"><thead><tr>@if (Model.IsAdmin) { <th><input type="checkbox" id="pp-select-all" aria-label="انتخاب همه نتایج جدول" /></th> }<th>عکس</th><th>نام</th><th>نام خانوادگی</th><th>کد پرسنلی</th><th>نام فایل عکس</th><th>تاریخ ثبت</th><th>عملیات</th></tr></thead><tbody>
             @foreach (var record in Model.Records)
             {
                 <tr>
+                    @if (Model.IsAdmin) { <td><input type="checkbox" class="pp-select-row" value="@record.Id" aria-label="انتخاب عکس @record.PersonnelCode" /></td> }
                     <td><button class="pp-thumbnail" type="button" data-preview="@Url.Action("Photo", new { id = record.Id })" data-name="@(record.FirstName + " " + record.LastName)" aria-label="نمایش عکس @(record.FirstName + " " + record.LastName)"><img src="@Url.Action("Photo", new { id = record.Id })" loading="lazy" alt="@(record.FirstName + " " + record.LastName)" /></button></td>
-                    <td>@record.FirstName</td><td>@record.LastName</td><td><bdi class="pp-code">@record.PersonnelCode</bdi></td><td><bdi>@record.PhotoName</bdi></td><td><time>@FileManagerController.PersianDate(record.CreatedUtc)</time></td>
+                    <td>@record.FirstName</td><td>@record.LastName</td><td><bdi class="pp-code">@record.PersonnelCode</bdi></td><td><bdi>@record.PhotoName</bdi></td><td data-order="@record.CreatedUtc.Ticks"><time>@FileManagerController.PersianDate(record.CreatedUtc)</time></td>
                     <td><div class="pp-row-actions"><a href="@Url.Action("Photo", new { id = record.Id, download = true })" title="دریافت عکس" aria-label="دریافت عکس @record.PersonnelCode"><i class="fa fa-download" aria-hidden="true"></i></a><a href="@Url.Action("DetailsFile", new { id = record.Id })" title="دریافت فایل مشخصات" aria-label="دریافت مشخصات @record.PersonnelCode"><i class="fa fa-id-card-o" aria-hidden="true"></i></a>@if (Model.IsAdmin) { <form asp-action="Delete" method="post" class="pp-delete-form" data-name="@(record.FirstName + " " + record.LastName)">@Html.AntiForgeryToken()<input name="id" type="hidden" value="@record.Id" /><button type="submit" title="حذف پرونده" aria-label="حذف پرونده @record.PersonnelCode"><i class="fa fa-trash-o" aria-hidden="true"></i></button></form> }</div></td>
                 </tr>
             }
@@ -96,5 +116,6 @@
     <dialog id="pp-preview-dialog" class="pp-preview-dialog" aria-labelledby="pp-preview-title"><header><h2 id="pp-preview-title">پیش‌نمایش عکس</h2><button type="button" id="pp-preview-close" aria-label="بستن"><i class="fa fa-times" aria-hidden="true"></i></button></header><img id="pp-full-photo" alt="" /></dialog>
 </main>
 @section Scripts {
+    @if (Model.IsAdmin) { <script src="~/assets/js/jquery.datatables.js"></script> }
     <script src="~/js/personnel-photos.js" asp-append-version="true"></script>
 }
