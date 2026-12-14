@@ -1,0 +1,53 @@
+@model IReadOnlyList<Food.Areas.Admin.Controllers.PersonnelReservationsController.PersonRow>
+@using Utilities.Extentions
+@using System.Globalization
+@{
+    Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
+    ViewData["Title"] = "رزرو غذا برای پرسنل";
+    var dates = ViewBag.Dates as List<DateTime> ?? new List<DateTime>();
+}
+<div class="card" dir="rtl" style="padding:24px;border-radius:16px">
+    <h3><i class="material-icons" aria-hidden="true">person_add</i> رزرو غذا برای پرسنل</h3>
+    <p>فرد و روز را انتخاب کنید؛ سپس وعده و غذا را در صفحه رزرو مشخص و ثبت کنید. محدودیت مهلت رزرو، سهمیه و قفل وعده چاپ‌شده اعمال می‌شوند.</p>
+    <form method="get" action="@Url.Action("Index")" style="display:flex;gap:12px;flex-wrap:wrap;align-items:end">
+        <div><label for="personSearch">جست‌وجوی نام یا کد پرسنلی</label>
+        <input id="personSearch" name="search" value="@ViewBag.Search" maxlength="100" class="form-control" /></div>
+        <div><label for="reserveDate">روز دریافت غذا</label>
+        <select id="reserveDate" name="date" class="form-control">
+        @foreach (var date in dates)
+        {
+            var value = date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+            <option value="@value" selected="@(value == (string)ViewBag.Date)">@date.ToPersianDateTime().ToString().Split(' ')[0]</option>
+        }
+        </select></div>
+        <button type="submit" class="btn btn-success">جست‌وجو</button>
+    </form>
+    <form method="get" action="@Url.Action("Open")" id="personReservationForm">
+        <input type="hidden" name="date" id="selectedReserveDate" value="@ViewBag.Date" />
+        <div class="table-responsive">
+            <table class="table table-striped">
+                <thead><tr><th>نام و نام خانوادگی</th><th>کد پرسنلی</th><th>نام کاربری</th><th>نقش</th><th>عملیات</th></tr></thead>
+                <tbody>
+                @foreach (var person in Model)
+                {
+                    <tr><td>@person.Name</td><td>@person.PersonnelCode</td><td>@person.Username</td><td>@person.Role</td>
+                        <td><button class="btn btn-primary" type="submit" name="targetUserId" value="@person.Id">انتخاب و رزرو غذا</button></td></tr>
+                }
+                </tbody>
+            </table>
+            @if (Model.Count == 0) { <p>کاربری با این مشخصات یافت نشد.</p> }
+        </div>
+    </form>
+    <nav aria-label="صفحه‌بندی افراد">
+        @if (ViewBag.Page > 1) { <a href="@Url.Action("Index", new { search = (string)ViewBag.Search, page = (int)ViewBag.Page - 1, date = (string)ViewBag.Date })">صفحه قبل</a> }
+        <span style="margin:0 12px">صفحه @ViewBag.Page از @ViewBag.Pages</span>
+        @if (ViewBag.Page < ViewBag.Pages) { <a href="@Url.Action("Index", new { search = (string)ViewBag.Search, page = (int)ViewBag.Page + 1, date = (string)ViewBag.Date })">صفحه بعد</a> }
+    </nav>
+</div>
+@section Scripts {
+<script>
+document.getElementById('personReservationForm').addEventListener('submit', function () {
+    document.getElementById('selectedReserveDate').value = document.getElementById('reserveDate').value;
+});
+</script>
+}
