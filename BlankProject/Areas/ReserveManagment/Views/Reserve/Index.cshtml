@@ -51,7 +51,7 @@
     var pc = new PersianCalendar();
     string Shamsi(DateTime dt) => $"{pc.GetYear(dt):0000}/{pc.GetMonth(dt):00}/{pc.GetDayOfMonth(dt):00}";
     var shownDate = weekStartDate.AddDays(selectedDay - 1).Date;
-    var previousAllowed = shownDate > todayIranDate;
+    var previousAllowed = targetUserId.HasValue ? (weekOffset > 0 || selectedDay > 1) : shownDate > todayIranDate;
     var nextAllowed = weekOffset == 0 || selectedDay < 7;
     var previousWeek = selectedDay == 1 ? weekOffset - 1 : weekOffset;
     var previousDay = selectedDay == 1 ? 7 : selectedDay - 1;
@@ -1119,7 +1119,7 @@
 @if (targetUserId.HasValue)
 {
     <div style="padding:12px;margin:12px;border:1px solid #bddcd4;border-radius:12px;background:#edf8f5">
-        رزرو برای <strong>@reservationUserName</strong> با کد پرسنلی <strong>@ViewBag.TargetPersonnelCode</strong> ثبت می‌شود.
+        رزرو برای <strong>@reservationUserName</strong> با کد پرسنلی <strong>@ViewBag.TargetPersonnelCode</strong> ثبت می‌شود؛ محدودیت مهلت رزرو، سهمیه و فهرست سیاه در این مسیر اعمال نمی‌شود.
         <a href="@Url.Action("Index", "PersonnelReservations", new { area = "Admin" })" style="margin-right:16px">انتخاب فرد یا تاریخ دیگر</a>
     </div>
 }
