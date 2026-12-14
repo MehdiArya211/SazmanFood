@@ -22,6 +22,8 @@ public sealed class PersonnelPhotosPage
     public PersonnelPhotoForm Form { get; init; } = new();
     public IReadOnlyList<PersonnelPhoto> Records { get; init; } = [];
     public string Search { get; init; } = "";
+    public string FromDate { get; init; } = "";
+    public string ToDate { get; init; } = "";
     public bool IsAdmin { get; init; }
     public bool CanSubmit { get; init; }
     public bool HasSubmitted { get; init; }
