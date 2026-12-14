@@ -14,7 +14,8 @@
     var faceMealMode = isFaceLogin && (ViewBag.FaceCurrentMeal is int);
     var faceAutoPrint = ViewBag.FaceAutoPrint is bool autoPrint && autoPrint;
     var unrestrictedTicketPrint = ViewBag.UnrestrictedTicketPrint is bool unrestricted && unrestricted;
-    var canPrintTicket = isFaceLogin || unrestrictedTicketPrint;
+    var targetUserId = ViewBag.TargetUserId as long?;
+    var canPrintTicket = !targetUserId.HasValue && (isFaceLogin || unrestrictedTicketPrint);
     var reservationUserName = ViewBag.ReservationUserName as string ?? Admin?.FullName ?? Admin?.Username ?? string.Empty;
     var allowedSlots =
         ViewBag.AllowedReservationSlots as HashSet<string> ??
@@ -39,7 +40,7 @@
     var selectedDay = ViewBag.SelectedDay is int chosenDay ? chosenDay : 1;
     var maxPrintCount = ViewBag.MaxPrintCount is int printLimit ? printLimit : 3;
     var printableDetailIds = ViewBag.PrintableDetailIds as HashSet<long> ?? new HashSet<long>();
-    var cancellableDetailIds = ViewBag.CancellableDetailIds as HashSet<long> ?? new HashSet<long>();
+    var cancellableDetailIds = targetUserId.HasValue ? new HashSet<long>() : ViewBag.CancellableDetailIds as HashSet<long> ?? new HashSet<long>();
     DateTime? reservationOpenFrom = ViewBag.ReservationOpenFrom is DateTime openFrom ? openFrom : null;
     DateTime? reservationOpenTo = ViewBag.ReservationOpenTo is DateTime openTo ? openTo : null;
 
@@ -1115,10 +1116,18 @@
          data-message="@(saveSuccess ?? saveError)" hidden></div>
 }
 
+@if (targetUserId.HasValue)
+{
+    <div style="padding:12px;margin:12px;border:1px solid #bddcd4;border-radius:12px;background:#edf8f5">
+        رزرو برای <strong>@reservationUserName</strong> با کد پرسنلی <strong>@ViewBag.TargetPersonnelCode</strong> ثبت می‌شود.
+        <a href="@Url.Action("Index", "PersonnelReservations", new { area = "Admin" })" style="margin-right:16px">انتخاب فرد یا تاریخ دیگر</a>
+    </div>
+}
 <form method="post"
       action="@Url.Action("Index", "Reserve", new { area = "ReserveManagment" })"
       class="reserve-form">
     @Html.AntiForgeryToken()
+    @if (targetUserId.HasValue) { <input type="hidden" name="targetUserId" value="@targetUserId" /> }
     <input type="hidden" name="week" value="@weekOffset" />
     @if (isDailyReservation) { <input type="hidden" name="selectedDay" value="@selectedDay" /> }
     <div class="reserve-page @(isDailyReservation ? "kiosk-mode" : "") @(faceMealMode ? "face-meal-mode" : "")">
@@ -1171,14 +1180,14 @@
                     @if (weekOffset == 0)
                     {
                         <a class="reserve-week-navigation"
-                           href="@Url.Action("Index", "Reserve", new { area = "ReserveManagment", week = 1 })">
+                           href="@Url.Action("Index", "Reserve", new { area = "ReserveManagment", week = 1, targetUserId })">
                             هفته آینده <i class="material-icons" aria-hidden="true">chevron_left</i>
                         </a>
                     }
                     else
                     {
                         <a class="reserve-week-navigation"
-                           href="@Url.Action("Index", "Reserve", new { area = "ReserveManagment", week = 0 })">
+                           href="@Url.Action("Index", "Reserve", new { area = "ReserveManagment", week = 0, targetUserId })">
                             <i class="material-icons" aria-hidden="true">chevron_right</i> هفته جاری
                         </a>
                     }
@@ -1204,7 +1213,7 @@
                 <nav class="kiosk-day-navigation" aria-label="انتخاب روز رزرو">
                     @if (previousAllowed)
                     {
-                        <a class="kiosk-nav-button" href="@Url.Action("Index", "Reserve", new { area = "ReserveManagment", week = previousWeek, day = previousDay })">→ روز قبل</a>
+                        <a class="kiosk-nav-button" href="@Url.Action("Index", "Reserve", new { area = "ReserveManagment", week = previousWeek, day = previousDay, targetUserId })">→ روز قبل</a>
                     }
                     else
                     {
@@ -1221,7 +1230,7 @@
                     </span>
                     @if (nextAllowed)
                     {
-                        <a class="kiosk-nav-button" href="@Url.Action("Index", "Reserve", new { area = "ReserveManagment", week = nextWeek, day = nextDay })">روز بعد ←</a>
+                        <a class="kiosk-nav-button" href="@Url.Action("Index", "Reserve", new { area = "ReserveManagment", week = nextWeek, day = nextDay, targetUserId })">روز بعد ←</a>
                     }
                     else
                     {
