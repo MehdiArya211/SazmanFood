@@ -1,4 +1,8 @@
-﻿using BLL;
+using Infrastructure.Data;
+using Microsoft.EntityFrameworkCore;
+using DTO.User;
+using Food.Services;
+using BLL;
 using BLL.FoodManag.FoodBL;
 using BLL.Interface;
 using BLL.ReserveManagment;
@@ -9,7 +13,6 @@ using DTO.Entities;
 using DTO.Entities.FoodReservation;
 using Filters;
 using Food.Tickets;
-using Food.Services;
 using Microsoft.AspNetCore.Mvc;
 using Services.RedisService;
 using Services.SessionServices;
@@ -33,13 +36,14 @@ namespace Food.Areas.ReserveManagment.Controllers
         private readonly IConstantManager _constantManager;
         private readonly ILogger<ReserveController> _logger;
         private readonly FoodBlacklistService _blacklist;
+        private readonly ApplicationContext _reservationDb;
 
         public ReserveController(IFoodPlanDayManager foodPlanDayManager, IMealManager mealManager, IFoodManager foodManager
             , IFoodReserveManager foodReserveManager, IRedisManager redis,
             IFoodReserveDetailManager foodReserveDetailManager,
             IUnitQuotaManager unitQuotaManager,
             IConstantManager constantManager,
-            ILogger<ReserveController> logger, FoodBlacklistService blacklist)
+            ILogger<ReserveController> logger, FoodBlacklistService blacklist, ApplicationContext reservationDb)
         {
             _foodPlanDayManager = foodPlanDayManager;
             _foodManager = foodManager;
@@ -51,10 +55,11 @@ namespace Food.Areas.ReserveManagment.Controllers
             _constantManager = constantManager;
             _logger = logger;
             _blacklist = blacklist;
+            _reservationDb = reservationDb;
         }
 
         [HttpGet]
-        public IActionResult Index(int week = 0, int day = 0)
+        public IActionResult Index(int week = 0, int day = 0, long? targetUserId = null)
         {
             if (week < 0 || week > 1)
                 return BadRequest("بازه هفته انتخاب‌شده معتبر نیست.");
@@ -62,6 +67,18 @@ namespace Food.Areas.ReserveManagment.Controllers
             var user = HttpContext.Session.GetUser();
             if (user == null)
                 return RedirectToAction("IndexZP", "Authentication", new { area = "" });
+            if (targetUserId.HasValue)
+            {
+                if (!PersonnelReservationAccess.Allowed(_reservationDb, HttpContext))
+                    return StatusCode(403, "دسترسی رزرو غذا برای پرسنل را ندارید.");
+                user = _reservationDb.Users.AsNoTracking()
+                    .Where(x => x.Id == targetUserId.Value && x.IsEnabled && x.IsDeleted == false)
+                    .Select(UserSessionDTO.Selector).SingleOrDefault();
+                if (user == null) return NotFound("کاربر فعال یافت نشد.");
+                ViewBag.TargetUserId = user.Id;
+                ViewBag.TargetPersonnelCode = user.PersonCode?.ToString() ?? user.Username;
+            }
+
 
             if (HttpContext.Session.GetString("VerifiedFaceLogin") == "true" &&
                 _constantManager.GetFoodTimingPolicy().FaceCurrentMealEnabled)
@@ -298,7 +315,7 @@ namespace Food.Areas.ReserveManagment.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Index(IFormCollection form, int week = 0, int selectedDay = 0)
+        public async Task<IActionResult> Index(IFormCollection form, int week = 0, int selectedDay = 0, long? targetUserId = null)
         {
             if (week < 0 || week > 1)
                 return BadRequest("بازه هفته انتخاب‌شده معتبر نیست.");
@@ -306,6 +323,18 @@ namespace Food.Areas.ReserveManagment.Controllers
             var user = HttpContext.Session.GetUser();
             if (user == null)
                 return RedirectToAction("IndexZP", "Authentication", new { area = "" });
+            if (targetUserId.HasValue)
+            {
+                if (!PersonnelReservationAccess.Allowed(_reservationDb, HttpContext))
+                    return StatusCode(403, "دسترسی رزرو غذا برای پرسنل را ندارید.");
+                user = _reservationDb.Users.AsNoTracking()
+                    .Where(x => x.Id == targetUserId.Value && x.IsEnabled && x.IsDeleted == false)
+                    .Select(UserSessionDTO.Selector).SingleOrDefault();
+                if (user == null) return NotFound("کاربر فعال یافت نشد.");
+                ViewBag.TargetUserId = user.Id;
+                ViewBag.TargetPersonnelCode = user.PersonCode?.ToString() ?? user.Username;
+            }
+
 
             long userId = user.Id;
             if (_blacklist.IsBlocked(userId))
@@ -377,7 +406,7 @@ namespace Food.Areas.ReserveManagment.Controllers
                             : freeReservationEnabled
                                 ? "برنامه غذایی قابل رزرو یافت نشد."
                                 : "سهمیه‌ای برای شما ثبت نشده است و امکان رزرو غذا ندارید.";
-                    return RedirectToAction("Index", new { week, day = isDailyReservation ? selectedDay : 0 });
+                    return RedirectToAction("Index", new { week, day = isDailyReservation ? selectedDay : 0, targetUserId });
                 }
 
                 // جستجوی رزرو قبلی برای هفته جاری
@@ -511,14 +540,14 @@ namespace Food.Areas.ReserveManagment.Controllers
                         (freeReservationEnabled
                             ? "فقط روزها و وعده‌های موجود در برنامه غذایی قابل رزرو هستند."
                             : "امکان ثبت غذا برای روز یا وعده‌ای که سهمیه ندارید وجود ندارد.");
-                    return RedirectToAction("Index", new { week, day = isDailyReservation ? selectedDay : 0 });
+                    return RedirectToAction("Index", new { week, day = isDailyReservation ? selectedDay : 0, targetUserId });
                 }
 
                 if (invalidFoodSelection)
                 {
                     TempData["Error"] =
                         "غذا، دسر یا دورچین انتخاب‌شده با برنامه غذایی این روز و وعده مطابقت ندارد.";
-                    return RedirectToAction("Index", new { week, day = isDailyReservation ? selectedDay : 0 });
+                    return RedirectToAction("Index", new { week, day = isDailyReservation ? selectedDay : 0, targetUserId });
                 }
 
                 // فقط روز و وعده‌های واقعاً مجاز در این درخواست تغییر می‌کنند.
@@ -543,14 +572,18 @@ namespace Food.Areas.ReserveManagment.Controllers
 
                 if (result.Status)
                 {
-                    TempData["Success"] = "برنامه غذایی با موفقیت ثبت شد.";
+                    TempData["Success"] = targetUserId.HasValue
+                        ? $"رزرو غذا برای {user.FullName} ثبت شد." : "برنامه غذایی با موفقیت ثبت شد.";
+                    if (targetUserId.HasValue)
+                        _logger.LogInformation("Personnel reservation saved. ActorId: {ActorId}, TargetUserId: {TargetUserId}, WeekStart: {WeekStart}, Day: {Day}",
+                            HttpContext.Session.GetUser().Id, user.Id, weekStartDate, selectedDay);
                     if (HttpContext.Session.GetString("VerifiedFaceLogin") == "true" &&
                         timingPolicy.FaceCurrentMealEnabled)
                         TempData["FaceMealPrintAfterSave"] = "1";
 
                     try
                     {
-                        await _redis.db.RefreshUserSession(user.Id, 1, 3);
+                        if (!targetUserId.HasValue) await _redis.db.RefreshUserSession(user.Id, 1, 3);
                     }
                     catch (Exception redisException)
                     {
@@ -561,12 +594,12 @@ namespace Food.Areas.ReserveManagment.Controllers
                             user.Id);
                     }
 
-                    return RedirectToAction("Index", new { week, day = isDailyReservation ? selectedDay : 0 });
+                    return RedirectToAction("Index", new { week, day = isDailyReservation ? selectedDay : 0, targetUserId });
                 }
                 else
                 {
                     TempData["Error"] = "خطا در ثبت برنامه غذایی: " + result.Message;
-                    return RedirectToAction("Index", new { week, day = isDailyReservation ? selectedDay : 0 });
+                    return RedirectToAction("Index", new { week, day = isDailyReservation ? selectedDay : 0, targetUserId });
                 }
             }
             catch (Exception ex)
@@ -575,7 +608,7 @@ namespace Food.Areas.ReserveManagment.Controllers
                     "خطای ثبت برنامه غذایی هفتگی. UserId: {UserId}", userId);
                 TempData["Error"] =
                     "خطا در ثبت برنامه غذایی رخ داد. لطفاً دوباره تلاش کنید یا با پشتیبانی تماس بگیرید.";
-                return RedirectToAction("Index", new { week, day = isDailyReservation ? selectedDay : 0 });
+                return RedirectToAction("Index", new { week, day = isDailyReservation ? selectedDay : 0, targetUserId });
             }
         }
 
