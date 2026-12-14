@@ -16,12 +16,15 @@ public sealed class SupportChatController(SupportChatStore store, SupportPresenc
     ILogger<SupportChatController> logger) : Controller
 {
     private long CurrentId => HttpContext.Session.GetUser()?.Id ?? 0;
-    private bool IsAdmin => HttpContext.Session.GetUser()?.RoleId == RoleConstant.Admin &&
-        !HttpContext.Session.GetInt32("ImpersonationAdminId").HasValue;
+    // Resolved from server-side role permissions before any chat operation.
+    private bool IsAdmin { get; set; }
     private async Task<bool> Allowed(bool adminOnly = false)
     {
         var user = HttpContext.Session.GetUser();
         if (user?.IsEnabled != true || HttpContext.Session.GetString("VerifiedFaceLogin") == "true") return false;
+        IsAdmin = !HttpContext.Session.GetInt32("ImpersonationAdminId").HasValue &&
+            (user.RoleId == RoleConstant.Admin ||
+             user.RoleId.HasValue && await store.CanManage(user.RoleId.Value, HttpContext.RequestAborted));
         if (adminOnly) return IsAdmin;
         return IsAdmin || user.RoleId.HasValue && await store.RoleAllowed(user.RoleId.Value, HttpContext.RequestAborted);
     }
@@ -34,7 +37,7 @@ public sealed class SupportChatController(SupportChatStore store, SupportPresenc
     [HttpGet]
     public async Task<IActionResult> Index(long conversationId = 0)
     {
-        if (!await Allowed()) return Forbid();
+        if (!await Allowed()) return StatusCode(StatusCodes.Status403Forbidden);
         var settings = await store.Settings(HttpContext.RequestAborted);
         ViewBag.IsAdmin = IsAdmin;
         ViewBag.Enabled = settings.Enabled;
@@ -44,9 +47,16 @@ public sealed class SupportChatController(SupportChatStore store, SupportPresenc
     }
 
     [HttpGet]
+    public async Task<IActionResult> Manage(long conversationId = 0)
+    {
+        if (!await Allowed(true)) return StatusCode(StatusCodes.Status403Forbidden);
+        return RedirectToAction(nameof(Index), new { conversationId });
+    }
+
+    [HttpGet]
     public async Task<IActionResult> Settings()
     {
-        if (!await Allowed(true)) return Forbid();
+        if (!await Allowed(true)) return StatusCode(StatusCodes.Status403Forbidden);
         var setting = await store.Settings(HttpContext.RequestAborted);
         return Json(new { enabled = setting.Enabled, attachments = setting.Attachments });
     }
@@ -54,7 +64,7 @@ public sealed class SupportChatController(SupportChatStore store, SupportPresenc
     [HttpPost]
     public async Task<IActionResult> SaveSettings(bool enabled, bool attachments)
     {
-        if (!await Allowed(true)) return Forbid();
+        if (!await Allowed(true)) return StatusCode(StatusCodes.Status403Forbidden);
         await store.SaveSettings(enabled, attachments, HttpContext.RequestAborted);
         logger.LogInformation("Support chat settings changed by admin {AdminId}", CurrentId);
         await hub.Clients.Group(SupportChatHub.Admins).SendAsync("ChatChanged", 0, HttpContext.RequestAborted);
@@ -64,14 +74,14 @@ public sealed class SupportChatController(SupportChatStore store, SupportPresenc
     [HttpGet]
     public async Task<IActionResult> Presence()
     {
-        if (!await Allowed()) return Forbid();
+        if (!await Allowed()) return StatusCode(StatusCodes.Status403Forbidden);
         return Json(new { supportOnline = presence.SupportOnline });
     }
 
     [HttpGet]
     public async Task<IActionResult> Threads(string? search, int page = 1, string sort = "newest")
     {
-        if (!await Allowed(true)) return Forbid();
+        if (!await Allowed(true)) return StatusCode(StatusCodes.Status403Forbidden);
         if (search?.Length > 100) return BadRequest();
         var threads = await store.Threads(search?.Trim(), page, HttpContext.RequestAborted, sort);
         return Json(threads.Select(t => new { t.Id, t.UserId, t.Name, t.Username, t.UpdatedUtc,
@@ -81,9 +91,9 @@ public sealed class SupportChatController(SupportChatStore store, SupportPresenc
     [HttpGet]
     public async Task<IActionResult> Messages(long conversationId, long after = 0)
     {
-        if (!await Allowed()) return Forbid();
+        if (!await Allowed()) return StatusCode(StatusCodes.Status403Forbidden);
         var settings = await store.Settings(HttpContext.RequestAborted);
-        if (!settings.Enabled && !IsAdmin) return Forbid();
+        if (!settings.Enabled && !IsAdmin) return StatusCode(StatusCodes.Status403Forbidden);
         var id = await Resolve(conversationId);
         if (id <= 0) return Json(Array.Empty<SupportMessage>());
         if (IsAdmin && await store.ConversationUser(id, HttpContext.RequestAborted) == 0) return NotFound();
@@ -97,7 +107,7 @@ public sealed class SupportChatController(SupportChatStore store, SupportPresenc
     [RequestFormLimits(MultipartBodyLengthLimit = 11 * 1024 * 1024)]
     public async Task<IActionResult> Send(long conversationId, string? body, IFormFile? attachment)
     {
-        if (!await Allowed()) return Forbid();
+        if (!await Allowed()) return StatusCode(StatusCodes.Status403Forbidden);
         var settings = await store.Settings(HttpContext.RequestAborted);
         if (!settings.Enabled) return BadRequest(new { message = "گفتگو غیرفعال است." });
         body = body?.Trim();
@@ -134,7 +144,7 @@ public sealed class SupportChatController(SupportChatStore store, SupportPresenc
     [HttpGet]
     public async Task<IActionResult> Download(long id)
     {
-        if (!await Allowed()) return Forbid();
+        if (!await Allowed()) return StatusCode(StatusCodes.Status403Forbidden);
         var file = await store.Attachment(id, HttpContext.RequestAborted);
         if (file == null || (!IsAdmin && file.UserId != CurrentId)) return NotFound();
         var path = store.FilePath(file.StorageName);
@@ -145,14 +155,14 @@ public sealed class SupportChatController(SupportChatStore store, SupportPresenc
     [HttpGet]
     public async Task<IActionResult> Files()
     {
-        if (!await Allowed(true)) return Forbid();
+        if (!await Allowed(true)) return StatusCode(StatusCodes.Status403Forbidden);
         return View();
     }
 
     [HttpGet]
     public async Task<IActionResult> Attachments(string? search, int page = 1)
     {
-        if (!await Allowed(true)) return Forbid();
+        if (!await Allowed(true)) return StatusCode(StatusCodes.Status403Forbidden);
         if (search?.Length > 100) return BadRequest();
         return Json(await store.Attachments(search?.Trim(), page, HttpContext.RequestAborted));
     }
