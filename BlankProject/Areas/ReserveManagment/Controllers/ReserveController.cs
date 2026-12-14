@@ -84,7 +84,7 @@ namespace Food.Areas.ReserveManagment.Controllers
                 _constantManager.GetFoodTimingPolicy().FaceCurrentMealEnabled)
             { week = 0; day = 0; }
             long currentUserId = user.Id;
-            if (_blacklist.IsBlocked(currentUserId))
+            if (!targetUserId.HasValue && _blacklist.IsBlocked(currentUserId))
             {
                 TempData["Error"] = "به علت رزروهای بدون چاپ ژتون، امکان رزرو جدید برای شما غیرفعال است. برای رفع محدودیت به مدیر سامانه مراجعه کنید.";
                 return RedirectToAction("Index", "Dashboard", new { area = "Admin" });
@@ -99,7 +99,7 @@ namespace Food.Areas.ReserveManagment.Controllers
             var isDailyReservation = true;
             var todayCode = diff + 1;
             var selectedDay = week == 0 ? todayCode : 1;
-            if (day >= 1 && day <= 7 && weekStartDate.AddDays(day - 1).Date >= now.Date)
+            if (day >= 1 && day <= 7 && (targetUserId.HasValue || weekStartDate.AddDays(day - 1).Date >= now.Date))
                 selectedDay = day;
             ViewBag.IsDailyReservation = isDailyReservation;
             ViewBag.ReservationUserName = !string.IsNullOrWhiteSpace(user.FullName) ? user.FullName : user.Username;
@@ -112,7 +112,7 @@ namespace Food.Areas.ReserveManagment.Controllers
             var nationalCode =
                 user.NationalCode?.ToString();
 
-            var freeReservationEnabled =
+            var freeReservationEnabled = targetUserId.HasValue ||
                 _constantManager.IsFreeFoodReservationEnabled();
 
             var firstBrowsableWeek = weekStartDate.AddDays(-week * 7);
@@ -127,7 +127,11 @@ namespace Food.Areas.ReserveManagment.Controllers
                 : allQuotaSlots!.Where(slot =>
                     slot.Date.Date >= weekStartDate && slot.Date.Date <= weekEndDate).ToHashSet();
 
-            var timingPolicy = _constantManager.GetFoodTimingPolicy();
+            // The target identity is resolved only after a live PersonnelReservations permission check.
+            // Use an unrestricted policy for this request; never persist it as the system policy.
+            var timingPolicy = targetUserId.HasValue
+                ? new DTO.Base.FoodTimingPolicyDTO()
+                : _constantManager.GetFoodTimingPolicy();
             var faceMode = HttpContext.Session.GetString("VerifiedFaceLogin") == "true" &&
                 timingPolicy.FaceCurrentMealEnabled;
             var currentMeal = faceMode ? timingPolicy.CurrentMealCode(now.TimeOfDay) : 0;
@@ -337,7 +341,7 @@ namespace Food.Areas.ReserveManagment.Controllers
 
 
             long userId = user.Id;
-            if (_blacklist.IsBlocked(userId))
+            if (!targetUserId.HasValue && _blacklist.IsBlocked(userId))
                 return StatusCode(403, "رزرو جدید به علت رزروهای بدون چاپ ژتون غیرفعال است؛ برای رفع محدودیت به مدیر سامانه مراجعه کنید.");
             var isDailyReservation = true;
 
@@ -348,7 +352,7 @@ namespace Food.Areas.ReserveManagment.Controllers
                 DateTime weekStartDate = now.AddDays(-1 * diff + week * 7).Date;
                 DateTime weekEndDate = weekStartDate.AddDays(6).Date;
                 if (isDailyReservation && (selectedDay < 1 || selectedDay > 7 ||
-                    weekStartDate.AddDays(selectedDay - 1).Date < now.Date))
+                    (!targetUserId.HasValue && weekStartDate.AddDays(selectedDay - 1).Date < now.Date)))
                     return BadRequest("روز انتخاب‌شده برای رزرو معتبر نیست.");
 
                 var personalCode =
@@ -360,7 +364,7 @@ namespace Food.Areas.ReserveManagment.Controllers
 
                 // وضعیت در هر درخواست ثبت دوباره از دیتابیس خوانده می‌شود.
                 // با خاموش شدن رزرو آزاد، امکان دورزدن سهمیه از سمت کلاینت وجود ندارد.
-                var freeReservationEnabled =
+                var freeReservationEnabled = targetUserId.HasValue ||
                     _constantManager.IsFreeFoodReservationEnabled();
 
                 var reservableSlots = freeReservationEnabled
@@ -375,7 +379,11 @@ namespace Food.Areas.ReserveManagment.Controllers
                             weekEndDate)
                         .ToHashSet();
 
-                var timingPolicy = _constantManager.GetFoodTimingPolicy();
+                // The target identity is resolved only after a live PersonnelReservations permission check.
+            // Use an unrestricted policy for this request; never persist it as the system policy.
+            var timingPolicy = targetUserId.HasValue
+                ? new DTO.Base.FoodTimingPolicyDTO()
+                : _constantManager.GetFoodTimingPolicy();
                 if (HttpContext.Session.GetString("VerifiedFaceLogin") == "true" && timingPolicy.FaceCurrentMealEnabled)
                 {
                     var code = timingPolicy.CurrentMealCode(now.TimeOfDay);
