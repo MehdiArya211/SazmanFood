@@ -30,8 +30,8 @@ public sealed class PersonnelReservationsController(ApplicationContext db) : Con
         if (search.Length > 100) search = search[..100];
         var today = FoodTimingRules.GetIranNow().Date;
         var start = today.AddDays(-((7 + (today.DayOfWeek - DayOfWeek.Saturday)) % 7));
-        ViewBag.Dates = Enumerable.Range(0, (int)(start.AddDays(13) - today).TotalDays + 1)
-            .Select(i => today.AddDays(i)).ToList();
+        ViewBag.Dates = Enumerable.Range(0, 14)
+            .Select(i => start.AddDays(i)).ToList();
         ViewBag.Date = date ?? today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
         var query = db.Users.AsNoTracking().Where(x => x.IsEnabled && x.IsDeleted == false);
         if (search.Length > 0)
@@ -53,7 +53,7 @@ public sealed class PersonnelReservationsController(ApplicationContext db) : Con
         var today = FoodTimingRules.GetIranNow().Date;
         var start = today.AddDays(-((7 + (today.DayOfWeek - DayOfWeek.Saturday)) % 7));
         if (!DateTime.TryParseExact(date, "yyyy-MM-dd", CultureInfo.InvariantCulture,
-                DateTimeStyles.None, out var selected) || selected < today || selected > start.AddDays(13))
+                DateTimeStyles.None, out var selected) || selected < start || selected > start.AddDays(13))
             return BadRequest("روز انتخاب‌شده خارج از بازه مجاز رزرو است.");
         if (!db.Users.Any(x => x.Id == targetUserId && x.IsEnabled && x.IsDeleted == false))
             return NotFound("کاربر فعال یافت نشد.");
