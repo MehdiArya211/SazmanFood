@@ -69,11 +69,11 @@ public sealed class SupportChatController(SupportChatStore store, SupportPresenc
     }
 
     [HttpGet]
-    public async Task<IActionResult> Threads(string? search, int page = 1)
+    public async Task<IActionResult> Threads(string? search, int page = 1, string sort = "newest")
     {
         if (!await Allowed(true)) return Forbid();
         if (search?.Length > 100) return BadRequest();
-        var threads = await store.Threads(search?.Trim(), page, HttpContext.RequestAborted);
+        var threads = await store.Threads(search?.Trim(), page, HttpContext.RequestAborted, sort);
         return Json(threads.Select(t => new { t.Id, t.UserId, t.Name, t.Username, t.UpdatedUtc,
             t.Unread, t.LastMessage, online = presence.IsOnline(t.UserId) }));
     }
