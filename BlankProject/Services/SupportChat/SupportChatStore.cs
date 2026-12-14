@@ -55,8 +55,23 @@ public sealed class SupportChatStore(IConfiguration configuration, IWebHostEnvir
         await using var db = await Open(ct);
         await using var cmd = new SqlCommand("""
             SELECT CASE WHEN EXISTS (SELECT 1 FROM dbo.RoleMenus rm JOIN dbo.Menus m ON m.Id=rm.MenuId
-                WHERE rm.RoleId=@role AND m.Area=N'Admin' AND m.Controller=N'SupportChat' AND m.Action=N'Index'
+                WHERE rm.RoleId=@role AND LOWER(m.Area)=N'admin' AND LOWER(m.Controller)=N'supportchat' AND LOWER(m.Action) IN (N'index',N'manage')
                   AND m.IsEnabled=1 AND m.IsDeleted=0) THEN 1 ELSE 0 END
+            """, db);
+        cmd.Parameters.Add(P("@role", roleId));
+        return (int)(await cmd.ExecuteScalarAsync(ct) ?? 0) == 1;
+    }
+
+    public async Task<bool> CanManage(long roleId, CancellationToken ct)
+    {
+        await using var db = await Open(ct);
+        await using var cmd = new SqlCommand("""
+            SELECT CASE WHEN EXISTS (
+                SELECT 1 FROM dbo.RoleMenus rm JOIN dbo.Menus m ON m.Id=rm.MenuId
+                WHERE rm.RoleId=@role AND LOWER(m.Area)=N'admin'
+                  AND LOWER(m.Controller)=N'supportchat' AND LOWER(m.Action)=N'manage'
+                  AND m.IsEnabled=1 AND m.IsDeleted=0 AND m.HasLink=1
+            ) THEN 1 ELSE 0 END
             """, db);
         cmd.Parameters.Add(P("@role", roleId));
         return (int)(await cmd.ExecuteScalarAsync(ct) ?? 0) == 1;
