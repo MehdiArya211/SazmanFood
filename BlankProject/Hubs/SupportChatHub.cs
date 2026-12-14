@@ -18,7 +18,9 @@ public sealed class SupportChatHub(SupportChatStore store, SupportPresence prese
         {
             Context.Abort(); return;
         }
-        var admin = user.RoleId == RoleConstant.Admin && !http.Session.GetInt32("ImpersonationAdminId").HasValue;
+        var admin = !http.Session.GetInt32("ImpersonationAdminId").HasValue &&
+            (user.RoleId == RoleConstant.Admin ||
+             user.RoleId.HasValue && await store.CanManage(user.RoleId.Value, Context.ConnectionAborted));
         if (!admin && !(user.RoleId.HasValue && await store.RoleAllowed(user.RoleId.Value, Context.ConnectionAborted)))
         {
             Context.Abort(); return;

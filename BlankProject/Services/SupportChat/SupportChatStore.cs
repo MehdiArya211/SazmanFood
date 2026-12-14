@@ -55,8 +55,23 @@ public sealed class SupportChatStore(IConfiguration configuration, IWebHostEnvir
         await using var db = await Open(ct);
         await using var cmd = new SqlCommand("""
             SELECT CASE WHEN EXISTS (SELECT 1 FROM dbo.RoleMenus rm JOIN dbo.Menus m ON m.Id=rm.MenuId
-                WHERE rm.RoleId=@role AND m.Area=N'Admin' AND m.Controller=N'SupportChat' AND m.Action=N'Index'
+                WHERE rm.RoleId=@role AND LOWER(m.Area)=N'admin' AND LOWER(m.Controller)=N'supportchat' AND LOWER(m.Action) IN (N'index',N'manage')
                   AND m.IsEnabled=1 AND m.IsDeleted=0) THEN 1 ELSE 0 END
+            """, db);
+        cmd.Parameters.Add(P("@role", roleId));
+        return (int)(await cmd.ExecuteScalarAsync(ct) ?? 0) == 1;
+    }
+
+    public async Task<bool> CanManage(long roleId, CancellationToken ct)
+    {
+        await using var db = await Open(ct);
+        await using var cmd = new SqlCommand("""
+            SELECT CASE WHEN EXISTS (
+                SELECT 1 FROM dbo.RoleMenus rm JOIN dbo.Menus m ON m.Id=rm.MenuId
+                WHERE rm.RoleId=@role AND LOWER(m.Area)=N'admin'
+                  AND LOWER(m.Controller)=N'supportchat' AND LOWER(m.Action)=N'manage'
+                  AND m.IsEnabled=1 AND m.IsDeleted=0 AND m.HasLink=1
+            ) THEN 1 ELSE 0 END
             """, db);
         cmd.Parameters.Add(P("@role", roleId));
         return (int)(await cmd.ExecuteScalarAsync(ct) ?? 0) == 1;
@@ -134,20 +149,28 @@ public sealed class SupportChatStore(IConfiguration configuration, IWebHostEnvir
         return await cmd.ExecuteNonQueryAsync(ct);
     }
 
-    public async Task<IReadOnlyList<SupportThread>> Threads(string? search, int page, CancellationToken ct)
+    public async Task<IReadOnlyList<SupportThread>> Threads(string? search, int page, CancellationToken ct, string sort = "newest")
     {
         await using var db = await Open(ct);
         await using var cmd = new SqlCommand("""
-            SELECT c.Id,c.UserId,u.Name,u.Username,c.UpdatedUtc,
+            SELECT c.Id,c.UserId,u.Name,u.Username,lastMessage.CreatedUtc,
                 (SELECT COUNT(*) FROM dbo.SupportMessages m WHERE m.ConversationId=c.Id AND m.SenderId=c.UserId AND m.ReadUtc IS NULL),
-                (SELECT TOP(1) COALESCE(NULLIF(m.Body,N''),m.AttachmentName) FROM dbo.SupportMessages m
-                 WHERE m.ConversationId=c.Id ORDER BY m.Id DESC)
+                COALESCE(NULLIF(lastMessage.Body,N''),lastMessage.AttachmentName)
             FROM dbo.SupportConversations c JOIN dbo.Users u ON u.Id=c.UserId
-            WHERE @search=N'' OR u.Name LIKE N'%'+@search+N'%' OR u.Username LIKE N'%'+@search+N'%'
-            ORDER BY c.UpdatedUtc DESC
+            CROSS APPLY (
+                SELECT TOP(1) m.CreatedUtc,m.Body,m.AttachmentName
+                FROM dbo.SupportMessages m
+                WHERE m.ConversationId=c.Id
+                ORDER BY m.CreatedUtc DESC,m.Id DESC
+            ) lastMessage
+            WHERE (@search=N'' OR u.Name LIKE N'%'+@search+N'%' OR u.Username LIKE N'%'+@search+N'%')
+            ORDER BY CASE WHEN @oldest=1 THEN lastMessage.CreatedUtc END ASC,
+                     CASE WHEN @oldest=0 THEN lastMessage.CreatedUtc END DESC,
+                     c.Id DESC
             OFFSET @skip ROWS FETCH NEXT 50 ROWS ONLY
             """, db);
         cmd.Parameters.Add(P("@search", search ?? ""));
+        cmd.Parameters.Add(P("@oldest", sort == "oldest" ? 1 : 0));
         cmd.Parameters.Add(P("@skip", (Math.Clamp(page, 1, 100000) - 1) * 50));
         var result = new List<SupportThread>();
         await using var reader = await cmd.ExecuteReaderAsync(ct);
