@@ -26,7 +26,7 @@ public sealed class PersonnelReservationsController(ApplicationContext db) : Con
     [HttpGet]
     public async Task<IActionResult> Index(string? search, int page = 1, string? date = null)
     {
-        search = (search ?? "").Trim().ToEnglishNumber().ToPersianCharacter();
+        search = (search ?? "").Trim().ToEnglishNumber().ToPersianCharacter() ?? string.Empty;
         if (search.Length > 100) search = search[..100];
         var today = FoodTimingRules.GetIranNow().Date;
         var start = today.AddDays(-((7 + (today.DayOfWeek - DayOfWeek.Saturday)) % 7));
