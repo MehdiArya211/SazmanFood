@@ -1,3 +1,5 @@
+using System.Globalization;
+using System.IO.Compression;
 using ClosedXML.Excel;
 using Domain.Constants;
 using Filters;
@@ -31,31 +33,35 @@ public sealed class PersonnelPhotosController : Controller
         base.OnActionExecuting(context);
     }
 
-    private List<PersonnelPhoto> VisibleRecords(string? search = null)
+    private List<PersonnelPhoto> VisibleRecords(string? search = null, DateTime? from = null, DateTime? to = null)
     {
         var user = HttpContext.Session.GetUser();
         var query = (search ?? "").Trim();
         var code = PersonnelPhotoStore.NormalizeCode(query);
         return _store.List().Where(r => (IsAdmin || r.UploadedBy == user.Id) &&
+            (!from.HasValue || r.CreatedUtc.AddMinutes(210).Date >= from.Value) &&
+            (!to.HasValue || r.CreatedUtc.AddMinutes(210).Date <= to.Value) &&
             (query.Length == 0 || (r.FirstName + " " + r.LastName).Contains(query, StringComparison.OrdinalIgnoreCase) ||
              (code.Length > 0 && r.PersonnelCode.Contains(code, StringComparison.Ordinal))))
             .OrderByDescending(r => r.CreatedUtc).ThenBy(r => r.Id).ToList();
     }
 
-    private PersonnelPhotosPage PageModel(PersonnelPhotoForm? form = null, string? search = null, int page = 1)
+    private PersonnelPhotosPage PageModel(PersonnelPhotoForm? form = null, string? search = null, int page = 1, string? fromDate = null, string? toDate = null)
     {
         search = (search ?? "").Trim();
         if (search.Length > 180) search = search[..180];
         try
         {
             var all = VisibleRecords();
-            var matching = search.Length == 0 ? all : VisibleRecords(search);
+            var valid = TryDates(fromDate, toDate, out var from, out var to);
+            var matching = valid ? VisibleRecords(search, from, to) : new List<PersonnelPhoto>();
             var pages = Math.Max(1, (matching.Count + 19) / 20);
             page = Math.Clamp(page, 1, pages);
             return new PersonnelPhotosPage
             {
-                Form = IsAdmin ? new PersonnelPhotoForm() : NewFormForCurrentUser(), Records = matching.Skip((page - 1) * 20).Take(20).ToList(),
-                Search = search, Page = page, Pages = pages, Matches = matching.Count, Total = all.Count,
+                Form = IsAdmin ? new PersonnelPhotoForm() : NewFormForCurrentUser(), Records = IsAdmin ? matching : matching.Skip((page - 1) * 20).Take(20).ToList(),
+                FromDate = fromDate ?? "", ToDate = toDate ?? "",
+                Search = search, Page = page, Pages = IsAdmin ? 1 : pages, Matches = matching.Count, Total = all.Count,
                 IsAdmin = IsAdmin, HasSubmitted = IsMealBooker && _store.HasSubmitted(HttpContext.Session.GetUser().Id),
                 CanSubmit = CanSubmitOwnPhoto
             };
@@ -69,7 +75,8 @@ public sealed class PersonnelPhotosController : Controller
     }
 
     [HttpGet]
-    public IActionResult Index(string? search, int page = 1) => View(PageModel(search: search, page: page));
+    public IActionResult Index(string? search, int page = 1, string? fromDate = null, string? toDate = null)
+        => View(PageModel(search: search, page: page, fromDate: fromDate, toDate: toDate));
 
     private PersonnelPhotoForm NewFormForCurrentUser()
     {
@@ -172,11 +179,13 @@ public sealed class PersonnelPhotosController : Controller
         return PhysicalFile(_store.InfoPath(record), "application/json", record.PersonnelCode + ".json");
     }
 
-    [HttpGet]
-    public IActionResult Export()
+    [AcceptVerbs("GET", "POST")]
+    [RequestFormLimits(ValueCountLimit = 100000)]
+    public IActionResult Export(string? search, string? fromDate, string? toDate, string scope = "all", List<Guid>? ids = null)
     {
         if (!IsAdmin) return StatusCode(403, "خروجی کلی فقط برای مدیر سامانه در دسترس است.");
-        var records = VisibleRecords();
+        if (!TryExportRecords(search, fromDate, toDate, scope, ids, out var records))
+            return BadRequest("بازه تاریخ نامعتبر است یا هیچ پرونده‌ای انتخاب نشده است.");
         using var workbook = new XLWorkbook();
         var sheet = workbook.Worksheets.Add("اطلاعات عکس پرسنل");
         sheet.RightToLeft = true;
@@ -184,7 +193,7 @@ public sealed class PersonnelPhotosController : Controller
         sheet.Cell(1, 2).Value = "نام خانوادگی";
         sheet.Cell(1, 3).Value = "کد پرسنلی";
         sheet.Cell(1, 4).Value = "نام فایل عکس";
-        sheet.Cell(1, 5).Value = "تاریخ ثبت (UTC)";
+        sheet.Cell(1, 5).Value = "تاریخ ثبت (شمسی، ایران)";
         sheet.Column(3).Style.NumberFormat.Format = "@";
         var row = 2;
         foreach (var record in records)
@@ -193,7 +202,7 @@ public sealed class PersonnelPhotosController : Controller
             sheet.Cell(row, 2).Value = record.LastName;
             sheet.Cell(row, 3).Value = record.PersonnelCode;
             sheet.Cell(row, 4).Value = record.PhotoName;
-            sheet.Cell(row, 5).Value = record.CreatedUtc.ToString("yyyy-MM-dd HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture);
+            sheet.Cell(row, 5).Value = PersianRegistrationDate(record.CreatedUtc);
             row++;
         }
         sheet.Columns(1, 5).Width = 26;
@@ -206,6 +215,84 @@ public sealed class PersonnelPhotosController : Controller
         using var stream = new MemoryStream();
         workbook.SaveAs(stream);
         return File(stream.ToArray(), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "PersonnelPhotos.xlsx");
+    }
+
+    private static string PersianRegistrationDate(DateTime utc)
+    {
+        var date = utc.AddMinutes(210);
+        var calendar = new PersianCalendar();
+        return $"{calendar.GetYear(date):0000}/{calendar.GetMonth(date):00}/{calendar.GetDayOfMonth(date):00} {date:HH:mm:ss}";
+    }
+
+    private bool TryDates(string? fromDate, string? toDate, out DateTime? from, out DateTime? to)
+    {
+        from = null; to = null;
+        bool Parse(string? value, out DateTime? date)
+        {
+            date = null;
+            if (string.IsNullOrWhiteSpace(value)) return true;
+            var parts = PersonnelPhotoStore.NormalizeCode(value).Split('/');
+            if (parts.Length != 3 || !int.TryParse(parts[0], out var y) ||
+                !int.TryParse(parts[1], out var m) || !int.TryParse(parts[2], out var d) || y < 1200 || y > 1600)
+                return false;
+            try { date = new PersianCalendar().ToDateTime(y, m, d, 0, 0, 0, 0); return true; }
+            catch (ArgumentOutOfRangeException) { return false; }
+        }
+        if (!Parse(fromDate, out from) || !Parse(toDate, out to) ||
+            (from.HasValue && to.HasValue && from.Value > to.Value))
+        {
+            ModelState.AddModelError("", "تاریخ‌ها را به‌صورت شمسی ۱۴۰۵/۰۹/۲۳ وارد کنید؛ تاریخ شروع باید قبل از پایان باشد.");
+            return false;
+        }
+        return true;
+    }
+
+    private bool TryExportRecords(string? search, string? fromDate, string? toDate,
+        string scope, List<Guid>? ids, out List<PersonnelPhoto> records)
+    {
+        records = new();
+        if (!ModelState.IsValid || !TryDates(fromDate, toDate, out var from, out var to)) return false;
+        if (scope != "all" && scope != "selected") return false;
+        var selected = (ids ?? new()).ToHashSet();
+        if (scope == "selected" && selected.Count == 0) return false;
+        records = VisibleRecords(search, from, to)
+            .Where(r => scope == "all" || selected.Contains(r.Id)).ToList();
+        return records.Count > 0;
+    }
+
+    [HttpPost]
+    [RequestFormLimits(ValueCountLimit = 100000)]
+    public async Task<IActionResult> ExportPhotos(string? search, string? fromDate, string? toDate,
+        string scope = "all", List<Guid>? ids = null)
+    {
+        if (!IsAdmin) return StatusCode(403);
+        if (!TryExportRecords(search, fromDate, toDate, scope, ids, out var records))
+            return BadRequest("بازه تاریخ نامعتبر است یا هیچ پرونده‌ای انتخاب نشده است.");
+        var path = Path.Combine(Path.GetTempPath(), "personnel-photos-" + Guid.NewGuid().ToString("N") + ".zip");
+        var stream = new FileStream(path, FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None,
+            81920, FileOptions.Asynchronous | FileOptions.DeleteOnClose);
+        try
+        {
+            using (var zip = new ZipArchive(stream, ZipArchiveMode.Create, leaveOpen: true))
+            {
+                foreach (var record in records)
+                {
+                    HttpContext.RequestAborted.ThrowIfCancellationRequested();
+                    // Each registration has its own folder, so repeated personnel codes never overwrite a photo.
+                    var entry = zip.CreateEntry(record.Id.ToString("N") + "/" + Path.GetFileName(record.PhotoName), CompressionLevel.NoCompression);
+                    await using var target = entry.Open();
+                    await using var photo = System.IO.File.OpenRead(_store.PhotoPath(record));
+                    await photo.CopyToAsync(target, HttpContext.RequestAborted);
+                }
+            }
+            stream.Position = 0;
+            return File(stream, "application/zip", "PersonnelPhotos.zip");
+        }
+        catch
+        {
+            await stream.DisposeAsync();
+            throw;
+        }
     }
 
     [HttpPost]
