@@ -94,4 +94,53 @@
             }
         });
     }
+    var exportForm = document.getElementById('pp-export-form');
+    if (exportForm) {
+        var selected = new Set(), tableElement = document.getElementById('pp-records-table');
+        var table = tableElement ? $(tableElement).DataTable({
+            pageLength: 20, lengthMenu: [10, 20, 50, 100], order: [[6, 'desc']],
+            columnDefs: [{ targets: [0, 1, 7], orderable: false, searchable: false }],
+            language: { search: 'جست‌وجو در نتایج:', lengthMenu: 'نمایش _MENU_ ردیف',
+                info: 'نمایش _START_ تا _END_ از _TOTAL_ پرونده', infoEmpty: 'بدون پرونده',
+                infoFiltered: '(از _MAX_ پرونده)', zeroRecords: 'پرونده‌ای یافت نشد',
+                paginate: { first: 'ابتدا', last: 'انتها', next: 'بعدی', previous: 'قبلی' } }
+        }) : null;
+        function boxes(filtered) {
+            return table ? Array.from(table.rows(filtered ? {search:'applied'} : {}).nodes())
+                .map(function(row){return row.querySelector('.pp-select-row');}).filter(Boolean) : [];
+        }
+        function refreshSelection() {
+            boxes(false).forEach(function(box){box.checked=selected.has(box.value);});
+            var visible=boxes(true), count=visible.filter(function(box){return selected.has(box.value);}).length;
+            var all=document.getElementById('pp-select-all');
+            if(all){all.checked=visible.length>0&&count===visible.length;all.indeterminate=count>0&&count<visible.length;}
+            document.getElementById('pp-selection-count').textContent=selected.size+' مورد انتخاب شده';
+            exportForm.querySelectorAll('[data-scope="selected"]').forEach(function(button){button.disabled=selected.size===0;});
+        }
+        if(table){
+            tableElement.addEventListener('change',function(event){
+                var box=event.target;
+                if(box.classList.contains('pp-select-row')){
+                    if(box.checked)selected.add(box.value);else selected.delete(box.value);
+                }else if(box.id==='pp-select-all'){
+                    boxes(true).forEach(function(row){if(box.checked)selected.add(row.value);else selected.delete(row.value);});
+                }
+                refreshSelection();
+            });
+            table.on('draw',refreshSelection);
+        }
+        document.getElementById('pp-clear-selection').onclick=function(){selected.clear();refreshSelection();};
+        exportForm.querySelectorAll('[data-export]').forEach(function(button){
+            button.onclick=function(){
+                var scope=button.dataset.scope;
+                if(scope==='selected'&&selected.size===0)return;
+                exportForm.elements.scope.value=scope;
+                var holder=document.getElementById('pp-export-ids');holder.textContent='';
+                if(scope==='selected')selected.forEach(function(id){var input=document.createElement('input');input.type='hidden';input.name='ids';input.value=id;holder.appendChild(input);});
+                exportForm.action=button.dataset.export==='photos'?exportForm.dataset.photosUrl:exportForm.dataset.excelUrl;
+                exportForm.submit();
+            };
+        });
+        refreshSelection();
+    }
 })();
