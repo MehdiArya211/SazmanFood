@@ -472,6 +472,16 @@
     }
 
 
+    @if (User != null)
+    {
+        <div id="idle-session-monitor" hidden
+             data-status-url="@Url.Action("Status", "IdleSession", new { area = "Admin" })"
+             data-activity-url="@Url.Action("Activity", "IdleSession", new { area = "Admin" })"
+             data-login-url="@Url.Action("IndexZP", "Authentication", new { area = "" })">
+            @Html.AntiForgeryToken()
+        </div>
+        <script src="~/js/idle-session.js" asp-append-version="true"></script>
+    }
     <script src="~/assets/ETS-panel.js"></script>
 
 
