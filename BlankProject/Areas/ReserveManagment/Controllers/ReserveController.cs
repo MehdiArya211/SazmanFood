@@ -258,7 +258,7 @@ namespace Food.Areas.ReserveManagment.Controllers
                 .Select(d => d.Id).ToHashSet();
             ViewBag.CancellableDetailIds = (existingReserveDetails ?? new List<FoodReserveDetail>())
                 .Where(d => dayCodes.TryGetValue(d.DayId, out var code) && code >= 1 && code <= 7 &&
-                    d.PrintCount == 0 &&
+                    d.PrintCount == 0 && !d.TicketDate.HasValue &&
                     weekStartDate.AddDays(code - 1).Date >= now.Date &&
                     FoodTimingRules.CanReserve(timingPolicy, weekStartDate.AddDays(code - 1), now, out _))
                 .Select(d => d.Id).ToHashSet();
