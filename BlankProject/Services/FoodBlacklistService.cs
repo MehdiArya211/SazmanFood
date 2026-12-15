@@ -20,7 +20,7 @@ public sealed class FoodBlacklistService(ApplicationContext db)
     {
         var today = FoodTimingRules.GetIranNow().Date;
         var details = db.FoodReserveDetails.AsNoTracking()
-            .Where(d => d.FoodReserve.UserId == userId && d.PrintCount == 0 && d.Id > resetAfterDetailId)
+            .Where(d => d.FoodReserve.UserId == userId && d.PrintCount == 0 && !d.TicketDate.HasValue && d.Id > resetAfterDetailId)
             .Select(d => new { d.FoodReserve.WeekStartDate, d.Day.Code, d.TicketDate }).ToList();
         return details.Count(d => (d.TicketDate ?? d.WeekStartDate.AddDays(d.Code - 1)).Date < today);
     }
