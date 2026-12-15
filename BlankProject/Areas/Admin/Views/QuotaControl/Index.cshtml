@@ -1,3 +1,4 @@
+@inject Food.Services.IdleSessions.IdleSessionService IdleSessionSettings
 @using DTO.Base
 @using Domain.Entities
 @using Domain.Enums
@@ -5,6 +6,7 @@
 @using System.Linq
 @{
     var timing = ViewBag.TimingPolicy as FoodTimingPolicyDTO ?? new FoodTimingPolicyDTO();
+    var idlePolicy = await IdleSessionSettings.Policy(Context.RequestAborted);
     var weekdays = new[]
     {
         new { DayOfWeek = 6, Title = "شنبه" },
@@ -490,6 +492,22 @@
         <section class="settings-section" id="general-system-settings">
             <h2 class="settings-section-heading"><i class="material-icons" aria-hidden="true">settings</i>تنظیمات عمومی و امنیت حساب</h2>
             <p class="settings-section-description">اطلاعات تماس سامانه و قواعد امنیت رمز عبور را اینجا یک‌جا نگهداری کنید. تنظیمات رزرو، ورود چهره و پیام‌های ورود در بخش‌های جداگانهٔ همین صفحه هستند.</p>
+            @if (TempData["IdleSessionSaved"] is string idleSaved)
+            { <p class="alert alert-success" role="status">@idleSaved</p> }
+            <form method="post" action="@Url.Action("Save", "IdleSession", new { area = "Admin" })"
+                  class="wizard-message-card" style="margin-bottom:18px">
+                @Html.AntiForgeryToken()
+                <h4>خروج خودکار پس از بی‌فعالیتی</h4>
+                <label for="idleLogoutEnabled">
+                    <input id="idleLogoutEnabled" type="checkbox" name="enabled" value="true" checked="@idlePolicy.Enabled" />
+                    خروج خودکار کاربر فعال باشد
+                </label>
+                <label for="idleLogoutSeconds">مدت بی‌فعالیتی (ثانیه)</label>
+                <input id="idleLogoutSeconds" name="seconds" type="number" min="10" max="86400"
+                       value="@idlePolicy.Seconds" class="form-control" style="max-width:180px" required />
+                <p class="timing-help">پیش‌فرض ۶۰ ثانیه؛ مقدار مجاز ۱۰ تا ۸۶۴۰۰ ثانیه. کلیک، لمس یا تایپ نشانهٔ فعالیت است. حرکت ماوس و دریافت خودکار پیام‌ها زمان را تمدید نمی‌کند.</p>
+                <button type="submit" class="btn btn-success">ذخیره تنظیمات خروج خودکار</button>
+            </form>
             @if (systemSettings.Any())
             {
                 <div class="general-settings-grid">
