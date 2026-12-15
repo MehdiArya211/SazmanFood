@@ -355,6 +355,7 @@ internal class Program
         services.AddSingleton<ApiTokenCacheClient>();
         services.AddHttpClient();
         services.AddDistributedMemoryCache();
+        services.AddScoped<Food.Services.IdleSessions.IdleSessionService>();
         services.AddSignalR();
 
         builder.Services.AddCors(options =>
@@ -395,6 +396,7 @@ options.AddPolicy("AllowAllOrigins",
         app.UseCors("AllowAllOrigins");
 
         app.UseSession();
+        app.UseMiddleware<Food.Services.IdleSessions.IdleSessionMiddleware>();
 
         app.UseAuthorization();
 
@@ -469,4 +471,3 @@ options.AddPolicy("AllowAllOrigins",
         app.Run();
     }
 }
-
