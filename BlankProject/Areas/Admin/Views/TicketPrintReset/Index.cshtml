@@ -1,0 +1,66 @@
+@model Food.Areas.Admin.Controllers.TicketPrintResetController.PageModel
+@using Utilities.Extentions
+@{
+    Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
+    ViewData["Title"] = "ریست شمارنده چاپ ژتون";
+}
+<div class="card" dir="rtl" style="padding:24px;border-radius:16px">
+    <h3><i class="material-icons" aria-hidden="true">restore</i> ریست شمارنده چاپ ژتون</h3>
+    <p>فرد را پیدا کنید و شمارندهٔ ژتون روز و وعدهٔ موردنظر را ریست کنید. شماره ژتون، رزرو و وضعیت تحویل غذا حفظ می‌شوند.</p>
+    @if (TempData["PrintResetSuccess"] is string success) { <p class="alert alert-success" role="status">@success</p> }
+    @if (TempData["PrintResetError"] is string error) { <p class="alert alert-warning" role="alert">@error</p> }
+    <form method="get" action="@Url.Action("Index")" style="display:flex;gap:12px">
+        <input type="text" name="search" value="@Model.Search" maxlength="100" class="form-control" placeholder="نام یا کد پرسنلی" aria-label="جست‌وجوی فرد" />
+        <button type="submit" class="btn btn-success">جست‌وجو</button>
+    </form>
+    <div class="table-responsive"><table class="table table-striped">
+        <thead><tr><th>نام و نام خانوادگی</th><th>کد پرسنلی</th><th>عملیات</th></tr></thead>
+        <tbody>
+        @foreach (var person in Model.People)
+        { <tr><td>@person.Name</td><td>@person.Code</td><td><a class="btn btn-primary btn-sm" href="@Url.Action("Index", new { userId = person.Id, search = Model.Search, page = Model.Page })">نمایش ژتون‌ها</a></td></tr> }
+        </tbody>
+    </table></div>
+    @if (Model.People.Count == 0) { <p>کاربری یافت نشد.</p> }
+    <nav>
+        @if (Model.Page > 1) { <a href="@Url.Action("Index", new { search = Model.Search, page = Model.Page - 1, userId = Model.UserId })">صفحه قبل</a> }
+        <span style="margin:0 12px">صفحه @Model.Page از @Model.Pages</span>
+        @if (Model.Page < Model.Pages) { <a href="@Url.Action("Index", new { search = Model.Search, page = Model.Page + 1, userId = Model.UserId })">صفحه بعد</a> }
+    </nav>
+    @if (Model.UserId.HasValue)
+    {
+        <hr /><h4>ژتون‌های @Model.Name</h4>
+        <div class="table-responsive"><table class="table table-striped">
+            <thead><tr><th>روز غذا</th><th>وعده</th><th>غذا</th><th>شماره ژتون</th><th>تعداد چاپ فعلی</th><th>ریست چاپ</th></tr></thead>
+            <tbody>
+            @foreach (var ticket in Model.Tickets)
+            {
+                <tr><td>@ticket.Date.ToPersianDateTime().ToString().Split(' ')[0]</td><td>@ticket.Meal</td><td>@ticket.Food</td>
+                    <td>@(ticket.TicketNumber?.ToString() ?? "—")</td><td>@ticket.PrintCount</td><td>
+                    @if (ticket.PrintCount > 0)
+                    {
+                        <form asp-action="Reset" method="post" class="print-reset-form">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="id" value="@ticket.Id" />
+                            <input type="hidden" name="userId" value="@Model.UserId" />
+                            <input type="hidden" name="expectedCount" value="@ticket.PrintCount" />
+                            <input name="reason" class="form-control" placeholder="علت ریست؛ مثلاً خرابی چاپگر" maxlength="300" required aria-label="علت ریست" />
+                            <button type="submit" class="btn btn-warning btn-sm">ریست شمارنده و اجازه چاپ مجدد</button>
+                        </form>
+                    }
+                    else { <span>شمارنده صفر است</span> }
+                    </td></tr>
+            }
+            </tbody>
+        </table></div>
+        @if (Model.Tickets.Count == 0) { <p>ژتون چاپ‌شده‌ای برای این فرد ثبت نشده است.</p> }
+    }
+</div>
+@section Scripts {
+<script>
+document.querySelectorAll('.print-reset-form').forEach(function(form) {
+    form.addEventListener('submit', function(event) {
+        if (!window.confirm('شمارنده چاپ همین ژتون صفر شود؟')) event.preventDefault();
+    });
+});
+</script>
+}
