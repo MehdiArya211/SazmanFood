@@ -77,6 +77,9 @@ namespace Domain.Enums
         [CustomDataType(Type = CustomDataType.String, Max = 300)]
         [Description("پیام صفحه ورود با چهره")]
         FaceLoginMessage = 10,
+        [CustomDataType(Type = CustomDataType.String, Max = 300)]
+        [Description("خروج خودکار پس از بی‌فعالیتی")]
+        IdleSessionPolicy = 11,
 
     }
 
