@@ -155,11 +155,11 @@ namespace BLL.ReserveManagment
                         x => x.FoodReserveId == existing.Id)
                         .ToList();
                     var editableExisting = allExisting
-                        .Where(x => slots.Contains((x.DayId, x.MealId)) && x.PrintCount == 0)
+                        .Where(x => slots.Contains((x.DayId, x.MealId)) && (x.PrintCount == 0 && !x.TicketDate.HasValue))
                         .ToList();
 
                     // ژتون چاپ‌شده هرگز با حذف انتخاب از فرم یا تغییر غذا جایگزین نمی‌شود.
-                    if (allExisting.Any(x => x.PrintCount > 0 &&
+                    if (allExisting.Any(x => (x.PrintCount > 0 || x.TicketDate.HasValue) &&
                         slots.Contains((x.DayId, x.MealId)) &&
                          newDetails.Any(d => d.DayId == x.DayId && d.MealId == x.MealId &&
                              (d.MainFoodId != x.MainFoodId || d.DessertId != x.DessertId ||
@@ -173,7 +173,7 @@ namespace BLL.ReserveManagment
                         x => (x.DayId, x.MealId));
 
                     // مقدار یکسانِ ارسالی برای ژتون چاپ‌شده نیز نباید دوباره درج شود.
-                    foreach (var printed in allExisting.Where(x => x.PrintCount > 0))
+                    foreach (var printed in allExisting.Where(x => (x.PrintCount > 0 || x.TicketDate.HasValue)))
                         incoming.Remove((printed.DayId, printed.MealId));
 
                     foreach (var oldDetail in editableExisting)
@@ -258,12 +258,12 @@ namespace BLL.ReserveManagment
                         .ToList();
                     if (matchingDetails.Count == 0)
                         return new BaseResult(false, "برای این وعده یا روز رزروی ثبت نشده است.");
-                    if (mealId.HasValue && matchingDetails.Any(x => x.PrintCount > 0))
+                    if (mealId.HasValue && matchingDetails.Any(x => (x.PrintCount > 0 || x.TicketDate.HasValue)))
                         return new BaseResult(false, "رزروی که ژتون آن چاپ شده قابل لغو نیست.");
 
                     // در لغو روز، وعده‌هایی که ژتون‌شان چاپ شده حفظ می‌شوند و
                     // باقی وعده‌های قابل لغو حذف می‌شوند.
-                    var details = matchingDetails.Where(x => x.PrintCount == 0).ToList();
+                    var details = matchingDetails.Where(x => (x.PrintCount == 0 && !x.TicketDate.HasValue)).ToList();
                     if (details.Count == 0)
                         return new BaseResult(false, "همه ژتون‌های این روز چاپ شده‌اند و قابل لغو نیستند.");
 
@@ -285,7 +285,7 @@ namespace BLL.ReserveManagment
                     transaction.Commit();
                     return new BaseResult(true, mealId.HasValue
                         ? "رزرو این وعده لغو شد."
-                        : matchingDetails.Any(x => x.PrintCount > 0)
+                        : matchingDetails.Any(x => (x.PrintCount > 0 || x.TicketDate.HasValue))
                             ? "رزروهای چاپ‌نشده این روز لغو شدند؛ ژتون‌های چاپ‌شده باقی ماندند."
                             : "رزروهای این روز لغو شدند.");
                 });
