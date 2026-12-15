@@ -19,6 +19,8 @@ namespace Services.SessionServices
 
         public static void SetUser(this ISession session, UserSessionDTO value)
         {
+            if (session.GetUser()?.Id != value?.Id)
+                session.Remove("IdleSession.LastActivityUtc");
             session.Set<UserSessionDTO>(Key, value);
         }
 
@@ -27,6 +29,7 @@ namespace Services.SessionServices
         public static void RemoveUser(this ISession session)
         {
             session.Remove(Key);
+            session.Remove("IdleSession.LastActivityUtc");
         }
 
     }
