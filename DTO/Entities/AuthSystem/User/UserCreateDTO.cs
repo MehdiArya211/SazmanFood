@@ -36,22 +36,6 @@ namespace DTO.User
 
 
 
-        [Display(Name = "کلمه عبور")]
-        [Required(ErrorMessage = "{0} الزامی است.")]
-        [MinLength(4, ErrorMessage = "{0} باید حداقل {1} کاراکتر باشد.")]
-        [MaxLength(50, ErrorMessage = "{0} نمیتواند بیش از {1} کاراکتر باشد.")]
-        [RegularExpression(@"^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,50}$", ErrorMessage = "{0} باید حداقل 8 کاراکتر شامل حروف بزرگ، حروف کوچک لاتین و عدد باشد.")]
-        [DataType(DataType.Password)]
-        public string Password { get; set; }
-
-
-        [Display(Name = "تکرار کلمه عبور")]
-        [Required(ErrorMessage = "{0} الزامی است.")]
-        [DataType(DataType.Password)]
-        [Compare("Password", ErrorMessage = "تکرار کلمه عبور صحیح نمی باشد.")]
-        public string RePassword { get; set; }
-
-
         [Display(Name = "دسترسی کاربر")]
         [Required(ErrorMessage = "{0} الزامی است.")]
         public int RoleId { get; set; }
@@ -77,6 +61,8 @@ namespace DTO.User
         public long? PersonId { get; set; }
 
         [Display(Name = "کد پرسنلی")]
+        [Required(ErrorMessage = "{0} الزامی است.")]
+        [Range(1, int.MaxValue, ErrorMessage = "{0} باید عددی بزرگ‌تر از صفر باشد.")]
         public int? PersonCode { get; set; }
 
         [Display(Name = "کد ملی")]
