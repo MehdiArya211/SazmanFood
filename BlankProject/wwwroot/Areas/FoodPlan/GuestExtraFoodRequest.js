@@ -147,23 +147,24 @@ var guestExtraFoodRequest = {
 
     voucher: {
         token: function () { return $("#operation-token-form input[name='__RequestVerificationToken']").val(); },
+        escape: function (value) { return $("<div>").text(value == null ? "" : value).html(); },
         print: function (html) {
             var frame = document.createElement('iframe');
-            frame.style.cssText = 'position:fixed;width:80mm;height:100mm;left:-10000px;top:-10000px;border:0';
+            frame.style.cssText = 'position:fixed;width:210mm;height:297mm;left:-10000px;top:-10000px;border:0';
             document.body.appendChild(frame);
             frame.contentDocument.open(); frame.contentDocument.write(html); frame.contentDocument.close();
             setTimeout(function () {
                 frame.contentWindow.focus(); frame.contentWindow.print();
                 setTimeout(function () { if (frame.parentNode) frame.parentNode.removeChild(frame); }, 30000);
-            }, 250);
+            }, 300);
         },
-        codes: function (id) {
+        codes: function (id, row) {
             $.get('/GuestVoucher/Codes/' + id, function (result) {
                 if (!result.status) { showNotification(result.message, 'danger'); return; }
                 if (result.codes && result.codes.length) {
-                    guestExtraFoodRequest.voucher.showCodes(result); return;
+                    guestExtraFoodRequest.voucher.showCodes(result, row); return;
                 }
-                swal({ title: 'صدور کد مهمان', text: 'برای هر مهمان یک کد شش‌رقمی ساخته می‌شود. بعد از صدور کد، چاپ بن جمعی برای این درخواست ممکن نیست.',
+                swal({ title: 'صدور کد مهمان', text: 'برای هر مهمان یک کد شش‌رقمی ساخته می‌شود. سپس می‌توانید همهٔ ژتون‌ها را روی کاغذ A4 یا A5 چاپ کنید. بعد از صدور کد، چاپ بن گروهی برای این درخواست ممکن نیست.',
                     type: 'question', showCancelButton: true, confirmButtonText: 'صدور کدها', cancelButtonText: 'انصراف' })
                 .then(function (confirm) {
                     if (!confirm || confirm.dismiss || confirm.value === false) return;
@@ -171,30 +172,58 @@ var guestExtraFoodRequest = {
                         { __RequestVerificationToken: guestExtraFoodRequest.voucher.token() }, function (created) {
                             if (created.status) {
                                 guestExtraFoodRequest.list.reload();
-                                guestExtraFoodRequest.voucher.showCodes(created);
+                                guestExtraFoodRequest.voucher.showCodes(created, row);
                             } else showNotification(created.message, 'danger');
                         }).fail(function () { showNotification('صدور کد با خطا همراه بود.', 'danger'); });
                 });
             });
         },
-        showCodes: function (result) {
+        showCodes: function (result, row) {
             var codes = (result.codes || []).filter(function (code) { return /^[0-9]{6}$/.test(code); });
-            swal({ title: 'کدهای مهمان امروز', html: '<p>هر کد فقط یک بار و فقط در همین روز قابل استفاده است.</p><div dir="ltr" style="max-height:300px;overflow:auto;line-height:2;font-size:18px">' + codes.join(' · ') + '</div>',
-                type: 'info', confirmButtonText: 'بستن' });
+            var list = codes.join(' · ');
+            var org = guestExtraFoodRequest.voucher.escape(row && row.orgTitle);
+            var meal = guestExtraFoodRequest.voucher.escape(row && row.mealTitle);
+            var fromDate = guestExtraFoodRequest.voucher.escape(row && row.fromDateFa);
+            var toDate = guestExtraFoodRequest.voucher.escape(row && row.toDateFa);
+            var html = '<p>تعداد ژتون: <b>' + codes.length + '</b> — همهٔ کدهای صادرشده در برگه چاپ می‌شوند.</p>' +
+                '<div style="margin:12px 0"><label for="guest-voucher-paper">اندازه کاغذ: </label>' +
+                '<select id="guest-voucher-paper" class="swal2-select" style="display:inline-block"><option value="A4">A4</option><option value="A5">A5</option></select></div>' +
+                '<div dir="ltr" style="max-height:220px;overflow:auto;line-height:2;font-size:16px">' + list + '</div>';
+            swal({ title: 'چاپ ژتون‌های مهمان', html: html, type: 'info', showCancelButton: true,
+                confirmButtonText: 'چاپ همه ژتون‌ها', cancelButtonText: 'بستن' }).then(function (confirm) {
+                if (!confirm || confirm.dismiss || confirm.value === false) return;
+                var paper = $('#guest-voucher-paper').val() === 'A4' ? 'A4' : 'A5';
+                var cards = codes.map(function (code) {
+                    return '<article class="ticket"><h3>ژتون غذای مهمان</h3>' +
+                        '<div><b>معاونت / یگان:</b> ' + org + '</div><div><b>وعده:</b> ' + meal + '</div>' +
+                        '<div><b>تاریخ:</b> ' + fromDate + (toDate && toDate !== fromDate ? ' تا ' + toDate : '') + '</div>' +
+                        '<div class="code" dir="ltr">' + code + '</div><small>هر کد فقط یک بار قابل استفاده است.</small></article>';
+                }).join('');
+                var printHtml = '<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><title>ژتون غذای مهمان</title><style>' +
+                    '@page{size:' + paper + ';margin:10mm}*{box-sizing:border-box}body{font-family:Tahoma,Arial,sans-serif;margin:0;color:#111;direction:rtl}' +
+                    '.sheet{display:grid;grid-template-columns:' + (paper === 'A4' ? '1fr 1fr' : '1fr') + ';gap:6mm}.ticket{border:1px dashed #555;padding:6mm;text-align:center;break-inside:avoid;min-height:45mm}' +
+                    'h3{margin:0 0 4mm;color:#145d4b;font-size:15px}.ticket div{margin:2mm 0;font-size:11px}.code{font-size:25px!important;font-weight:bold;letter-spacing:2px;border:1px solid #333;padding:3mm;margin-top:4mm!important}small{font-size:9px}' +
+                    '</style></head><body><main class="sheet">' + cards + '</main></body></html>';
+                guestExtraFoodRequest.voucher.print(printHtml);
+            });
         },
         bulk: function (id) {
-            swal({ title: 'یک بن جمعی', text: 'یک ژتون به تعداد همه مهمانان چاپ می‌شود. این درخواست پس از آن کد مهمان نخواهد داشت و بن جمعی دوباره چاپ نمی‌شود.',
-                type: 'warning', showCancelButton: true, confirmButtonText: 'چاپ بن جمعی', cancelButtonText: 'انصراف' })
+            var html = '<p>یک بن برای کل ظرفیت درخواست چاپ می‌شود و پس از آن صدور کدهای تکی برای این درخواست ممکن نیست.</p>' +
+                '<label for="guest-bulk-paper">اندازه کاغذ: </label><select id="guest-bulk-paper" class="swal2-select" style="display:inline-block">' +
+                '<option value="A4">A4</option><option value="A5" selected>A5</option></select>';
+            swal({ title: 'چاپ بن گروهی', html: html, type: 'warning', showCancelButton: true,
+                confirmButtonText: 'چاپ بن گروهی', cancelButtonText: 'انصراف' })
             .then(function (confirm) {
                 if (!confirm || confirm.dismiss || confirm.value === false) return;
-                $.ajax({ url: '/GuestVoucher/Bulk/' + id, type: 'POST', data: { __RequestVerificationToken: guestExtraFoodRequest.voucher.token() },
+                var paperSize = $('#guest-bulk-paper').val() === 'A4' ? 'A4' : 'A5';
+                $.ajax({ url: '/GuestVoucher/Bulk/' + id, type: 'POST',
+                    data: { __RequestVerificationToken: guestExtraFoodRequest.voucher.token(), paperSize: paperSize },
                     success: function (html) { guestExtraFoodRequest.list.reload(); guestExtraFoodRequest.voucher.print(html); },
-                    error: function (xhr) { showNotification(xhr.responseJSON && xhr.responseJSON.message || 'بن جمعی چاپ نشد.', 'danger'); }
+                    error: function (xhr) { showNotification(xhr.responseJSON && xhr.responseJSON.message || 'بن گروهی چاپ نشد.', 'danger'); }
                 });
             });
         }
     },
-
     form: {
         initial: function () {
             $('.selectpicker').selectpicker('refresh');
