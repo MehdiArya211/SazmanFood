@@ -451,14 +451,17 @@ public class UnitQuotaManager
                 "نام و نشان پرسنل از وب‌سرویس دریافت نشد.");
         }
 
-        var diningHallResult =
-            ValidateDiningHall(
-                model.DiningHallId,
-                quota.OrgId,
-                officialType.Id);
+        if (model.DiningHallId.HasValue)
+        {
+            var diningHallResult =
+                ValidateDiningHall(
+                    model.DiningHallId,
+                    quota.OrgId,
+                    officialType.Id);
 
-        if (!diningHallResult.Status)
-            return diningHallResult;
+            if (!diningHallResult.Status)
+                return diningHallResult;
+        }
 
         /*
          * شخص نباید قبلاً در نوع خدمت دیگری
@@ -531,7 +534,7 @@ public class UnitQuotaManager
                 officialType.Id,
 
             DiningHallId =
-                model.DiningHallId.Value,
+                model.DiningHallId,
 
             PersonId =
                 model.PersonId,
@@ -594,6 +597,89 @@ public class UnitQuotaManager
                 ? entity.Id
                 : null
         };
+    }
+
+    /// <summary>
+    /// جایگزین‌کردن نفر کادر بدون حذف و ثبت دوباره سهمیه.
+    /// </summary>
+    public BaseResult ReplaceOfficialPerson(
+        long id,
+        PersonalInfDTO person)
+    {
+        if (id <= 0 || person == null)
+            return new BaseResult(false, "اطلاعات جایگزینی معتبر نیست.");
+
+        var user = Session?.GetUser();
+        if (user == null)
+            return new BaseResult(false, "اطلاعات کاربر جاری یافت نشد.");
+
+        var entity = UOW.UnitQuotaPerson.FirstOrDefault(x => x.Id == id);
+        if (entity == null)
+            return new BaseResult(false, "رکورد سهمیه موردنظر پیدا نشد.");
+
+        if (user.RoleId != RoleConstant.Admin && entity.OrgId != user.OmdOrgId)
+            return new BaseResult(false, "شما اجازه تغییر این نفر را ندارید.");
+
+        var quota = UOW.UnitQuota.FirstOrDefault(x =>
+            x.Id == entity.UnitQuotaId &&
+            (user.RoleId == RoleConstant.Admin || x.OrgId == user.OmdOrgId));
+        if (quota == null)
+            return new BaseResult(false, "سهمیه موردنظر پیدا نشد.");
+
+        var statistic = UOW.UnitStatistic.FirstOrDefault(x =>
+            x.Id == quota.UnitStatisticId &&
+            x.IsActive &&
+            x.Status == UnitStatisticStatus.Approved);
+        if (statistic == null)
+            return new BaseResult(false, "سهمیه فعال و تأییدشده‌ای برای این آمار وجود ندارد.");
+
+        var officialType = UOW.PersonalType.FirstOrDefault(x =>
+            x.Code == PersonalTypeCodes.Official);
+        if (officialType == null || entity.PersonalTypeId != officialType.Id)
+            return new BaseResult(false, "این عملیات فقط برای کارکنان کادر مجاز است.");
+
+        var fullName = !string.IsNullOrWhiteSpace(person.FullName)
+            ? person.FullName.Trim()
+            : $"{person.FirstName} {person.LastName}".Trim();
+        var personCode = person.personalCode?.Trim().ToEnglishNumber();
+        var nationalCode = person.MelliCode?.Trim().ToEnglishNumber();
+
+        if (string.IsNullOrWhiteSpace(personCode) ||
+            string.IsNullOrWhiteSpace(fullName))
+            return new BaseResult(false, "اطلاعات معتبر پرسنل از سرویس دریافت نشد.");
+
+        var personId = person.Id > 0 ? person.Id : (long?)null;
+        if (UOW.UnitQuotaPerson.OfficialHasOtherYeganType(
+                quota.UnitStatisticId, quota.YeganTypeId, personId, personCode))
+            return new BaseResult(false, $"پرسنل «{fullName}» قبلاً در نوع سهمیه دیگری ثبت شده است.");
+
+        if (UOW.UnitQuotaPerson.OfficialHasMeal(
+                quota.Id, entity.MealId, personId, personCode, entity.Id))
+            return new BaseResult(false, $"پرسنل «{fullName}» قبلاً در این وعده و سهمیه ثبت شده است.");
+
+        entity.PersonId = personId;
+        entity.PersonCode = personCode;
+        entity.NationalCode = string.IsNullOrWhiteSpace(nationalCode) ? null : nationalCode;
+        entity.FullName = fullName;
+        entity.RankTitle = person.RankTitle?.Trim();
+
+        if (!UOW.Commit())
+            return new BaseResult(false, "تغییر نفر ذخیره نشد.");
+
+        var userResult = reservationUserProvisioningManager.EnsureReservationUser(
+            entity.PersonId,
+            entity.PersonCode,
+            entity.FullName,
+            entity.NationalCode,
+            null,
+            user.Id,
+            entity.OrgId);
+
+        return new BaseResult(
+            true,
+            userResult.Status
+                ? $"نفر سهمیه با «{fullName}» جایگزین شد."
+                : $"نفر سهمیه جایگزین شد؛ ایجاد حساب رزرو غذا انجام نشد: {userResult.Message}");
     }
 
     #endregion
