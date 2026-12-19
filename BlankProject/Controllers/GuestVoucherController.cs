@@ -76,7 +76,7 @@ public sealed class GuestVoucherController : Controller
     public IActionResult Codes(long id)
     {
         var result = vouchers.GetCodes(id);
-        return Json(new { status = result.Ok, message = result.Message, codes = result.Codes });
+        return Json(new { status = result.Ok, message = result.Message, codes = result.Codes, serviceDateFa = BLL.FoodTimingRules.GetIranNow().ToPersianDateTime() });
     }
 
     [HttpPost("Codes/{id:long}")]
