@@ -183,8 +183,7 @@ var guestExtraFoodRequest = {
             var list = codes.join(' · ');
             var org = guestExtraFoodRequest.voucher.escape(row && row.orgTitle);
             var meal = guestExtraFoodRequest.voucher.escape(row && row.mealTitle);
-            var fromDate = guestExtraFoodRequest.voucher.escape(row && row.fromDateFa);
-            var toDate = guestExtraFoodRequest.voucher.escape(row && row.toDateFa);
+            var serviceDate = guestExtraFoodRequest.voucher.escape(result.serviceDateFa || (row && row.fromDateFa));
             var html = '<p>تعداد ژتون: <b>' + codes.length + '</b> — همهٔ کدهای صادرشده در برگه چاپ می‌شوند.</p>' +
                 '<div style="margin:12px 0"><label for="guest-voucher-paper">اندازه کاغذ: </label>' +
                 '<select id="guest-voucher-paper" class="swal2-select" style="display:inline-block"><option value="A4">A4</option><option value="A5">A5</option></select></div>' +
@@ -196,7 +195,7 @@ var guestExtraFoodRequest = {
                 var cards = codes.map(function (code) {
                     return '<article class="ticket"><h3>ژتون غذای مهمان</h3>' +
                         '<div><b>معاونت / یگان:</b> ' + org + '</div><div><b>وعده:</b> ' + meal + '</div>' +
-                        '<div><b>تاریخ:</b> ' + fromDate + (toDate && toDate !== fromDate ? ' تا ' + toDate : '') + '</div>' +
+                        '<div><b>تاریخ اعتبار:</b> ' + serviceDate + '</div>' +
                         '<div class="code" dir="ltr">' + code + '</div><small>هر کد فقط یک بار قابل استفاده است.</small></article>';
                 }).join('');
                 var printHtml = '<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><title>ژتون غذای مهمان</title><style>' +
