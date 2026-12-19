@@ -1,0 +1,90 @@
+@{
+    Layout = null;
+    var message = ViewBag.Message as string ?? "ژتون این وعده را قبلاً دریافت کرده‌اید.";
+    var previewSeconds = ViewBag.PreviewSeconds is int seconds ? Math.Clamp(seconds, 0, 300) : 0;
+    var logoutUrl = ViewBag.LogoutUrl as string ?? "/Authentication/Logout";
+}
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>ژتون غذا</title>
+    <link href="~/assets/css/googleapis.css?materialIcon" rel="stylesheet" />
+    <style>
+        * { box-sizing: border-box; }
+        html, body { margin: 0; height: 100%; }
+        body {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 22px;
+            background: rgba(18, 42, 36, .46);
+            color: #16342c;
+            font-family: Vazirmatn, IRANSans, Tahoma, Arial, sans-serif;
+        }
+        .face-received-dialog {
+            width: min(560px, 100%);
+            padding: 34px 32px 28px;
+            border-radius: 24px;
+            background: #fff;
+            box-shadow: 0 24px 60px rgba(22, 48, 42, .22);
+            text-align: center;
+        }
+        .face-received-icon {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 78px;
+            height: 78px;
+            margin: 0 auto 14px;
+            border-radius: 50%;
+            background: #eaf7f1;
+            color: #16846e;
+        }
+        .face-received-icon .material-icons { font-size: 40px; }
+        .face-received-kicker { margin: 0 0 10px; color: #16846e; font-size: 15px; font-weight: 800; }
+        .face-received-text {
+            margin: 0;
+            font-size: clamp(24px, 3.4vw, 34px);
+            font-weight: 800;
+            line-height: 1.85;
+            white-space: pre-wrap;
+        }
+        .face-received-close {
+            min-width: 180px;
+            min-height: 56px;
+            margin-top: 26px;
+            padding: 10px 28px;
+            border: 0;
+            border-radius: 14px;
+            background: #16846e;
+            color: #fff;
+            font: 800 18px/1 Vazirmatn, IRANSans, Tahoma, sans-serif;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+    <div class="face-received-dialog" role="dialog" aria-modal="true" aria-labelledby="face-received-title">
+        <div class="face-received-icon" aria-hidden="true"><i class="material-icons">confirmation_number</i></div>
+        <p class="face-received-kicker" id="face-received-title">ژتون غذا</p>
+        <p class="face-received-text">@message</p>
+        <button type="button" class="face-received-close">متوجه شدم</button>
+    </div>
+    <script>
+        (function () {
+            var logoutUrl = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(logoutUrl));
+            var seconds = @previewSeconds;
+            var left = false;
+            function leave() {
+                if (left) return;
+                left = true;
+                window.location.assign(logoutUrl);
+            }
+            document.querySelector('.face-received-close').addEventListener('click', leave);
+            window.setTimeout(leave, seconds * 1000);
+        })();
+    </script>
+</body>
+</html>

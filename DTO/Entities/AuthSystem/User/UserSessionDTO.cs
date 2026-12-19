@@ -112,6 +112,39 @@ namespace DTO.User
 				};
 			}
 		}
+
+        /// <summary>
+        /// همان اطلاعات نشست، بدون پیوستن به منوهای نقش. مخصوص ورود با چهره است.
+        /// </summary>
+        public static Expression<Func<Domain.Entities.User, UserSessionDTO>> FaceSelector
+        {
+            get
+            {
+                return model => new UserSessionDTO()
+                {
+                    Id = model.Id,
+                    CityId = model.CityId,
+                    ProvinceId = model.ProvinceId,
+                    Mobile = model.Mobile,
+                    FullName = model.Name,
+                    IsEnabled = model.IsEnabled,
+                    Username = model.Username,
+                    RoleId = model.RoleId,
+                    Role = model.Role.Title,
+                    Type = model.Type,
+                    ChangePasswordCycle = model.ChangePasswordCycle,
+                    PasswordIsChanged = model.PasswordIsChanged,
+                    OmdOrgId = model.OmdOrgId,
+                    PersonId = model.PersonId,
+                    PersonCode = model.PersonCode,
+                    NationalCode = model.NationalCode,
+                    OrganGarrisonId = model.OrganGarrisonId,
+                    RegisteredIpAddress = model.RegisteredIpAddress,
+                    RegisteredIpDate = model.RegisteredIpDate,
+                    GharargahId = model.GharargahId
+                };
+            }
+        }
 		#endregion
 
 

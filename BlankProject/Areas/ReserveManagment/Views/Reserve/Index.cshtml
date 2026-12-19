@@ -13,6 +13,8 @@
     var faceCurrentMeal = ViewBag.FaceCurrentMeal is int faceCode ? faceCode : -1;
     var faceMealMode = isFaceLogin && (ViewBag.FaceCurrentMeal is int);
     var faceAutoPrint = ViewBag.FaceAutoPrint is bool autoPrint && autoPrint;
+    var faceAlreadyReceived = ViewBag.FaceAlreadyReceived is bool alreadyReceived && alreadyReceived;
+    var faceAlreadyReceivedMessage = ViewBag.FaceAlreadyReceivedMessage as string ?? "";
     var unrestrictedTicketPrint = ViewBag.UnrestrictedTicketPrint is bool unrestricted && unrestricted;
     var targetUserId = ViewBag.TargetUserId as long?;
     var canPrintTicket = !targetUserId.HasValue && (isFaceLogin || unrestrictedTicketPrint);
@@ -1593,6 +1595,104 @@
     }
 }
 
+@if (faceAlreadyReceived)
+{
+    <div id="face-received-modal" class="face-received-modal">
+        <div class="face-received-dialog" role="dialog" aria-modal="true" aria-labelledby="face-received-title">
+            <div class="face-received-icon" aria-hidden="true"><i class="material-icons">confirmation_number</i></div>
+            <p class="face-received-kicker" id="face-received-title">ژتون غذا</p>
+            <p class="face-received-text">@faceAlreadyReceivedMessage</p>
+            <button type="button" class="face-received-close">متوجه شدم</button>
+        </div>
+    </div>
+    <style>
+        .face-received-modal {
+            position: fixed;
+            inset: 0;
+            z-index: 100000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 22px;
+            background: rgba(18, 42, 36, .46);
+            font-family: Vazirmatn, IRANSans, Tahoma, Arial, sans-serif;
+        }
+        .face-received-dialog {
+            width: min(560px, 100%);
+            padding: 34px 32px 28px;
+            border-radius: 24px;
+            background: #fff;
+            box-shadow: 0 24px 60px rgba(22, 48, 42, .22);
+            text-align: center;
+            animation: face-received-in .22s ease;
+        }
+        .face-received-icon {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 78px;
+            height: 78px;
+            margin: 0 auto 14px;
+            border-radius: 50%;
+            background: #eaf7f1;
+            color: #16846e;
+        }
+        .face-received-icon .material-icons { font-size: 40px; }
+        .face-received-kicker {
+            margin: 0 0 10px;
+            color: #16846e;
+            font-size: 15px;
+            font-weight: 800;
+        }
+        .face-received-text {
+            margin: 0;
+            color: #16342c;
+            font-size: clamp(24px, 3.4vw, 34px);
+            font-weight: 800;
+            line-height: 1.85;
+            white-space: pre-wrap;
+        }
+        .face-received-close {
+            min-width: 180px;
+            min-height: 56px;
+            margin-top: 26px;
+            padding: 10px 28px;
+            border: 0;
+            border-radius: 14px;
+            background: #16846e;
+            color: #fff;
+            font: 800 18px/1 Vazirmatn, IRANSans, Tahoma, sans-serif;
+            cursor: pointer;
+        }
+        .face-received-close:focus-visible { outline: 3px solid #9ad8c6; outline-offset: 3px; }
+        @@keyframes face-received-in {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: none; }
+        }
+        @@media (prefers-reduced-motion: reduce) {
+            .face-received-dialog { animation: none; }
+        }
+    </style>
+    <script>
+        (function () {
+            var modal = document.getElementById('face-received-modal');
+            var dialog = modal.querySelector('[role="dialog"]');
+            var closeButton = modal.querySelector('.face-received-close');
+            closeButton.addEventListener('click', function () {
+                window.location.assign('@Url.Action("Logout", "Authentication", new { area = "" })');
+            });
+            dialog.addEventListener('keydown', function (event) {
+                if (event.key === 'Escape')
+                    window.location.assign('@Url.Action("Logout", "Authentication", new { area = "" })');
+            });
+            window.setTimeout(function () {
+                window.location.assign('@Url.Action("Logout", "Authentication", new { area = "" })');
+            }, @(foodPolicy.FaceLogoutDelaySeconds < 0 ? 0 : foodPolicy.FaceLogoutDelaySeconds > 300 ? 300 : foodPolicy.FaceLogoutDelaySeconds) * 1000);
+            closeButton.focus();
+        })();
+    </script>
+}
+
 @section Scripts {
     <script src="~/js/food-ticket-print.js" asp-append-version="true"></script>
     <script>
@@ -1683,7 +1783,7 @@
             updateSelectionCount();
 
             var result = document.getElementById('reserve-result');
-            if (result && !(@(faceMealMode && faceAutoPrint ? "true" : "false") && result.dataset.kind === 'success')) {
+            if (result && !(@(faceAlreadyReceived ? "true" : "false")) && !(@(faceMealMode && faceAutoPrint ? "true" : "false") && result.dataset.kind === 'success')) {
                 swal({
                     title: result.dataset.kind === 'success' ? 'عملیات با موفقیت انجام شد' : 'عملیات انجام نشد',
                     text: result.dataset.message,

@@ -26,6 +26,7 @@ namespace Food.Areas.ReserveManagment.Controllers
     [UserAuthorize(IsPublic: true)]
     public class ReserveController : Controller
     {
+        private const string FaceDirectPrintSessionKey = "FaceDirectPrintIds";
         private readonly IFoodManager _foodManager;
         private readonly IFoodPlanDayManager _foodPlanDayManager;
         private readonly IMealManager _mealManager;
@@ -79,6 +80,16 @@ namespace Food.Areas.ReserveManagment.Controllers
                 ViewBag.TargetPersonnelCode = user.PersonCode?.ToString() ?? user.Username;
             }
 
+            if (!targetUserId.HasValue &&
+                HttpContext.Session.GetString("VerifiedFaceLogin") == "true" &&
+                (HttpContext.Session.GetString("FaceMealInitialVisit") == "1" ||
+                 TempData.ContainsKey("FaceMealPrintAfterSave")) &&
+                _constantManager.GetFoodTimingPolicy().FaceAutoPrintAfterLogin)
+            {
+                HttpContext.Session.Remove("FaceMealInitialVisit");
+                TempData.Remove("FaceMealPrintAfterSave");
+                return RedirectToAction("FaceDirectPrint", "ShowReserve", new { area = "ShowReserveManagment" });
+            }
 
             if (HttpContext.Session.GetString("VerifiedFaceLogin") == "true" &&
                 _constantManager.GetFoodTimingPolicy().FaceCurrentMealEnabled)
@@ -132,8 +143,10 @@ namespace Food.Areas.ReserveManagment.Controllers
             var timingPolicy = targetUserId.HasValue
                 ? new DTO.Base.FoodTimingPolicyDTO()
                 : _constantManager.GetFoodTimingPolicy();
-            var faceMode = HttpContext.Session.GetString("VerifiedFaceLogin") == "true" &&
-                timingPolicy.FaceCurrentMealEnabled;
+            var faceLogin = HttpContext.Session.GetString("VerifiedFaceLogin") == "true";
+            HttpContext.Session.Remove("FaceMealInitialVisit");
+            TempData.Remove("FaceMealPrintAfterSave");
+            var faceMode = faceLogin && timingPolicy.FaceCurrentMealEnabled;
             var currentMeal = faceMode ? timingPolicy.CurrentMealCode(now.TimeOfDay) : 0;
             if (faceMode)
             {
@@ -141,10 +154,6 @@ namespace Food.Areas.ReserveManagment.Controllers
                 selectedDay = todayCode;
                 ViewBag.SelectedDay = selectedDay;
                 ViewBag.FaceCurrentMeal = currentMeal;
-                ViewBag.FaceAutoPrint = HttpContext.Session.GetString("FaceMealInitialVisit") == "1" ||
-                    TempData.ContainsKey("FaceMealPrintAfterSave");
-                HttpContext.Session.Remove("FaceMealInitialVisit");
-                TempData.Remove("FaceMealPrintAfterSave");
             }
             var selectedDayDate = weekStartDate.AddDays(selectedDay - 1).Date;
             var selectedDayDeadlineClosed = isDailyReservation &&
@@ -263,6 +272,11 @@ namespace Food.Areas.ReserveManagment.Controllers
                     FoodTimingRules.CanReserve(timingPolicy, weekStartDate.AddDays(code - 1), now, out _))
                 .Select(d => d.Id).ToHashSet();
             // --------------------------------------
+
+            if (TempData["FaceAlreadyReceived"] as string == "1")
+                ViewBag.FaceAlreadyReceived = true;
+            if (ViewBag.FaceAlreadyReceived is true)
+                ViewBag.FaceAlreadyReceivedMessage = _constantManager.GetFaceAlreadyReceivedTicketMessage();
 
             var foodRecords = _foodManager.GetAll().ToList();
             var allFoods = foodRecords.Where(x => x.IsDeleted == false).ToList();
@@ -585,10 +599,6 @@ namespace Food.Areas.ReserveManagment.Controllers
                     if (targetUserId.HasValue)
                         _logger.LogInformation("Personnel reservation saved. ActorId: {ActorId}, TargetUserId: {TargetUserId}, WeekStart: {WeekStart}, Day: {Day}",
                             HttpContext.Session.GetUser().Id, user.Id, weekStartDate, selectedDay);
-                    if (HttpContext.Session.GetString("VerifiedFaceLogin") == "true" &&
-                        timingPolicy.FaceCurrentMealEnabled)
-                        TempData["FaceMealPrintAfterSave"] = "1";
-
                     try
                     {
                         if (!targetUserId.HasValue) await _redis.db.RefreshUserSession(user.Id, 1, 3);
@@ -601,6 +611,12 @@ namespace Food.Areas.ReserveManagment.Controllers
                             "خطا در تمدید نشست Redis پس از ثبت رزرو غذا. UserId: {UserId}",
                             user.Id);
                     }
+
+                    if (!targetUserId.HasValue &&
+                        HttpContext.Session.GetString("VerifiedFaceLogin") == "true" &&
+                        timingPolicy.FaceCurrentMealEnabled &&
+                        timingPolicy.FaceAutoPrintAfterLogin)
+                        return RedirectToAction("FaceDirectPrint", "ShowReserve", new { area = "ShowReserveManagment" });
 
                     return RedirectToAction("Index", new { week, day = isDailyReservation ? selectedDay : 0, targetUserId });
                 }

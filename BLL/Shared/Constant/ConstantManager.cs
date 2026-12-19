@@ -177,7 +177,7 @@ namespace BLL
                 return new FoodTimingPolicyDTO();
 
             var sections = setting.Value.Split('|');
-            if ((sections.Length != 3 && sections.Length != 5 && sections.Length != 6 && sections.Length != 7 && sections.Length != 8 && sections.Length != 9 && sections.Length != 10 && sections.Length != 11) ||
+            if ((sections.Length != 3 && sections.Length != 5 && sections.Length != 6 && sections.Length != 7 && sections.Length != 8 && sections.Length != 9 && sections.Length != 10 && sections.Length != 11 && sections.Length != 12 && sections.Length != 13) ||
                 !sections[0].StartsWith("p", StringComparison.Ordinal) ||
                 !sections[1].StartsWith("r", StringComparison.Ordinal))
             {
@@ -279,7 +279,7 @@ namespace BLL
 
             var faceTimes = new[] { "05:00", "08:00", "12:00", "16:00", "17:00", "21:00" };
             var faceEnabled = false;
-            if (sections.Length == 11)
+            if (sections.Length >= 11)
             {
                 var faceParts = sections[10].Split(',');
                 if (faceParts.Length != 7 || (faceParts[0] != "a0" && faceParts[0] != "a1") ||
@@ -287,6 +287,22 @@ namespace BLL
                     throw new InvalidOperationException("بازه‌های ورود چهره معتبر نیست.");
                 faceEnabled = faceParts[0] == "a1";
                 faceTimes = faceParts.Skip(1).ToArray();
+            }
+
+            var showPrintPreviewModal = true;
+            if (sections.Length >= 12)
+            {
+                if (sections[11] != "o0" && sections[11] != "o1")
+                    throw new InvalidOperationException("تنظیم نمایش مودال پیش نمایش چاپ معتبر نیست.");
+                showPrintPreviewModal = sections[11] == "o1";
+            }
+
+            var faceAutoPrintAfterLogin = true;
+            if (sections.Length >= 13)
+            {
+                if (sections[12] != "u0" && sections[12] != "u1")
+                    throw new InvalidOperationException("تنظیم چاپ خودکار پس از ورود با چهره معتبر نیست.");
+                faceAutoPrintAfterLogin = sections[12] == "u1";
             }
 
             return new FoodTimingPolicyDTO
@@ -303,6 +319,8 @@ namespace BLL
                 QrForGuestBulkTickets = qrOptions[3] == '1',
                 LogoutFaceUserAfterPrint = logoutFaceUserAfterPrint,
                 FaceLogoutDelaySeconds = faceLogoutDelaySeconds,
+                ShowPrintPreviewModal = showPrintPreviewModal,
+                FaceAutoPrintAfterLogin = faceAutoPrintAfterLogin,
                 ReservationMessageSeconds = reservationMessageSeconds,
                 ReservationDeadlineEnabled = sections[1] == "r1",
                 BlockPastDays = sections.Length >= 5 && sections[3] == "b1",
@@ -385,6 +403,8 @@ namespace BLL
 
             serialized += "|a" + (policy.FaceCurrentMealEnabled ? "1" : "0") + "," +
                 string.Join(",", faceTimes);
+            serialized += "|o" + (policy.ShowPrintPreviewModal ? "1" : "0");
+            serialized += "|u" + (policy.FaceAutoPrintAfterLogin ? "1" : "0");
 
             if (serialized.Length > 300)
                 return new BaseResult(false, "مقادیر تنظیمات زمان‌بندی بیش از حد مجاز است.");
@@ -449,9 +469,42 @@ namespace BLL
             return base.Update(setting);
         }
 
+        public const string DefaultFaceAlreadyReceivedTicketMessage =
+            "ژتون این وعده را قبلاً دریافت کرده‌اید.";
 
+        public string GetFaceAlreadyReceivedTicketMessage()
+        {
+            var setting = UOW.Constants.FirstOrDefault(
+                x => x.Type == ConstantType.FaceAlreadyReceivedTicketMessage && x.IsDeleted == false);
+            var text = setting?.Value?.Trim();
+            return string.IsNullOrWhiteSpace(text)
+                ? DefaultFaceAlreadyReceivedTicketMessage
+                : text;
+        }
 
+        public BaseResult SaveFaceAlreadyReceivedTicketMessage(string message)
+        {
+            var text = message?.Trim() ?? "";
+            if (text.Length < 2 || text.Length > 270)
+                return new BaseResult(false, "متن پیام باید بین ۲ تا ۲۷۰ نویسه باشد.");
+            if (text.Any(ch => char.IsControl(ch) && ch != '\n' && ch != '\r'))
+                return new BaseResult(false, "متن پیام نویسه‌های غیرمجاز دارد.");
 
+            var setting = UOW.Constants.FirstOrDefault(
+                x => x.Type == ConstantType.FaceAlreadyReceivedTicketMessage && x.IsDeleted == false);
+            if (setting == null)
+            {
+                return base.Create(new Constant
+                {
+                    Title = "پیام ژتون دریافت‌شده در ورود با چهره",
+                    Type = ConstantType.FaceAlreadyReceivedTicketMessage,
+                    Value = text
+                });
+            }
+
+            setting.Value = text;
+            return base.Update(setting);
+        }
 
     }
 }

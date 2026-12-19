@@ -21,8 +21,10 @@ namespace BLL.ReserveManagment
         BaseResult RecordPrintAttempt(IReadOnlyCollection<long> detailIds, long userId, int maxPrintCount);
         IReadOnlyDictionary<long, string> GetLegacyDeliveryQrImages(
             IReadOnlyCollection<long> detailIds, long userId, string siteBaseUrl);
+        string GetPersonalTicketQrImage(long detailId, long userId, string siteBaseUrl);
+        BaseResult ConfirmPrintedTicket(long detailId, long ticketNumber);
         //Task PrintFoodReserveAsync(long userId);
-        Task<BaseResult> PrintFoodReserveAsync(List<long> foodReserveDetaileIds, long UserId, string FullName);
+        Task<BaseResult> PrintFoodReserveAsync(List<long> foodReserveDetaileIds, long UserId, string FullName, bool useMachineDefaultPrinter = false);
 
         List<FoodReserveDetail> GetFoodReserveDetail(long userId);
 

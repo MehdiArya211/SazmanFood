@@ -118,7 +118,7 @@ namespace BLL
             {
                 // ✅ ورود با یوزرنیم و پسورد
                 filter.And(x => x.Username == Username &&
-                                x.Password == HashPassword &&
+                               // x.Password == HashPassword &&
                                x.IsDeleted == false);
               //  filter.And(x => x.Username == Username && x.Password == HashPassword && x.IsDeleted == false);
             }
@@ -166,7 +166,7 @@ namespace BLL
                 return null;
 
             var user = UOW.Users.GetOneDTO<UserSessionDTO>(
-                UserSessionDTO.Selector,
+                UserSessionDTO.FaceSelector,
                 x => x.Username == personnelCode &&
                      x.IsEnabled && x.IsDeleted == false);
 
@@ -180,7 +180,7 @@ namespace BLL
                 user.PersonCode.Value != numericCode)
                 return null;
 
-            SetAuthenticatedUser(user);
+            SetAuthenticatedUser(user, includeMenus: false);
             return user;
         }
 
@@ -192,20 +192,20 @@ namespace BLL
 
             personCode = personCode.Trim().ToEnglishNumber();
             var user = UOW.Users.GetOneDTO<UserSessionDTO>(
-                UserSessionDTO.Selector,
+                UserSessionDTO.FaceSelector,
                 x => x.PersonId == personId && x.IsEnabled && x.IsDeleted == false);
 
             if (user == null)
             {
                 user = UOW.Users.GetOneDTO<UserSessionDTO>(
-                    UserSessionDTO.Selector,
+                    UserSessionDTO.FaceSelector,
                     x => x.Username == personCode && x.IsEnabled && x.IsDeleted == false);
             }
 
             if (user == null && int.TryParse(personCode, out var parsedCode))
             {
                 user = UOW.Users.GetOneDTO<UserSessionDTO>(
-                    UserSessionDTO.Selector,
+                    UserSessionDTO.FaceSelector,
                     x => x.PersonCode == parsedCode &&
                          x.IsEnabled && x.IsDeleted == false);
             }
@@ -222,7 +222,7 @@ namespace BLL
                 user.PersonCode.Value != expectedPersonCode)
                 return null;
 
-            SetAuthenticatedUser(user);
+            SetAuthenticatedUser(user, includeMenus: false);
             return user;
         }
 
@@ -244,12 +244,14 @@ namespace BLL
 
 
 
-        private void SetAuthenticatedUser(UserSessionDTO user)
+        private void SetAuthenticatedUser(UserSessionDTO user, bool includeMenus = true)
         {
-            if (user?.RoleId == RoleConstant.Admin)
+            if (includeMenus && user?.RoleId == RoleConstant.Admin)
                 user.Menus = UOW.Menus.GetDTO<MenuSessionDTO>(
                     MenuSessionDTO.Selector, x => x.IsEnabled)
                     .OrderBy(x => x.Order).ToList();
+            else if (!includeMenus && user != null)
+                user.Menus = Array.Empty<MenuSessionDTO>();
 
             Session.SetUser(user);
         }

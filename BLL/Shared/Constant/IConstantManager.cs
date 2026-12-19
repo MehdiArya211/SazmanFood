@@ -92,5 +92,11 @@ namespace BLL.Interface
         LoginPageMessageDTO GetLoginPageMessage(bool faceLogin);
         BaseResult SaveLoginPageMessage(bool faceLogin, LoginPageMessageDTO message);
 
+        /// <summary>
+        /// متن مودال ورود با چهره وقتی ژتون وعده قبلاً چاپ شده است.
+        /// </summary>
+        string GetFaceAlreadyReceivedTicketMessage();
+        BaseResult SaveFaceAlreadyReceivedTicketMessage(string message);
+
     }
 }

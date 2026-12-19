@@ -55,6 +55,7 @@ public class QuotaControlController : Controller
             .ToList();
         ViewBag.PasswordLoginMessage = _constantManager.GetLoginPageMessage(false);
         ViewBag.FaceLoginMessage = _constantManager.GetLoginPageMessage(true);
+        ViewBag.FaceAlreadyReceivedTicketMessage = _constantManager.GetFaceAlreadyReceivedTicketMessage();
         try
         {
             ViewBag.TimingPolicy = _constantManager.GetFoodTimingPolicy();
@@ -284,6 +285,24 @@ public class QuotaControlController : Controller
         return result.Status
             ? Json(new { Status = true, Message = "پیام صفحه ورود ذخیره شد." })
             : BadRequest(new { Status = false, result.Message });
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public IActionResult SaveFaceAlreadyReceivedMessage(string message)
+    {
+        var user = HttpContext.Session.GetUser();
+        if (user == null || user.RoleId != RoleConstant.Admin || !user.IsEnabled)
+            return Forbid();
+
+        var result = _constantManager.SaveFaceAlreadyReceivedTicketMessage(message);
+        if (!result.Status)
+            return BadRequest(new { Status = false, Message = result.Message });
+
+        _logger.LogInformation(
+            "متن پیام ژتون دریافت‌شده در ورود چهره ذخیره شد. AdminUserId: {AdminUserId}",
+            user.Id);
+        return Json(new { Status = true, Message = "متن پیام ذخیره شد." });
     }
     /// <summary>
     /// تشخیص محل اجرای چاپ و قابل مشاهده بودن چاپگر از داخل حساب IIS.

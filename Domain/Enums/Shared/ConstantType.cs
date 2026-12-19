@@ -81,6 +81,10 @@ namespace Domain.Enums
         [Description("خروج خودکار پس از بی‌فعالیتی")]
         IdleSessionPolicy = 11,
 
+        [CustomDataType(Type = CustomDataType.String, Max = 300)]
+        [Description("پیام ژتون دریافت‌شده در ورود با چهره")]
+        FaceAlreadyReceivedTicketMessage = 12,
+
     }
 
 

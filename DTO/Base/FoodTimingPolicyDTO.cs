@@ -46,6 +46,12 @@ namespace DTO.Base
         /// <summary>تأخیر خروج از نشست چهره پس از پایان پنجره چاپ، بر حسب ثانیه.</summary>
         public int FaceLogoutDelaySeconds { get; set; } = 0;
 
+        /// <summary>نمایش مودال پیش نمایش چاپ پس از ورود موفق با چهره.</summary>
+        public bool ShowPrintPreviewModal { get; set; } = true;
+
+        /// <summary>بعد از ورود با چهره، ژتون وعدهٔ جاری بدون باز کردن صفحهٔ رزرو چاپ شود.</summary>
+        public bool FaceAutoPrintAfterLogin { get; set; } = true;
+
         /// <summary>مدت نمایش پیام نتیجهٔ رزرو و لغو، بر حسب ثانیه.</summary>
         public int ReservationMessageSeconds { get; set; } = 1;
 
