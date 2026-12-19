@@ -3057,8 +3057,7 @@ namespace Infrastracture.Migrations
                     b.HasOne("Domain.Entities.FoodManage.DiningHall", "DiningHall")
                         .WithMany()
                         .HasForeignKey("DiningHallId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("Domain.Entities.Meal", "Meal")
                         .WithMany()
