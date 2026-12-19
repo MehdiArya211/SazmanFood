@@ -34,8 +34,7 @@ public class UnitQuotaPerson : EntityBase
     public long PersonalTypeId { get; set; }
 
     [Display(Name = "سالن غذاخوری")]
-    [Required(ErrorMessage = "{0} الزامی است.")]
-    public long DiningHallId { get; set; }
+    public long? DiningHallId { get; set; }
 
     [Display(Name = "شناسه پرسنل")]
     public long? PersonId { get; set; }
@@ -73,7 +72,7 @@ public class UnitQuotaPerson : EntityBase
     public UnitQuota UnitQuota { get; set; }
     public Meal Meal { get; set; }
     public PersonalType PersonalType { get; set; }
-    public DiningHall DiningHall { get; set; }
+    public DiningHall? DiningHall { get; set; }
 
   //  public List<UnitQuotaPerson> Persons { get; set; } = new();
 
