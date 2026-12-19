@@ -27,7 +27,7 @@ public sealed class GuestVoucherService
     }
 
     public record Ticket(string OrgTitle, string MealTitle, string FoodTitle, DateTime FromDate,
-        DateTime ToDate, int Count, string? Code, DateTime PrintedAt, string? QrImageBase64);
+        DateTime ToDate, int Count, string? Code, DateTime PrintedAt, string? QrImageBase64, string PaperSize);
 
     private static string Hash(string value) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(value)));
     private string? MakeQr(string url)
@@ -127,8 +127,9 @@ public sealed class GuestVoucherService
         });
     }
 
-    public (bool Ok, string Message, Ticket? Ticket) PrintBulk(long requestId)
+    public (bool Ok, string Message, Ticket? Ticket) PrintBulk(long requestId, string? paperSize = null)
     {
+        paperSize = string.Equals(paperSize, "A4", StringComparison.OrdinalIgnoreCase) ? "A4" : "A5";
         var request = Authorized(requestId);
         if (request == null) return (false, "درخواست تأییدشدهٔ متعلق به یگان شما یافت نشد.", null);
         var today = FoodTimingRules.GetIranNow().Date;
@@ -137,7 +138,7 @@ public sealed class GuestVoucherService
         var qrEnabled = constants.GetFoodTimingPolicy().QrForGuestBulkTickets;
         var deliveryKey = qrEnabled ? Convert.ToHexString(RandomNumberGenerator.GetBytes(32)) : null;
         var ticket = MakeTicket(request, request.GuestCount, null,
-            deliveryKey == null ? null : MakeQr(ScanUrl("bulk", requestId, deliveryKey)));
+            deliveryKey == null ? null : MakeQr(ScanUrl("bulk", requestId, deliveryKey)), paperSize);
         var updated = db.GuestExtraFoodRequests.Where(r => r.Id == requestId &&
             r.Status == GuestExtraFoodRequestStatus.Approved && r.GuestPrintMode == null &&
             r.GuestBulkPrintedAtUtc == null)
@@ -228,6 +229,6 @@ public sealed class GuestVoucherService
         var foodTitle = foods.Count == 1 ? foods[0] : "طبق برنامه غذایی یگان";
         var mealTitle = db.Meal.AsNoTracking().Where(m => m.Id == request.MealId)
             .Select(m => m.Title).FirstOrDefault() ?? "وعده غذا";
-        return new Ticket(request.OrgTitle, mealTitle, foodTitle, date.Date, date.Date, count, code, date, qrImage);
+        return new Ticket(request.OrgTitle, mealTitle, foodTitle, request.FromDate.Date, request.ToDate.Date, count, code, date, qrImage, "A5");
     }
 }
