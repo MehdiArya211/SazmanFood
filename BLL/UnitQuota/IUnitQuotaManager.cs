@@ -42,6 +42,13 @@ namespace BLL.Interface
             PersonalInfDTO person);
 
         /// <summary>
+        /// جایگزینی سریع کارمند کادر ثبت‌شده با کد پرسنلی جدید.
+        /// </summary>
+        BaseResult ReplaceOfficialPerson(
+            long id,
+            PersonalInfDTO person);
+
+        /// <summary>
         /// ثبت کارکنان وظیفه در سهمیه
         /// </summary>
         /// <param name="model">اطلاعات فرم ثبت وظیفه</param>

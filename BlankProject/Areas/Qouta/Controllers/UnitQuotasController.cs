@@ -463,6 +463,29 @@ private readonly IUnitQuotaManager unitQuotaManager;
         }
     }
 
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> ReplaceOfficialPerson(
+        long id,
+        string personCode)
+    {
+        if (!CanView())
+            return AccessDenied();
+
+        personCode = personCode?.Trim().ToEnglishNumber();
+        if (id <= 0 || string.IsNullOrWhiteSpace(personCode))
+            return Json(new { Status = false, Message = "کد پرسنلی و رکورد معتبر را وارد کنید." });
+
+        var person = webApiManager.GetPersonalByPersonCode(
+            personCode,
+            await GetAccessTokenAsync());
+
+        if (person == null)
+            return Json(new { Status = false, Message = "پرسنلی با این کد پرسنلی یافت نشد." });
+
+        return Json(unitQuotaManager.ReplaceOfficialPerson(id, person));
+    }
+
     #endregion
 
     #region فرم ثبت وظیفه
@@ -715,13 +738,14 @@ private readonly IUnitQuotaManager unitQuotaManager;
 
             if (unitQuotaId <= 0 ||
                 mealId <= 0 ||
-                diningHallId <= 0)
+                (personnelType == "duty" && diningHallId <= 0))
             {
                 return Json(new
                 {
                     Status = false,
-                    Message =
-                        "سهمیه، وعده یا سالن غذاخوری معتبر نیست."
+                    Message = personnelType == "duty"
+                        ? "سهمیه، وعده یا سالن غذاخوری معتبر نیست."
+                        : "سهمیه یا وعده معتبر نیست."
                 });
             }
 
@@ -897,7 +921,7 @@ private readonly IUnitQuotaManager unitQuotaManager;
                                 personCode,
 
                             DiningHallId =
-                                diningHallId
+                                diningHallId > 0 ? diningHallId : null
                         };
 
                     var saveResult =

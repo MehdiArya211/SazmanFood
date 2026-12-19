@@ -10,6 +10,7 @@ var unitQuota = {
         createDuty: "/Qouta/UnitQuotas/CreateDuty",
         getPersons: "/Qouta/UnitQuotas/GetPersons",
         deletePerson: "/Qouta/UnitQuotas/DeletePerson",
+        replaceOfficialPerson: "/Qouta/UnitQuotas/ReplaceOfficialPerson",
         importExcel: "/Qouta/UnitQuotas/ImportExcel"
     },
 
@@ -211,6 +212,7 @@ var unitQuota = {
                     $("#base-modal").modal("show");
 
                     unitQuota.personTable.initialOfficial();
+                    $("#OfficialSaveButton").prop("disabled", true);
 
                     $("#OfficialPersonCode")
                         .off("input.unitQuota")
@@ -218,6 +220,15 @@ var unitQuota = {
                             unitQuota.official.clearPerson();
                             $("#OfficialSearchResult").html("");
                             $(".official-form .error").html("");
+                        });
+
+                    $("#OfficialPersonCode")
+                        .off("keydown.unitQuota")
+                        .on("keydown.unitQuota", function (event) {
+                            if (event.key === "Enter") {
+                                event.preventDefault();
+                                unitQuota.official.search();
+                            }
                         });
 
                     setTimeout(function () {
@@ -322,7 +333,12 @@ var unitQuota = {
                     $("#OfficialSearchResult")
                         .removeClass("text-danger")
                         .addClass("text-success")
-                        .html("اطلاعات پرسنل دریافت شد.");
+                        .text("پرسنل پیدا شد: " + fullName +
+                            (rankTitle ? " | درجه: " + rankTitle : ""));
+
+                    $("#OfficialSaveButton")
+                        .attr("data-verified-code", personCode)
+                        .prop("disabled", false);
                 },
                 error: function (xhr) {
                     $("#OfficialSearchResult")
@@ -340,6 +356,7 @@ var unitQuota = {
 
         clearPerson: function () {
             $("#OfficialPersonId").val("");
+            $("#OfficialSaveButton").attr("data-verified-code", "").prop("disabled", true);
             $("#OfficialNationalCode").val("");
             $("#OfficialFullName").val("");
             $("#OfficialRankTitle").val("");
@@ -350,6 +367,7 @@ var unitQuota = {
         resetForm: function () {
             $("#OfficialPersonCode").val("");
             $("#OfficialPersonId").val("");
+            $("#OfficialSaveButton").attr("data-verified-code", "").prop("disabled", true);
             $("#OfficialNationalCode").val("");
             $("#OfficialFullName").val("");
             $("#OfficialRankTitle").val("");
@@ -413,9 +431,9 @@ var unitQuota = {
                 return false;
             }
 
-            if (!$("#OfficialDiningHallId").val()) {
+            if ($("#OfficialSaveButton").attr("data-verified-code") !== personCode) {
                 $(".official-form .error")
-                    .html("سالن غذاخوری را انتخاب کنید.");
+                    .html("ابتدا با همین کد پرسنلی جستجو کنید تا اطلاعات فرد تأیید شود.");
 
                 return false;
             }
@@ -1065,7 +1083,8 @@ var unitQuota = {
                             className: "text-left",
                             render: function (data, type, row) {
                                 return unitQuota.person
-                                    .deleteButton(row.id);
+                                    .replaceButton(row.id) +
+                                    unitQuota.person.deleteButton(row.id);
                             }
                         }
                     ],
@@ -1226,6 +1245,14 @@ var unitQuota = {
             $("#RegisteredCountDisplay")
                 .text(registeredCount);
 
+            var officialCode = unitQuota.helpers.toEnglishDigits(
+                ($("#OfficialPersonCode").val() || "").trim());
+            var isOfficialVerified =
+                !!officialCode &&
+                $("#OfficialSaveButton").attr("data-verified-code") === officialCode;
+
+            $("#OfficialSaveButton")
+                .prop("disabled", remainingCount <= 0 || !isOfficialVerified);
             $("#RemainingCountDisplay")
                 .text(remainingCount)
                 .removeClass(
@@ -1245,6 +1272,131 @@ var unitQuota = {
     },
 
     person: {
+        replacementId: null,
+
+        replaceButton: function (id) {
+            return '<button type="button" class="btn btn-simple btn-warning btn-icon" ' +
+                'title="تعویض نفر" data-toggle="tooltip" ' +
+                'onclick="unitQuota.person.openReplacement(' + Number(id) + ')">' +
+                '<i class="material-icons">swap_horiz</i></button>';
+        },
+
+        openReplacement: function (id) {
+            var rows = unitQuota.personTable.officialTable
+                ? unitQuota.personTable.officialTable.rows().data().toArray()
+                : [];
+            var row = rows.find(function (item) {
+                return Number(item.id) === Number(id);
+            });
+
+            if (!row) {
+                unitQuota.helpers.showModalError("اطلاعات نفر برای تغییر پیدا نشد.");
+                return;
+            }
+
+            this.replacementId = Number(id);
+            $("#official-replace-current")
+                .text(" نفر فعلی: " + (row.fullName || "-") +
+                    " | کد پرسنلی: " + (row.personCode || "-"));
+            $("#OfficialReplacePersonCode")
+                .val("")
+                .attr("data-verified-code", "")
+                .off("input.unitQuota")
+                .on("input.unitQuota", function () {
+                    $(this).attr("data-verified-code", "");
+                    $("#official-replace-save").prop("disabled", true);
+                    $("#official-replace-result").text("");
+                });
+            $("#official-replace-result").text("کد نفر جایگزین را جستجو و اطلاعات را بررسی کنید.");
+            $("#official-replace-save").prop("disabled", true);
+            $("#official-replace-panel").stop(true, true).slideDown(150);
+            var panel = document.getElementById("official-replace-panel");
+            if (panel) panel.scrollIntoView({ behavior: "smooth", block: "center" });
+            $("#OfficialReplacePersonCode").trigger("focus");
+        },
+
+        searchReplacement: function () {
+            var input = $("#OfficialReplacePersonCode");
+            var code = unitQuota.helpers.toEnglishDigits((input.val() || "").trim());
+            input.val(code).attr("data-verified-code", "");
+            $("#official-replace-save").prop("disabled", true);
+
+            if (!code) {
+                $("#official-replace-result").text("کد پرسنلی را وارد کنید.");
+                return;
+            }
+
+            $("#official-replace-result").text("در حال جستجوی پرسنل...");
+            $.get(unitQuota.urls.searchOfficial, { personCode: code })
+                .done(function (result) {
+                    var person = result && (result.model || result.Model);
+                    if (!unitQuota.helpers.isSuccess(result) || !person) {
+                        $("#official-replace-result").text(
+                            unitQuota.helpers.getMessage(result, "پرسنلی با این کد یافت نشد."));
+                        return;
+                    }
+
+                    var name = person.fullName || person.FullName || "";
+                    var rank = person.rankTitle || person.RankTitle || "";
+                    $("#official-replace-result").text(
+                        "پرسنل انتخاب‌شده: " + name + (rank ? " | درجه: " + rank : ""));
+                    input.attr("data-verified-code", code);
+                    $("#official-replace-save").prop("disabled", false);
+                })
+                .fail(function (xhr) {
+                    $("#official-replace-result").text(
+                        unitQuota.helpers.getErrorMessage(xhr, "جستجوی پرسنل انجام نشد."));
+                });
+        },
+
+        saveReplacement: function () {
+            var codeInput = $("#OfficialReplacePersonCode");
+            var code = unitQuota.helpers.toEnglishDigits((codeInput.val() || "").trim());
+            if (!this.replacementId ||
+                !code ||
+                codeInput.attr("data-verified-code") !== code) {
+                $("#official-replace-result").text("ابتدا کد را جستجو و اطلاعات فرد را تأیید کنید.");
+                return;
+            }
+
+            $("#official-replace-save").prop("disabled", true);
+            $.ajax({
+                url: unitQuota.urls.replaceOfficialPerson,
+                type: "POST",
+                data: {
+                    id: this.replacementId,
+                    personCode: code,
+                    __RequestVerificationToken: unitQuota.helpers.getToken()
+                }
+            }).done(function (result) {
+                if (unitQuota.helpers.isSuccess(result)) {
+                    unitQuota.helpers.showModalSuccess(
+                        unitQuota.helpers.getMessage(result, "نفر سهمیه با موفقیت جایگزین شد."));
+                    unitQuota.person.closeReplacement();
+                    unitQuota.personTable.reloadCurrent();
+                    unitQuota.list.reload();
+                } else {
+                    unitQuota.helpers.showModalError(
+                        unitQuota.helpers.getMessage(result, "جایگزینی نفر انجام نشد."));
+                    $("#official-replace-save").prop("disabled", false);
+                }
+            }).fail(function (xhr) {
+                unitQuota.helpers.showModalError(
+                    unitQuota.helpers.getErrorMessage(xhr, "جایگزینی نفر انجام نشد."));
+                $("#official-replace-save").prop("disabled", false);
+            });
+        },
+
+        closeReplacement: function () {
+            this.replacementId = null;
+            $("#official-replace-panel").stop(true, true).slideUp(150);
+            $("#OfficialReplacePersonCode")
+                .val("")
+                .attr("data-verified-code", "");
+            $("#official-replace-result").text("");
+            $("#official-replace-save").prop("disabled", true);
+        },
+
         deleteButton: function (id) {
             return '<a class="btn btn-simple btn-danger btn-icon" ' +
                 'title="حذف" data-toggle="tooltip" ' +

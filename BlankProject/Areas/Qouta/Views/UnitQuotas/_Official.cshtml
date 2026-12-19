@@ -21,6 +21,10 @@
         <span aria-hidden="true">&times;</span>
     </button>
     <h4 class="modal-title">ثبت کارکنان کادر</h4>
+    <p class="text-muted" style="margin:8px 0 0">
+        کد پرسنلی را وارد و جستجو کنید؛ نام و درجه را بررسی کنید و سپس ثبت را بزنید.
+        انتخاب سالن غذاخوری اختیاری است.
+    </p>
 </div>
 
 <div class="modal-body row">
@@ -122,13 +126,14 @@
                     </div>
                 </div>
 
-                <div class="form-group col-md-1">
+                <div class="form-group col-md-2">
                     <button type="button"
-                            class="btn btn-info btn-just-icon"
+                            class="btn btn-info"
                             style="margin-top:25px"
                             title="جستجوی پرسنل"
                             onclick="unitQuota.official.search()">
                         <i class="material-icons">search</i>
+                        جستجو
                     </button>
                 </div>
 
@@ -155,8 +160,8 @@
                 </div>
 
                 <div class="form-group col-md-3">
-                    <label class="control-label text-right col-md-12 required">
-                        سالن غذاخوری
+                    <label class="control-label text-right col-md-12">
+                        سالن غذاخوری (اختیاری)
                     </label>
                     <div class="col-md-12">
                         <select id="OfficialDiningHallId"
@@ -165,12 +170,13 @@
                                 data-live-search="true"
                                 data-size="7"
                                 data-style="select-with-transition">
-                            <option value="">انتخاب کنید</option>
+                            <option value="">بدون انتخاب سالن</option>
                             @foreach (var hall in diningHalls)
                             {
                                 <option value="@hall.Id">@hall.Title</option>
                             }
                         </select>
+                        <small class="text-muted">اگر سالن مشخص نیست، این گزینه را خالی بگذارید.</small>
                     </div>
                 </div>
             </div>
@@ -184,7 +190,9 @@
             <div class="form-group col-md-12 text-center">
                 <button type="submit"
                         id="OfficialSaveButton"
-                        class="btn btn-info">
+                        data-verified-code=""
+                        class="btn btn-info"
+                        disabled>
                     <i class="material-icons">save</i>
                     ذخیره اطلاعات
                 </button>
@@ -237,9 +245,9 @@
                             <div class="quota-excel-step">
                                 <span class="quota-excel-step-number">2</span>
                                 <div style="width:100%">
-                                    <strong>سالن و فایل را انتخاب کنید</strong>
+                                    <strong>فایل را انتخاب کنید</strong>
                                     <p>
-                                        سالن از فیلد «سالن غذاخوری» بالای فرم استفاده می‌شود.
+                                        اطلاعات را از فایل نمونه وارد کنید؛ انتخاب سالن در ثبت کارکنان کادر اختیاری است.
                                     </p>
                                     <label class="btn btn-default btn-block quota-excel-file-label">
                                         <i class="material-icons">attach_file</i>
@@ -287,6 +295,50 @@
                          class="quota-excel-result"
                          style="display:none">
                     </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="official-replace-panel"
+             class="alert alert-info"
+             style="display:none">
+            <div class="row">
+                <div class="col-md-12">
+                    <strong>تعویض سریع نفر سهمیه</strong>
+                    <span id="official-replace-current" class="text-muted"></span>
+                </div>
+                <div class="form-group col-md-5">
+                    <label for="OfficialReplacePersonCode">کد پرسنلی نفر جایگزین</label>
+                    <input id="OfficialReplacePersonCode"
+                           class="form-control"
+                           maxlength="20"
+                           autocomplete="off"
+                           placeholder="کد پرسنلی جدید را وارد کنید" />
+                </div>
+                <div class="col-md-2">
+                    <button type="button"
+                            class="btn btn-default"
+                            style="margin-top:20px"
+                            onclick="unitQuota.person.searchReplacement()">
+                        <i class="material-icons">search</i> جستجو
+                    </button>
+                </div>
+                <div class="col-md-5">
+                    <div id="official-replace-result" class="text-muted" style="margin-top:25px"></div>
+                </div>
+                <div class="col-md-12 text-center">
+                    <button type="button"
+                            id="official-replace-save"
+                            class="btn btn-warning"
+                            disabled
+                            onclick="unitQuota.person.saveReplacement()">
+                        <i class="material-icons">swap_horiz</i> تأیید و جایگزینی
+                    </button>
+                    <button type="button"
+                            class="btn btn-default"
+                            onclick="unitQuota.person.closeReplacement()">
+                        انصراف
+                    </button>
                 </div>
             </div>
         </div>

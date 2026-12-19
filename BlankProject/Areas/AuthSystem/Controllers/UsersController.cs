@@ -445,11 +445,13 @@ namespace Food.Areas.AuthSystem.Controllers
                     });
                 }
 
+                var initialPassword = model.PersonCode!.Value
+                    .ToString(System.Globalization.CultureInfo.InvariantCulture);
                 var res = UserManager.Create(model);
 
                 PasswordHistoryManager.CheckPasswordHistory(
                     res.Model,
-                    model.Password,
+                    initialPassword,
                     false
                 );
 

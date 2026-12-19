@@ -57,169 +57,43 @@
 
 
                 <!-- اطلاعات کاربر -->
-
                 <div class="col-md-12">
-
-
                     <div class="form-group col-md-4">
-
-                        <label asp-for="Username"
-                               class="control-label text-right col-md-12 required">
-                        </label>
-
-
+                        <label asp-for="PersonCode" class="control-label text-right col-md-12 required"></label>
                         <div class="col-md-12">
-
-                            <input asp-for="Username"
-                                   class="form-control" />
-
-
-                            <span asp-validation-for="Username"
-                                  class="text-danger">
-                            </span>
-
+                            <input asp-for="PersonCode" class="form-control" type="number" min="1" step="1" inputmode="numeric" />
+                            <span asp-validation-for="PersonCode" class="text-danger"></span>
+                            <small class="text-muted">رمز اولیه کاربر همین کد پرسنلی است و در ورود اول باید تغییر کند.</small>
                         </div>
-
                     </div>
 
-
-
-
                     <div class="form-group col-md-4">
-
-                        <label asp-for="Name"
-                               class="control-label text-right col-md-12 required">
-                        </label>
-
-
+                        <label asp-for="Username" class="control-label text-right col-md-12 required"></label>
                         <div class="col-md-12">
-
-
-                            <input asp-for="Name"
-                                   class="form-control" />
-
-
-                            <span asp-validation-for="Name"
-                                  class="text-danger">
-                            </span>
-
-
+                            <input asp-for="Username" class="form-control" />
+                            <span asp-validation-for="Username" class="text-danger"></span>
                         </div>
-
-
                     </div>
 
-
-
-
                     <div class="form-group col-md-4">
-
-
-                        <label asp-for="Mobile"
-                               class="control-label text-right col-md-12">
-                        </label>
-
-
+                        <label asp-for="Name" class="control-label text-right col-md-12 required"></label>
                         <div class="col-md-12">
-
-
-                            <input asp-for="Mobile"
-                                   class="form-control"
-                                   placeholder="اختیاری - 09*********"
-                                   style="direction:ltr;text-align:right" />
-
-
-                            <span asp-validation-for="Mobile"
-                                  class="text-danger">
-                            </span>
-
-
+                            <input asp-for="Name" class="form-control" />
+                            <span asp-validation-for="Name" class="text-danger"></span>
                         </div>
-
-
                     </div>
 
-
-                </div>
-
-
-
-
-
-                <!-- رمز عبور و نقش -->
-
-                <div class="col-md-12">
-
-
                     <div class="form-group col-md-4">
-
-
-                        <label asp-for="Password"
-                               class="control-label text-right col-md-12 required">
-                        </label>
-
-
+                        <label asp-for="Mobile" class="control-label text-right col-md-12"></label>
                         <div class="col-md-12">
-
-
-                            <input asp-for="Password"
-                                   class="form-control" />
-
-
-                            <span asp-validation-for="Password"
-                                  class="text-danger">
-                            </span>
-
-
+                            <input asp-for="Mobile" class="form-control" placeholder="اختیاری - 09*********" style="direction:ltr;text-align:right" />
+                            <span asp-validation-for="Mobile" class="text-danger"></span>
                         </div>
-
-
                     </div>
 
-
-
-
-
                     <div class="form-group col-md-4">
-
-
-                        <label asp-for="RePassword"
-                               class="control-label text-right col-md-12 required">
-                        </label>
-
-
+                        <label asp-for="RoleId" class="control-label text-right col-md-12 required"></label>
                         <div class="col-md-12">
-
-
-                            <input asp-for="RePassword"
-                                   class="form-control" />
-
-
-                            <span asp-validation-for="RePassword"
-                                  class="text-danger">
-                            </span>
-
-
-                        </div>
-
-
-                    </div>
-
-
-
-
-
-                    <div class="form-group col-md-4">
-
-
-                        <label asp-for="RoleId"
-                               class="control-label text-right col-md-12 required">
-                        </label>
-
-
-                        <div class="col-md-12">
-
-
                             <select asp-for="RoleId"
                                     class="selectpicker"
                                     data-live-search="true"
@@ -227,28 +101,11 @@
                                     tabindex="-98"
                                     data-style="select-with-transition"
                                     asp-items="ViewBag.RoleId">
-
-
                             </select>
-
-
-                            <span asp-validation-for="RoleId"
-                                  class="text-danger">
-                            </span>
-
-
+                            <span asp-validation-for="RoleId" class="text-danger"></span>
                         </div>
-
-
                     </div>
-
-
                 </div>
-
-
-
-
-
 
                 <!-- یگان -->
 

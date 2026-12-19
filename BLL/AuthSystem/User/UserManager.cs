@@ -104,9 +104,11 @@ namespace BLL
         /// <returns></returns>
         public BaseResult Create(UserCreateDTO model)
         {
-            if (model.Password != model.RePassword)
-                return new BaseResult { Status = false, Message = "تکرار کلمه عبور صحیح نمی باشد!" };
+            if (model == null || !model.PersonCode.HasValue || model.PersonCode.Value <= 0)
+                return new BaseResult(false, "کد پرسنلی معتبر برای ایجاد کاربر وارد کنید.");
 
+            var initialPassword = model.PersonCode.Value
+                .ToString(System.Globalization.CultureInfo.InvariantCulture);
             var User = Session.GetUser();
 
             var user = new User()
@@ -114,7 +116,8 @@ namespace BLL
                 Name = model.Name?.Trim().ToLower().ToPersianCharacter(),
                 Username = model.Username?.Trim().ToLower().ToEnglishNumber(),
                 RoleId = model.RoleId,
-                Password = model.Password.GetHash(),
+                Password = initialPassword.GetHash(),
+                PasswordIsChanged = false,
                 Mobile = string.IsNullOrWhiteSpace(model.Mobile)
                     ? string.Empty
                     : model.Mobile.Trim().ToLower().ToEnglishNumber(),
