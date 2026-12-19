@@ -3,27 +3,36 @@
 @{ Layout = null; }
 <!DOCTYPE html>
 <html lang="fa" dir="rtl">
-<head><meta charset="utf-8" /><title>بن غذای مهمان</title>
+<head>
+<meta charset="utf-8" />
+<title>بن غذای مهمان</title>
 <style>
-    body { font-family: Tahoma,Arial,sans-serif; margin: 0; color: #111; }
-    .ticket { width: 72mm; padding: 3mm; box-sizing: border-box; text-align: center; }
-    h2 { font-size: 15px; margin: 4px 0; }
-    p { margin: 6px 0; font-size: 12px; }
-    .count { font-size: 24px; font-weight: bold; border: 1px solid #222; padding: 5px; }
-    @@media print { @@page { margin: 0; } }
-</style></head>
-<body><main class="ticket">
-    <h2>بن غذای مهمان</h2>
-    <p>معاونت / یگان: @Model.OrgTitle</p>
-    <p>وعده: @Model.MealTitle</p>
-    <p>غذا: @Model.FoodTitle</p>
-    <p>تاریخ: @Model.FromDate.ToPersianDateTime() تا @Model.ToDate.ToPersianDateTime()</p>
-    <p class="count">تعداد مهمان: @Model.Count</p>
+    * { box-sizing: border-box; }
+    body { font-family: Tahoma,Arial,sans-serif; margin: 0; color: #111; direction: rtl; }
+    .ticket { width: 100%; min-height: 85mm; padding: 14mm 12mm; text-align: center; border: 2px solid #176a55; border-radius: 8px; }
+    h2 { font-size: 24px; margin: 0 0 10mm; color: #145d4b; }
+    p { margin: 6mm 0; font-size: 16px; }
+    .count { font-size: 30px; font-weight: bold; border: 2px solid #222; padding: 8mm; margin: 10mm auto; max-width: 120mm; }
+    img { display: block; margin: 6mm auto; }
+    @@page { size: @Model.PaperSize; margin: 10mm; }
+    @@media print { body { print-color-adjust: exact; -webkit-print-color-adjust: exact; } }
+</style>
+</head>
+<body>
+<main class="ticket">
+    <h2>بن گروهی غذای مهمان / مازاد</h2>
+    <p><strong>معاونت / یگان:</strong> @Model.OrgTitle</p>
+    <p><strong>وعده:</strong> @Model.MealTitle</p>
+    <p><strong>غذا:</strong> @Model.FoodTitle</p>
+    <p><strong>تاریخ:</strong> @Model.FromDate.ToPersianDateTime() تا @Model.ToDate.ToPersianDateTime()</p>
+    <p class="count">ظرفیت / سهمیه: @Model.Count نفر</p>
     @if (Model.Code != null) { <p>کد یک‌بارمصرف: @Model.Code</p> }
     @if (!string.IsNullOrWhiteSpace(Model.QrImageBase64))
     {
         <p>برای ثبت تحویل، این QR را اسکن کنید.</p>
-        <img alt="QR ثبت تحویل غذا" src="data:image/png;base64,@Model.QrImageBase64" style="width:34mm;height:34mm" />
+        <img alt="QR ثبت تحویل غذا" src="data:image/png;base64,@Model.QrImageBase64" style="width:40mm;height:40mm" />
     }
     <p>زمان چاپ: @Model.PrintedAt.ToPersianDateTime()</p>
-</main></body></html>
+</main>
+</body>
+</html>
