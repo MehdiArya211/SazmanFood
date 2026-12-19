@@ -22,7 +22,6 @@ namespace DTO.Entities
         public string FullName { get; set; }
 
         [Display(Name = "سالن غذاخوری")]
-        [Required(ErrorMessage = "{0} الزامی است.")]
         public long? DiningHallId { get; set; }
     }
 }
