@@ -121,7 +121,7 @@ var guestExtraFoodRequest = {
 
                             if (row.canPrintGuest) {
                                 if (row.guestPrintMode == null || row.guestPrintMode == 1)
-                                    btns += "<a onclick='guestExtraFoodRequest.voucher.codes(" + row.id + ")' class='btn btn-simple btn-info btn-icon' title='کد یک‌بارمصرف مهمان' data-toggle='tooltip'><i class='material-icons'>dialpad</i></a>";
+                                    btns += "<a onclick='guestExtraFoodRequest.voucher.codes(" + row.id + ", row)' class='btn btn-simple btn-info btn-icon' title='کد یک‌بارمصرف مهمان' data-toggle='tooltip'><i class='material-icons'>dialpad</i></a>";
                                 if (row.guestPrintMode == null && !row.bulkPrinted && row.canPrintBulk)
                                     btns += "<a onclick='guestExtraFoodRequest.voucher.bulk(" + row.id + ")' class='btn btn-simple btn-default btn-icon' title='یک بن جمعی برای همه مهمانان' data-toggle='tooltip'><i class='material-icons'>print</i></a>";
                             }
