@@ -2167,7 +2167,7 @@ namespace Infrastracture.Migrations
                     b.Property<int>("DayType")
                         .HasColumnType("int");
 
-                    b.Property<long>("DiningHallId")
+                    b.Property<long?>("DiningHallId")
                         .HasColumnType("bigint");
 
                     b.Property<string>("FullName")
