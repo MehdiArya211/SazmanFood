@@ -229,6 +229,6 @@ public sealed class GuestVoucherService
         var foodTitle = foods.Count == 1 ? foods[0] : "طبق برنامه غذایی یگان";
         var mealTitle = db.Meal.AsNoTracking().Where(m => m.Id == request.MealId)
             .Select(m => m.Title).FirstOrDefault() ?? "وعده غذا";
-        return new Ticket(request.OrgTitle, mealTitle, foodTitle, request.FromDate.Date, request.ToDate.Date, count, code, date, qrImage, "A5");
+        return new Ticket(request.OrgTitle, mealTitle, foodTitle, date.Date, date.Date, count, code, date, qrImage, "A5");
     }
 }
