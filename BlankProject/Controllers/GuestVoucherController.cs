@@ -91,9 +91,9 @@ public sealed class GuestVoucherController : Controller
     [HttpPost("Bulk/{id:long}")]
     [ValidateAntiForgeryToken]
     [UserAuthorize(Area: "FoodPlan", Controller: "GuestExtraFoodRequest", Action: "Index")]
-    public IActionResult PrintBulk(long id)
+    public IActionResult PrintBulk(long id, string paperSize = "A5")
     {
-        var result = vouchers.PrintBulk(id);
+        var result = vouchers.PrintBulk(id, paperSize);
         return result.Ok ? View("Ticket", result.Ticket) :
             Conflict(new { status = false, message = result.Message });
     }
