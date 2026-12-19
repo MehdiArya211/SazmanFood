@@ -22,7 +22,7 @@ namespace DTO.Entities
         public string FullName { get; set; }
 
         [Display(Name = "سالن غذاخوری")]
-        public long DiningHallId { get; set; }
+        public long? DiningHallId { get; set; }
 
         [Display(Name = "سالن غذاخوری")]
         public string DiningHallTitle { get; set; }
