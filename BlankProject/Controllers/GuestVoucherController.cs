@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Text.RegularExpressions;
+using BLL.Interface;
 using Domain.Constants;
 using Domain.Entities;
 using Food.Hubs.ZP;
@@ -18,13 +19,16 @@ public sealed class GuestVoucherController : Controller
 {
     private readonly GuestVoucherService vouchers;
     private readonly ApplicationContext db;
+    private readonly IGuestExtraFoodRequestManager guestRequests;
     private readonly FaceKioskIdentity kioskIdentity;
     private static readonly ConcurrentDictionary<string, (int Count, DateTime Until)> Failures = new();
 
-    public GuestVoucherController(GuestVoucherService vouchers, ApplicationContext db, FaceKioskIdentity kioskIdentity)
+    public GuestVoucherController(GuestVoucherService vouchers, ApplicationContext db,
+        IGuestExtraFoodRequestManager guestRequests, FaceKioskIdentity kioskIdentity)
     {
         this.vouchers = vouchers;
         this.db = db;
+        this.guestRequests = guestRequests;
         this.kioskIdentity = kioskIdentity;
     }
 
@@ -33,10 +37,13 @@ public sealed class GuestVoucherController : Controller
     public IActionResult Prefixes()
     {
         if (HttpContext.Session.GetUser()?.RoleId != RoleConstant.Admin) return Forbid();
-        var known = db.GuestExtraFoodRequests.AsNoTracking().Where(r => r.IsDeleted != true)
-            .Select(r => new { r.OrgId, r.OrgTitle }).ToList()
-            .GroupBy(r => r.OrgId).Select(g => (OrgId: g.Key, OrgTitle: g.First().OrgTitle)).ToList();
-        ViewBag.Organizations = known;
+        var organizations = guestRequests.GetOrganizationSelectList()
+            .Where(x => x.Id > 0 && x.Id <= int.MaxValue)
+            .GroupBy(x => x.Id)
+            .Select(g => g.First())
+            .Select(x => (OrgId: (int)x.Id, OrgTitle: x.Title))
+            .ToList();
+        ViewBag.Organizations = organizations;
         ViewBag.Prefixes = db.GuestVoucherOrgPrefixes.AsNoTracking().ToDictionary(x => x.OrgId, x => x.Prefix);
         return View();
     }
@@ -49,8 +56,6 @@ public sealed class GuestVoucherController : Controller
         if (HttpContext.Session.GetUser()?.RoleId != RoleConstant.Admin) return Forbid();
         if (orgId <= 0 || !Regex.IsMatch(prefix ?? "", "^[0-9]{2}$"))
             return Json(new { status = false, message = "شناسهٔ معاونت و کد دو رقمی معتبر وارد کنید." });
-        if (!db.GuestExtraFoodRequests.Any(r => r.OrgId == orgId && r.IsDeleted != true))
-            return Json(new { status = false, message = "برای این شناسه درخواست مهمان یافت نشد؛ شناسهٔ معاونت را بررسی کنید." });
         if (db.GuestVoucherOrgPrefixes.Any(x => x.Prefix == prefix && x.OrgId != orgId))
             return Json(new { status = false, message = "این دو رقم قبلاً برای معاونت دیگری ثبت شده است." });
         var existing = db.GuestVoucherOrgPrefixes.Find(orgId);
