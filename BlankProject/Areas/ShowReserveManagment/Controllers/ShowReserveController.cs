@@ -22,6 +22,7 @@ namespace Food.Areas.ShowReserveManagment.Controllers
     [UserAuthorize(IsPublic: true)]
     public class ShowReserveController : Controller
     {
+        private const string FaceDirectPrintSessionKey = "FaceDirectPrintIds";
         private readonly IFoodReserveManager _foodReserveManager;
         private readonly IMealManager _mealManager;
         private readonly IRedisManager _redis;
@@ -285,6 +286,225 @@ namespace Food.Areas.ShowReserveManagment.Controllers
                     message = $"آماده‌سازی ژتون در مرحلهٔ «{stage}» انجام نشد. شناسهٔ پیگیری: {trackingId}. جزئیات در گزارش خطاها ثبت شد."
                 });
             }
+        }
+
+        /// <summary>
+        /// چاپ بی‌واسطهٔ ژتون روی خودِ صفحه، فقط برای نشست ورود با چهره.
+        /// شناسه‌ها از نشست یک‌بارمصرف می‌آیند و دکمه یا پیش‌نمایش مرورگر در کار نیست.
+        /// </summary>
+        [HttpGet]
+        [ResponseCache(Location = ResponseCacheLocation.None, NoStore = true)]
+        public async Task<IActionResult> FaceDirectPrint()
+        {
+            if (HttpContext.Session.GetString("VerifiedFaceLogin") != "true")
+                return RedirectToAction("Index", "Reserve", new { area = "ReserveManagment" });
+
+            var user = HttpContext.Session.GetUser();
+            if (user == null)
+                return RedirectToAction("IndexZP", "Authentication", new { area = "" });
+
+            var rawIds = HttpContext.Session.GetString(FaceDirectPrintSessionKey);
+            HttpContext.Session.Remove(FaceDirectPrintSessionKey);
+            HttpContext.Session.Remove("FaceMealInitialVisit");
+            var ids = (rawIds ?? string.Empty)
+                .Split(',', StringSplitOptions.RemoveEmptyEntries)
+                .Select(value => long.TryParse(value, out var id) ? id : 0)
+                .Where(id => id > 0)
+                .Distinct()
+                .ToHashSet();
+            if (ids.Count == 0)
+            {
+                var resolved = ResolveFaceAutoPrint(user);
+                if (resolved.AlreadyReceived)
+                    return ReceivedTicketView();
+                if (resolved.Ids.Count == 0)
+                {
+                    if (!HasReservationForCurrentMeal(
+                            _foodReserveManager, _constantManager, user.Id, out var mealCode) &&
+                        mealCode != 0)
+                        return NoCurrentMealReservationView();
+                    return RedirectToAction("Index", "Reserve", new { area = "ReserveManagment" });
+                }
+                ids = resolved.Ids;
+            }
+
+            var reservations = await _foodReserveManager.GetFoodReservesForPrint(user.Id, ids);
+            var printableItems = reservations
+                .Where(item => ids.Contains(item.FoodReserveDetaileId))
+                .OrderBy(item => item.Date)
+                .ThenBy(item => item.MealTitle)
+                .ToList();
+            if (printableItems.Count != ids.Count)
+            {
+                TempData["Error"] = "ژتون این وعده برای چاپ پیدا نشد.";
+                return RedirectToAction("Index", "Reserve", new { area = "ReserveManagment" });
+            }
+
+            var policy = _constantManager.GetFoodTimingPolicy();
+            var maxPrintCount = TicketPrintPrivilege.IsUnrestricted(user) ? int.MaxValue : policy.MaxPrintCount;
+            // هم‌تراز با سقف چاپ عادی: فقط وقتی همهٔ ژتون‌ها به سقف رسیده‌اند «قبلاً دریافت شده» است.
+            if (!TicketPrintPrivilege.IsUnrestricted(user) &&
+                printableItems.All(item => item.PrintCount >= maxPrintCount))
+                return ReceivedTicketView();
+
+            var permittedIds = GetPrintableIds(user, printableItems);
+            if (!ids.IsSubsetOf(permittedIds))
+            {
+                TempData["Error"] = "چاپ این ژتون اکنون مجاز نیست.";
+                return RedirectToAction("Index", "Reserve", new { area = "ReserveManagment" });
+            }
+            var printAttempt = _foodReserveManager.RecordPrintAttempt(ids, user.Id, maxPrintCount);
+            if (!printAttempt.Status || printAttempt.Model is not Dictionary<long, int> printCounts ||
+                ids.Any(id => !printCounts.ContainsKey(id)))
+            {
+                TempData["Error"] = printAttempt.Message ?? "آماده‌سازی ژتون انجام نشد.";
+                return RedirectToAction("Index", "Reserve", new { area = "ReserveManagment" });
+            }
+
+            var result = await _foodReserveManager.PrintFoodReserveAsync(
+                ids.ToList(), user.Id, user.FullName, useMachineDefaultPrinter: true);
+            if (!result.Status)
+            {
+                _logger.LogWarning(
+                    "چاپ مستقیم ژتون ورود چهره ناموفق بود. UserId: {UserId}, DetailIds: {DetailIds}, Message: {Message}",
+                    user.Id, string.Join(",", ids), result.Message);
+                TempData["Error"] = result.Message;
+                return RedirectToAction("Index", "Reserve", new { area = "ReserveManagment" });
+            }
+
+            _logger.LogInformation(
+                "ژتون ورود چهره بدون دیالوگ مرورگر به چاپگر فرستاده شد. UserId: {UserId}, DetailIds: {DetailIds}",
+                user.Id, string.Join(",", ids));
+
+            var previewSeconds = Math.Clamp(policy.FaceLogoutDelaySeconds, 0, 300);
+            if (policy.ShowPrintPreviewModal && previewSeconds > 0)
+            {
+                var numberedItems = await _foodReserveManager.GetFoodReservesForPrint(user.Id, ids);
+                ViewBag.PrintUserName = user.FullName;
+                ViewBag.PreviewSeconds = previewSeconds;
+                ViewBag.LogoutUrl = Url.Action("Logout", "Authentication", new { area = "" });
+                var siteBase = $"{Request.Scheme}://{Request.Host}{Request.PathBase}";
+                ViewBag.DeliveryQrImages = policy.QrForPersonalTickets
+                    ? ids.ToDictionary(
+                        id => id,
+                        id => _foodReserveManager.GetPersonalTicketQrImage(id, user.Id, siteBase))
+                    : new Dictionary<long, string>();
+                return View(numberedItems
+                    .OrderBy(item => item.Date)
+                    .ThenBy(item => item.MealTitle)
+                    .ToList());
+            }
+
+            if (policy.LogoutFaceUserAfterPrint || policy.ShowPrintPreviewModal)
+                return RedirectToAction("Logout", "Authentication", new { area = "" });
+            return RedirectToAction("Index", "Reserve", new { area = "ReserveManagment" });
+        }
+
+        private (HashSet<long> Ids, bool AlreadyReceived) ResolveFaceAutoPrint(UserSessionDTO user)
+        {
+            var policy = _constantManager.GetFoodTimingPolicy();
+            if (!policy.FaceAutoPrintAfterLogin)
+                return (new HashSet<long>(), false);
+
+            var now = FoodTimingRules.GetIranNow();
+            var mealCode = policy.CurrentMealCode(now.TimeOfDay);
+            if (mealCode == 0)
+                return (new HashSet<long>(), false);
+
+            var daysFromSaturday = (7 + (now.DayOfWeek - DayOfWeek.Saturday)) % 7;
+            var todayCode = daysFromSaturday + 1;
+            var weekStart = now.Date.AddDays(-daysFromSaturday);
+            var details = _foodReserveManager.GetFoodReserveDetail(user.Id)
+                .Where(detail => detail.Day != null && detail.Meal != null &&
+                    detail.Day.Code == todayCode && detail.Meal.Code == mealCode)
+                .ToList();
+            if (details.Count == 0)
+                return (new HashSet<long>(), false);
+
+            var reservations = details.Select(detail => new WeeklyFoodReserveDTO
+            {
+                FoodReserveDetaileId = detail.Id,
+                PrintCount = detail.PrintCount,
+                MealId = detail.MealId,
+                Date = weekStart.AddDays(detail.Day.Code - 1)
+            }).ToList();
+            var permitted = GetPrintableIds(user, reservations);
+            // هم‌تراز با MaxPrintCount: هر ژتونی که هنوز زیر سقف و در بازهٔ مجاز چاپ باشد.
+            var printable = details
+                .Where(detail => permitted.Contains(detail.Id))
+                .Select(detail => detail.Id)
+                .ToHashSet();
+            if (printable.Count > 0)
+                return (printable, false);
+
+            var maxPrintCount = TicketPrintPrivilege.IsUnrestricted(user) ? int.MaxValue : policy.MaxPrintCount;
+            var exhausted = details.Count(detail => detail.PrintCount >= maxPrintCount);
+            return (new HashSet<long>(), exhausted == details.Count);
+        }
+
+        private IActionResult ReceivedTicketView()
+        {
+            var policy = _constantManager.GetFoodTimingPolicy();
+            var user = HttpContext.Session.GetUser();
+            ViewBag.Message = _constantManager.GetFaceAlreadyReceivedTicketMessage();
+            ViewBag.PersonName = user?.FullName;
+            ViewBag.PersonCode = user?.PersonCode?.ToString() ?? user?.Username;
+            ViewBag.PreviewSeconds = Math.Clamp(policy.FaceLogoutDelaySeconds, 0, 300);
+            ViewBag.LogoutUrl = Url.Action("Logout", "Authentication", new { area = "" });
+            return View("FaceAlreadyReceived");
+        }
+
+        /// <summary>
+        /// ورود با چهره وقتی برای وعده جاری رزروی نیست — فقط مودال، بدون صفحه رزرو.
+        /// </summary>
+        [HttpGet]
+        public IActionResult FaceNoReservation()
+        {
+            if (HttpContext.Session.GetString("VerifiedFaceLogin") != "true")
+                return RedirectToAction("Index", "Reserve", new { area = "ReserveManagment" });
+
+            var user = HttpContext.Session.GetUser();
+            if (user == null)
+                return RedirectToAction("IndexZP", "Authentication", new { area = "" });
+
+            return NoCurrentMealReservationView();
+        }
+
+        private IActionResult NoCurrentMealReservationView()
+        {
+            HttpContext.Session.Remove("FaceMealInitialVisit");
+            HttpContext.Session.Remove(FaceDirectPrintSessionKey);
+            var policy = _constantManager.GetFoodTimingPolicy();
+            var user = HttpContext.Session.GetUser();
+            ViewBag.Message = _constantManager.GetFaceNoCurrentMealReservationMessage();
+            ViewBag.PersonName = user?.FullName;
+            ViewBag.PersonCode = user?.PersonCode?.ToString() ?? user?.Username;
+            ViewBag.PreviewSeconds = Math.Clamp(policy.FaceLogoutDelaySeconds, 0, 300);
+            ViewBag.LogoutUrl = Url.Action("Logout", "Authentication", new { area = "" });
+            return View("FaceNoReservation");
+        }
+
+        /// <summary>
+        /// آیا برای وعدهٔ جاری امروز رزروی دارد؟ mealCode=0 یعنی خارج از ساعت وعده.
+        /// </summary>
+        internal static bool HasReservationForCurrentMeal(
+            IFoodReserveManager foodReserveManager,
+            IConstantManager constantManager,
+            long userId,
+            out int mealCode)
+        {
+            var policy = constantManager.GetFoodTimingPolicy();
+            var now = FoodTimingRules.GetIranNow();
+            mealCode = policy.CurrentMealCode(now.TimeOfDay);
+            if (mealCode == 0)
+                return false;
+
+            var daysFromSaturday = (7 + (now.DayOfWeek - DayOfWeek.Saturday)) % 7;
+            var todayCode = daysFromSaturday + 1;
+            var currentMeal = mealCode;
+            return foodReserveManager.GetFoodReserveDetail(userId)
+                .Any(detail => detail.Day != null && detail.Meal != null &&
+                    detail.Day.Code == todayCode && detail.Meal.Code == currentMeal);
         }
 
         [HttpPost]

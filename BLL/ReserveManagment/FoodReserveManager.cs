@@ -479,7 +479,8 @@ BEGIN
     WHERE Id = @detailId AND TicketNumber IS NULL;
 END;
 
-UPDATE d SET d.PrintCount = d.PrintCount + 1
+UPDATE d SET d.PrintCount = d.PrintCount + 1,
+    TicketDate = COALESCE(d.TicketDate, @ticketDate)
 FROM [dbo].[FoodReserveDetails] AS d
 INNER JOIN [dbo].[FoodReserves] AS r ON r.Id = d.FoodReserveId
 WHERE d.Id = @detailId AND r.UserId = @userId AND d.PrintCount < @maxPrintCount;
@@ -662,13 +663,87 @@ SELECT @@ROWCOUNT;";
             return images;
         }
 
+        public string GetPersonalTicketQrImage(long detailId, long userId, string siteBaseUrl)
+        {
+            if (detailId <= 0 || userId <= 0 || string.IsNullOrWhiteSpace(siteBaseUrl) ||
+                !_constantManager.GetFoodTimingPolicy().QrForPersonalTickets)
+                return null;
+
+            var legacy = GetLegacyDeliveryQrImages(new[] { detailId }, userId, siteBaseUrl);
+            if (legacy.TryGetValue(detailId, out var image) && !string.IsNullOrWhiteSpace(image))
+                return image;
+
+            var detail = _db.FoodReserveDetails.AsNoTracking()
+                .FirstOrDefault(x => x.Id == detailId && x.FoodReserve.UserId == userId);
+            if (detail?.TicketNumber is not > 0)
+                return null;
+
+            return CreateQrPngBase64(BuildTicketQrUrl(siteBaseUrl, detail.TicketNumber.Value, detail.Id));
+        }
+
+        public BaseResult ConfirmPrintedTicket(long detailId, long ticketNumber)
+        {
+            if (detailId <= 0 || ticketNumber <= 0)
+                return new BaseResult(false, "اطلاعات QR ژتون معتبر نیست");
+
+            var detail = _db.FoodReserveDetails.AsNoTracking()
+                .Include(x => x.Day)
+                .Include(x => x.Meal)
+                .Include(x => x.MainFood)
+                .Include(x => x.FoodReserve)
+                .FirstOrDefault(x => x.Id == detailId && x.TicketNumber == ticketNumber);
+            if (detail?.Day == null || detail.FoodReserve == null)
+                return new BaseResult(false, "ژتون مورد نظر یافت نشد یا QR معتبر نیست");
+
+            var foodDate = detail.TicketDate?.Date
+                ?? detail.FoodReserve.WeekStartDate.Date.AddDays(detail.Day.Code - 1);
+            if (foodDate != FoodTimingRules.GetIranNow().Date)
+                return new BaseResult(false, "این ژتون مربوط به امروز نیست");
+
+            var fullName = _db.Users.AsNoTracking()
+                .Where(x => x.Id == detail.FoodReserve.UserId)
+                .Select(x => x.Name)
+                .FirstOrDefault();
+            return new BaseResult(true, "ژتون معتبر است")
+            {
+                Model = new
+                {
+                    FullName = string.IsNullOrWhiteSpace(fullName) ? "-" : fullName,
+                    FoodTitle = detail.MainFood?.Title ?? "-",
+                    MealTitle = detail.Meal?.Title ?? "-"
+                }
+            };
+        }
+
+        private static string BuildTicketQrUrl(string siteBaseUrl, long ticketNumber, long detailId) =>
+            siteBaseUrl.TrimEnd('/') +
+            "/ReserveManagment/TokenScan/Ticket" +
+            $"?number={ticketNumber}&id={detailId}";
+
+        private static string CreateQrPngBase64(string payload)
+        {
+            using var generator = new QRCodeGenerator();
+            using var data = generator.CreateQrCode(payload, QRCodeGenerator.ECCLevel.Q);
+            using var qr = new PngByteQRCode(data);
+            return Convert.ToBase64String(qr.GetGraphic(5));
+        }
+
+        private static Bitmap CreateQrBitmap(string payload)
+        {
+            var bytes = Convert.FromBase64String(CreateQrPngBase64(payload));
+            using var stream = new MemoryStream(bytes);
+            using var image = Image.FromStream(stream);
+            return new Bitmap(image);
+        }
+
         private static readonly ConcurrentDictionary<long, byte> _printedFoodReserveDetailIds = new();
         private sealed class QrDisabledException : Exception { }
 
         public async Task<BaseResult> PrintFoodReserveAsync(
             List<long> foodReserveDetaileIds,
             long userId,
-            string fullName
+            string fullName,
+            bool useMachineDefaultPrinter = false
         )
         {
             if (foodReserveDetaileIds == null ||
@@ -679,9 +754,27 @@ SELECT @@ROWCOUNT;";
                     "هیچ ژتونی برای چاپ انتخاب نشده است.");
             }
 
-            var printerName = _configuredPrinterName;
             var hostName = Environment.MachineName;
             var hostUser = Environment.UserName;
+            string printerName;
+            if (useMachineDefaultPrinter)
+            {
+                try
+                {
+                    printerName = ResolveDirectPrinterName(_configuredPrinterName);
+                }
+                catch (Exception ex)
+                {
+                    _printLogger.LogError(ex,
+                        "چاپگر مستقیم ورود چهره پیدا نشد. Server: {Server}, ProcessUser: {ProcessUser}, UserId: {UserId}",
+                        hostName, hostUser, userId);
+                    return new BaseResult(false, ex.Message);
+                }
+            }
+            else
+            {
+                printerName = _configuredPrinterName;
+            }
 
             if (string.IsNullOrWhiteSpace(printerName))
             {
@@ -952,6 +1045,20 @@ SELECT @@ROWCOUNT;";
                         qrBitmap = null;
                     }
 
+                    if (qrBitmap == null &&
+                        _constantManager.GetFoodTimingPolicy().QrForPersonalTickets &&
+                        detail.TicketNumber is > 0)
+                    {
+                        var request = httpContextAccessor.HttpContext?.Request;
+                        if (request != null && request.Host.HasValue)
+                        {
+                            qrBitmap = CreateQrBitmap(BuildTicketQrUrl(
+                                $"{request.Scheme}://{request.Host}{request.PathBase}",
+                                detail.TicketNumber.Value,
+                                detail.Id));
+                        }
+                    }
+
                     var foodDate = reserve.WeekStartDate.AddDays(detail.Day.Code - 1).Date;
                     var calendar = new System.Globalization.PersianCalendar();
                     var foodDateText =
@@ -978,7 +1085,8 @@ SELECT @@ROWCOUNT;";
                     var rowHeights = ticketRows.Select(text =>
                         Math.Max(20f, measureGraphics.MeasureString(text, rowFont,
                             paperWidth - 2 * horizontalMargin, measureFormat).Height + 3f)).ToArray();
-                    var ticketHeight = (int)Math.Ceiling(10f + 15f + 29f + 6f + rowHeights.Sum() + 10f);
+                    var qrBlock = qrBitmap == null ? 0f : 108f;
+                    var ticketHeight = (int)Math.Ceiling(16f + 16f + 30f + 8f + rowHeights.Sum() + qrBlock + 16f);
 
                     Action<object, PrintPageEventArgs>
                         printerPage =
@@ -994,15 +1102,19 @@ SELECT @@ROWCOUNT;";
                                     Alignment = StringAlignment.Center,
                                     LineAlignment = StringAlignment.Center
                                 };
+                                using var framePen = new Pen(Color.Black, 1.6f);
 
-                                var y = 10f;
+                                g.DrawRectangle(framePen, 4, 4, e.PageBounds.Width - 9, e.PageBounds.Height - 9);
+                                g.DrawRectangle(Pens.Black, 8, 8, e.PageBounds.Width - 17, e.PageBounds.Height - 17);
+
+                                var y = 14f;
                                 g.DrawString("شماره ژتون", rowFont, Brushes.Black,
-                                    new RectangleF(horizontalMargin, y, contentWidth, 15), centerAlign);
-                                y += 15;
+                                    new RectangleF(horizontalMargin, y, contentWidth, 16), centerAlign);
+                                y += 16;
                                 g.DrawString(detail.TicketNumber?.ToString() ?? "-", numberFont, Brushes.Black,
-                                    new RectangleF(horizontalMargin, y, contentWidth, 29), centerAlign);
-                                y += 29;
-                                g.DrawLine(Pens.Black, horizontalMargin, y,
+                                    new RectangleF(horizontalMargin, y, contentWidth, 30), centerAlign);
+                                y += 32;
+                                g.DrawLine(framePen, horizontalMargin, y,
                                     e.PageBounds.Width - horizontalMargin, y);
                                 y += 6;
                                 for (var index = 0; index < ticketRows.Length; index++)
@@ -1010,6 +1122,20 @@ SELECT @@ROWCOUNT;";
                                     g.DrawString(ticketRows[index], rowFont, Brushes.Black,
                                         new RectangleF(horizontalMargin, y, contentWidth, rowHeights[index]), rightAlign);
                                     y += rowHeights[index];
+                                }
+
+                                if (qrBitmap != null)
+                                {
+                                    y += 4;
+                                    g.DrawLine(Pens.Black, horizontalMargin, y,
+                                        e.PageBounds.Width - horizontalMargin, y);
+                                    y += 6;
+                                    var qrSize = 78f;
+                                    var qrX = (e.PageBounds.Width - qrSize) / 2f;
+                                    g.DrawImage(qrBitmap, qrX, y, qrSize, qrSize);
+                                    y += qrSize + 2;
+                                    g.DrawString("اسکن تحویل", rowFont, Brushes.Black,
+                                        new RectangleF(horizontalMargin, y, contentWidth, 16), centerAlign);
                                 }
                             };
 
@@ -1121,6 +1247,42 @@ SELECT @@ROWCOUNT;";
                     Errors = errors
                 }
             };
+        }
+
+        private static string ResolveDirectPrinterName(string configured)
+        {
+            if (!OperatingSystem.IsWindows())
+                throw new PlatformNotSupportedException(
+                    "چاپ مستقیم فقط روی ویندوز پشتیبانی می‌شود.");
+
+            var installed = PrinterSettings.InstalledPrinters.Cast<string>().ToList();
+            bool IsPhysical(string name) =>
+                !string.IsNullOrWhiteSpace(name) &&
+                name.IndexOf("PDF", StringComparison.OrdinalIgnoreCase) < 0 &&
+                name.IndexOf("XPS", StringComparison.OrdinalIgnoreCase) < 0 &&
+                name.IndexOf("OneNote", StringComparison.OrdinalIgnoreCase) < 0 &&
+                name.IndexOf("Fax", StringComparison.OrdinalIgnoreCase) < 0;
+
+            if (!string.IsNullOrWhiteSpace(configured))
+            {
+                var match = installed.FirstOrDefault(name =>
+                    string.Equals(name, configured, StringComparison.OrdinalIgnoreCase) && IsPhysical(name));
+                if (match != null && new PrinterSettings { PrinterName = match }.IsValid)
+                    return match;
+            }
+
+            var fallback = new PrinterSettings();
+            if (fallback.IsValid && IsPhysical(fallback.PrinterName) &&
+                installed.Any(name => string.Equals(name, fallback.PrinterName, StringComparison.OrdinalIgnoreCase)))
+                return fallback.PrinterName;
+
+            var physical = installed.FirstOrDefault(name =>
+                IsPhysical(name) && new PrinterSettings { PrinterName = name }.IsValid);
+            if (physical != null)
+                return physical;
+
+            throw new InvalidOperationException(
+                "چاپگر فیزیکی برای چاپ مستقیم ژتون روی این رایانه پیدا نشد.");
         }
 
         private static void EnsurePrinterIsValid(string printerName)

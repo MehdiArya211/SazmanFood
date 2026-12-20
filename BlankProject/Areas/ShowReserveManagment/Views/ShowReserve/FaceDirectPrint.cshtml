@@ -1,0 +1,196 @@
+@model List<DTO.Entities.FoodReservation.WeeklyFoodReserveDTO>
+@using System.Globalization
+@{
+    Layout = null;
+    var persianCalendar = new PersianCalendar();
+    var printUserName = ViewBag.PrintUserName as string ?? "-";
+    var previewSeconds = ViewBag.PreviewSeconds is int seconds ? Math.Clamp(seconds, 1, 300) : 1;
+    var logoutUrl = ViewBag.LogoutUrl as string ?? "/Authentication/Logout";
+    var qrImages = ViewBag.DeliveryQrImages as IReadOnlyDictionary<long, string>;
+    var fontBase = $"{Context.Request.Scheme}://{Context.Request.Host}{Context.Request.PathBase}/assets/fonts/";
+}
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>پیش‌نمایش چاپ ژتون</title>
+    <style>
+        @@font-face {
+            font-family: 'IRANSansFaNum';
+            src: local('IRANSansFaNum'), local('IRANSans Fanum'), local('IRANSans(FaNum)'),
+                 url('@(fontBase)IRANSansFaNum.woff2') format('woff2'),
+                 url('@(fontBase)IRANSansFaNum.woff') format('woff'),
+                 url('@(fontBase)IRANSansFaNum.ttf') format('truetype');
+            font-weight: normal;
+            font-style: normal;
+            font-display: swap;
+        }
+        * { box-sizing: border-box; }
+        html, body { margin: 0; height: 100%; }
+        body {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 22px;
+            background: rgba(18, 42, 36, .46);
+            color: #16342c;
+            font-family: 'IRANSansFaNum', IRANSans, Tahoma, Arial, sans-serif;
+        }
+        .preview-dialog {
+            width: min(460px, 100%);
+            max-height: calc(100vh - 44px);
+            overflow: auto;
+            padding: 28px 26px 26px;
+            border-radius: 24px;
+            background: #fff;
+            box-shadow: 0 24px 60px rgba(22, 48, 42, .22);
+            text-align: center;
+            animation: preview-in .22s ease;
+        }
+        .preview-icon {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 72px;
+            height: 72px;
+            margin: 0 auto 12px;
+            border-radius: 50%;
+            background: #eaf7f1;
+        }
+        .preview-kicker {
+            margin: 0 0 6px;
+            color: #16846e;
+            font-size: 15px;
+            font-weight: 800;
+        }
+        .preview-title {
+            margin: 0 0 18px;
+            font-size: clamp(22px, 3vw, 30px);
+            font-weight: 800;
+            line-height: 1.6;
+        }
+        .ticket {
+            margin: 0 auto 12px;
+            padding: 12px;
+            border: 2px solid #16846e;
+            border-radius: 16px;
+            background: #fff;
+            box-shadow: inset 0 0 0 4px #f3faf7;
+            text-align: right;
+        }
+        .ticket-number {
+            margin: 0 0 8px;
+            padding: 8px 8px 10px;
+            border-radius: 10px;
+            background: #16846e;
+            color: #fff;
+            text-align: center;
+        }
+        .ticket-number span {
+            display: block;
+            font-size: 13px;
+            font-weight: 800;
+        }
+        .ticket-number strong {
+            display: block;
+            margin-top: 2px;
+            font-size: 34px;
+            line-height: 1.15;
+            direction: ltr;
+        }
+        .ticket p {
+            display: flex;
+            justify-content: space-between;
+            gap: 12px;
+            margin: 0;
+            padding: 6px 4px;
+            border-bottom: 1px dotted #d5ebe4;
+            font-size: 16px;
+            line-height: 1.6;
+        }
+        .ticket p:last-of-type { border-bottom: 0; }
+        .ticket p span { color: #5d786f; }
+        .ticket p b { font-weight: 800; }
+        .ticket-qr {
+            margin-top: 8px;
+            padding-top: 8px;
+            border-top: 1px dashed #9dcec0;
+            text-align: center;
+        }
+        .ticket-qr img {
+            width: 112px;
+            height: 112px;
+            border-radius: 8px;
+            background: #fff;
+        }
+        .ticket-qr small {
+            display: block;
+            margin-top: 4px;
+            color: #4d6b62;
+            font-size: 12px;
+        }
+        .preview-note {
+            margin: 8px 0 0;
+            color: #4d6b62;
+            font-size: 14px;
+            line-height: 1.8;
+        }
+        @@keyframes preview-in {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: none; }
+        }
+        @@media (prefers-reduced-motion: reduce) {
+            .preview-dialog { animation: none; }
+        }
+    </style>
+</head>
+<body>
+    <div class="preview-dialog" role="dialog" aria-modal="true" aria-label="پیش‌نمایش چاپ ژتون">
+        <div class="preview-icon" aria-hidden="true">
+            <svg width="36" height="36" viewBox="0 0 24 24" fill="none">
+                <path d="M7 8V4h10v4" stroke="#16846e" stroke-width="1.8" stroke-linejoin="round"/>
+                <path d="M7 16H5.5A1.5 1.5 0 0 1 4 14.5v-4A1.5 1.5 0 0 1 5.5 9h13A1.5 1.5 0 0 1 20 10.5v4a1.5 1.5 0 0 1-1.5 1.5H17" stroke="#16846e" stroke-width="1.8" stroke-linejoin="round"/>
+                <path d="M7 13h10v7H7v-7Z" stroke="#16846e" stroke-width="1.8" stroke-linejoin="round"/>
+            </svg>
+        </div>
+        <p class="preview-kicker">چاپ ژتون</p>
+        <h1 class="preview-title">پیش‌نمایش چاپ</h1>
+        @foreach (var item in Model)
+        {
+            var foodDate = item.Date;
+            var persianDate =
+                $"{persianCalendar.GetYear(foodDate)}/" +
+                $"{persianCalendar.GetMonth(foodDate):00}/" +
+                $"{persianCalendar.GetDayOfMonth(foodDate):00}";
+            var qrImage = qrImages != null && qrImages.TryGetValue(item.FoodReserveDetaileId, out var image)
+                ? image
+                : null;
+            <article class="ticket">
+                <div class="ticket-number">
+                    <span>شماره ژتون</span>
+                    <strong>@(item.TicketNumber?.ToString() ?? "-")</strong>
+                </div>
+                <p><span>نام</span><b>@printUserName</b></p>
+                <p><span>تاریخ</span><b>@persianDate</b></p>
+                <p><span>روز هفته</span><b>@item.DayTitle</b></p>
+                <p><span>وعده</span><b>@item.MealTitle</b></p>
+                <p><span>غذا</span><b>@item.MainFood</b></p>
+                @if (!string.IsNullOrWhiteSpace(qrImage))
+                {
+                    <div class="ticket-qr">
+                        <img alt="QR ثبت تحویل غذا" src="data:image/png;base64,@qrImage" />
+                        <small>برای ثبت تحویل غذا اسکن شود</small>
+                    </div>
+                }
+            </article>
+        }
+        <p class="preview-note" role="status">این صفحه فقط برای نمایش است و پس از پایان زمان تنظیم‌شده بسته می‌شود.</p>
+    </div>
+    <script>
+        window.setTimeout(function () {
+            window.location.assign(@Html.Raw(System.Text.Json.JsonSerializer.Serialize(logoutUrl)));
+        }, @previewSeconds * 1000);
+    </script>
+</body>
+</html>

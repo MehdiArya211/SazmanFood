@@ -92,5 +92,20 @@ namespace BLL.Interface
         LoginPageMessageDTO GetLoginPageMessage(bool faceLogin);
         BaseResult SaveLoginPageMessage(bool faceLogin, LoginPageMessageDTO message);
 
+        /// <summary>
+        /// متن مودال ورود با چهره وقتی ژتون وعده قبلاً چاپ شده است.
+        /// </summary>
+        string GetFaceAlreadyReceivedTicketMessage();
+        BaseResult SaveFaceAlreadyReceivedTicketMessage(string message);
+
+        string GetFaceNoCurrentMealReservationMessage();
+        BaseResult SaveFaceNoCurrentMealReservationMessage(string message);
+
+        /// <summary>
+        /// تنظیمات اتصال به API نرم‌افزار تخلیه برای ثبت پرسنل از عکس پرسنلی.
+        /// </summary>
+        DataExtractionApiSettingsDTO GetDataExtractionApiSettings();
+        BaseResult SaveDataExtractionApiSettings(DataExtractionApiSettingsDTO settings);
+
     }
 }

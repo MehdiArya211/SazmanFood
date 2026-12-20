@@ -8,46 +8,123 @@
     var placeholder = document.getElementById('pp-photo-placeholder');
     var message = document.getElementById('pp-photo-status');
     var fileName = document.getElementById('pp-filename');
-    var selectedExtension = '', objectUrl = null, ready = false, submitting = false;
+    var existingSrc = preview.getAttribute('data-existing-src') || '';
+    var existingName = preview.getAttribute('data-existing-name') || '';
+    var picker = input.closest('.pp-photo-picker');
+    var selectedExtension = '', objectUrl = null, ready = !!existingSrc, submitting = false, usingExisting = !!existingSrc;
     function normalize(value) {
         return value.replace(/[۰-۹]/g, function (n) { return String('۰۱۲۳۴۵۶۷۸۹'.indexOf(n)); })
             .replace(/[٠-٩]/g, function (n) { return String('٠١٢٣٤٥٦٧٨٩'.indexOf(n)); }).trim();
     }
+    function setPhotoStatus(text, isError) {
+        message.textContent = text || '';
+        message.classList.toggle('pp-photo-status-error', !!isError && !!text);
+        message.hidden = !text;
+        if (picker) picker.classList.toggle('is-invalid', !!isError && !!text);
+    }
     function updateName() {
         code.value = normalize(code.value);
-        fileName.textContent = /^[0-9]{1,20}$/.test(code.value) && selectedExtension ? code.value + selectedExtension : 'کد پرسنلی + پسوند عکس';
+        if (usingExisting && existingName) {
+            fileName.textContent = existingName;
+            return;
+        }
+        fileName.textContent = /^[0-9]{1,20}$/.test(code.value) && selectedExtension ? code.value + selectedExtension : (existingName || 'کد پرسنلی + پسوند عکس');
+    }
+    function showExistingPhoto(error) {
+        if (objectUrl) URL.revokeObjectURL(objectUrl);
+        objectUrl = null; selectedExtension = '';
+        input.value = ''; input.setCustomValidity('');
+        if (existingSrc) {
+            usingExisting = true; ready = true;
+            preview.onload = null; preview.onerror = null;
+            preview.src = existingSrc; preview.hidden = false; placeholder.hidden = true;
+            setPhotoStatus(error || 'عکس فعلی شما نمایش داده شده است.', !!error);
+        } else {
+            usingExisting = false; ready = false;
+            preview.removeAttribute('src'); preview.hidden = true; placeholder.hidden = false;
+            setPhotoStatus(error || '', !!error);
+        }
+        updateName();
     }
     function resetPhoto(error) {
-        if (objectUrl) URL.revokeObjectURL(objectUrl);
-        objectUrl = null; ready = false; selectedExtension = '';
-        preview.removeAttribute('src'); preview.hidden = true; placeholder.hidden = false;
-        input.value = ''; input.setCustomValidity('');
-        message.textContent = error || ''; updateName();
+        showExistingPhoto(error);
     }
     code.addEventListener('input', updateName);
     code.addEventListener('blur', updateName);
-    input.addEventListener('change', function () {
-        var photo = input.files[0];
-        if (!photo) { resetPhoto(); return; }
-        var extension = /\.(jpe?g|png|webp)$/i.exec(photo.name);
-        if (!extension || photo.size <= 0 || photo.size > 5 * 1024 * 1024) {
-            resetPhoto('عکس JPG، PNG یا WebP با حجم حداکثر ۵ مگابایت انتخاب کنید.'); return;
-        }
+    var minBytes = 30 * 1024;
+    var maxBytes = 800 * 1024;
+    function isLandscape(width, height) { return width > height; }
+    function showSelectedPreview(photo, extensionMatch) {
         if (objectUrl) URL.revokeObjectURL(objectUrl);
-        ready = false;
-        selectedExtension = extension[1].toLowerCase() === 'jpeg' ? '.jpg' : '.' + extension[1].toLowerCase();
+        ready = false; usingExisting = false;
+        selectedExtension = extensionMatch[1].toLowerCase() === 'jpeg' ? '.jpg' : '.' + extensionMatch[1].toLowerCase();
         objectUrl = URL.createObjectURL(photo);
         var currentUrl = objectUrl;
         preview.onload = function () {
             if (currentUrl !== objectUrl) return;
             if (!preview.naturalWidth || !preview.naturalHeight) { resetPhoto('عکس قابل نمایش نیست.'); return; }
             ready = true; preview.hidden = false; placeholder.hidden = true;
-            message.textContent = 'عکس آمادهٔ ثبت است؛ پیش‌نمایش و نام فایل را بررسی کنید.';
+            setPhotoStatus('عکس جدید آمادهٔ ثبت است؛ پیش‌نمایش و نام فایل را بررسی کنید.', false);
             updateName();
         };
         preview.onerror = function () { if (currentUrl === objectUrl) resetPhoto('فایل انتخاب‌شده یک عکس قابل نمایش نیست.'); };
         preview.src = currentUrl;
-        message.textContent = 'در حال آماده‌سازی پیش‌نمایش…'; updateName();
+        setPhotoStatus('در حال آماده‌سازی پیش‌نمایش…', false); updateName();
+    }
+    function rejectIfLandscape(width, height, photo, extensionMatch) {
+        if (isLandscape(width, height)) {
+            resetPhoto('عکس نباید افقی باشد؛ لطفاً عکس عمودی (پرتره) انتخاب کنید.');
+            return true;
+        }
+        showSelectedPreview(photo, extensionMatch);
+        return false;
+    }
+    input.addEventListener('change', function () {
+        var photo = input.files[0];
+        if (!photo) { showExistingPhoto(); return; }
+        var extension = /\.(jpe?g|png|webp)$/i.exec(photo.name);
+        if (!extension) {
+            resetPhoto('فقط عکس JPG، PNG یا WebP پذیرفته می‌شود.'); return;
+        }
+        if (photo.size < minBytes) {
+            resetPhoto('حجم عکس کمتر از ۳۰ کیلوبایت است؛ عکس بزرگ‌تری انتخاب کنید.'); return;
+        }
+        if (photo.size > maxBytes) {
+            resetPhoto('حجم عکس بیشتر از ۸۰۰ کیلوبایت است؛ عکس کوچک‌تری انتخاب کنید.'); return;
+        }
+        setPhotoStatus('در حال بررسی عکس…', false);
+        // Phone photos are often stored landscape with EXIF rotation; use oriented size when available.
+        if (typeof createImageBitmap === 'function') {
+            createImageBitmap(photo, { imageOrientation: 'from-image' }).then(function (bitmap) {
+                var width = bitmap.width, height = bitmap.height;
+                bitmap.close();
+                rejectIfLandscape(width, height, photo, extension);
+            }).catch(function () {
+                var probe = new Image();
+                var probeUrl = URL.createObjectURL(photo);
+                probe.onload = function () {
+                    URL.revokeObjectURL(probeUrl);
+                    rejectIfLandscape(probe.naturalWidth, probe.naturalHeight, photo, extension);
+                };
+                probe.onerror = function () {
+                    URL.revokeObjectURL(probeUrl);
+                    resetPhoto('فایل انتخاب‌شده یک عکس قابل نمایش نیست.');
+                };
+                probe.src = probeUrl;
+            });
+            return;
+        }
+        var probe = new Image();
+        var probeUrl = URL.createObjectURL(photo);
+        probe.onload = function () {
+            URL.revokeObjectURL(probeUrl);
+            rejectIfLandscape(probe.naturalWidth, probe.naturalHeight, photo, extension);
+        };
+        probe.onerror = function () {
+            URL.revokeObjectURL(probeUrl);
+            resetPhoto('فایل انتخاب‌شده یک عکس قابل نمایش نیست.');
+        };
+        probe.src = probeUrl;
     });
     form.addEventListener('submit', function (event) {
         updateName();
@@ -56,7 +133,7 @@
         });
         if (submitting || !form.reportValidity() || !ready) {
             event.preventDefault();
-            if (!ready) message.textContent = 'ابتدا یک عکس معتبر انتخاب کنید و منتظر نمایش پیش‌نمایش بمانید.';
+            if (!ready) setPhotoStatus('ابتدا یک عکس معتبر انتخاب کنید و منتظر نمایش پیش‌نمایش بمانید.', true);
             return;
         }
         submitting = true;
@@ -64,6 +141,12 @@
         button.disabled = true; button.textContent = 'در حال ثبت…';
         document.getElementById('pp-save-status').textContent = 'لطفاً تا پایان ثبت صبر کنید.';
     });
+    if (existingSrc) {
+        preview.hidden = false;
+        placeholder.hidden = true;
+        ready = true;
+        usingExisting = true;
+    }
     updateName();
     }
     document.querySelectorAll('.pp-delete-form').forEach(function (deleteForm) {

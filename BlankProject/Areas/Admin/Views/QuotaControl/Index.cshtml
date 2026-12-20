@@ -22,6 +22,9 @@
     var isEnabled = ViewBag.FreeReservationEnabled == true;
     var passwordMessage = ViewBag.PasswordLoginMessage as LoginPageMessageDTO ?? new LoginPageMessageDTO();
     var faceMessage = ViewBag.FaceLoginMessage as LoginPageMessageDTO ?? new LoginPageMessageDTO();
+    var faceAlreadyReceivedMessage = ViewBag.FaceAlreadyReceivedTicketMessage as string ?? "";
+    var faceNoReservationMessage = ViewBag.FaceNoCurrentMealReservationMessage as string ?? "";
+    var dataExtractionApi = ViewBag.DataExtractionApiSettings as DataExtractionApiSettingsDTO ?? new DataExtractionApiSettingsDTO();
     var systemSettings = ViewBag.SystemSettings as IEnumerable<Constant> ?? Enumerable.Empty<Constant>();
 }
 
@@ -441,6 +444,9 @@
             <a href="#food-timing-settings"><i class="material-icons" aria-hidden="true">restaurant</i><span>رزرو و ژتون</span></a>
             <a href="#support-chat-settings"><i class="material-icons" aria-hidden="true">support_agent</i><span>پشتیبانی آنلاین</span></a>
             <a href="#login-page-settings"><i class="material-icons" aria-hidden="true">message</i><span>پیام‌های ورود</span></a>
+            <a href="#face-received-message-settings"><i class="material-icons" aria-hidden="true">confirmation_number</i><span>پیام ژتون</span></a>
+            <a href="#face-no-reservation-message-settings"><i class="material-icons" aria-hidden="true">no_meals</i><span>پیام بدون رزرو</span></a>
+            <a href="#data-extraction-api-settings"><i class="material-icons" aria-hidden="true">devices</i><span>نرم‌افزار تخلیه</span></a>
             <a href="@Url.Action("PrinterDiagnostics", "QuotaControl", new { area = "Admin" })"><i class="material-icons" aria-hidden="true">print</i><span>عیب‌یابی چاپگر</span></a>
         </nav>
         <div class="quota-policy-card" id="quota-policy-settings">
@@ -660,7 +666,16 @@
                     <label for="faceLogoutDelaySeconds" class="timing-help">چند ثانیه پس از بسته‌شدن پنجره چاپ خارج شود؟</label>
                     <input id="faceLogoutDelaySeconds" name="FaceLogoutDelaySeconds" type="number" min="0" max="300"
                            class="timing-time-input" value="@timing.FaceLogoutDelaySeconds" />
-                    <p class="timing-help">عدد صفر یعنی خروج بلافاصله انجام شود. مقدار مجاز: ۰ تا ۳۰۰ ثانیه.</p>
+                    <p class="timing-help">عدد صفر یعنی خروج بلافاصله انجام شود. مقدار مجاز: ۰ تا ۳۰۰ ثانیه. اگر نمایش مودال روشن باشد، پیش‌نمایش به همین مدت دیده می‌شود.</p>
+                    <label style="display:flex;align-items:center;gap:8px;margin-top:12px;cursor:pointer">
+                        <input type="checkbox" id="faceAutoPrintAfterLogin" name="FaceAutoPrintAfterLogin" value="true" checked="@timing.FaceAutoPrintAfterLogin" />
+                        چاپ خودکار پس از ورود با چهره
+                    </label>
+                    <p class="timing-help">اگر روشن باشد، بعد از ورود با چهره ژتون وعدهٔ جاری مستقیم چاپ می‌شود و صفحهٔ رزرو ساخته نمی‌شود.</p>
+                    <label style="display:flex;align-items:center;gap:8px;margin-top:12px;cursor:pointer">
+                        <input type="checkbox" id="showPrintPreviewModal" name="ShowPrintPreviewModal" value="true" checked="@timing.ShowPrintPreviewModal" />
+                        مودال پیش نمایش چاپ
+                    </label>
                 </section>
                 <section class="timing-section">
                     <h4>پیام نتیجهٔ رزرو</h4>
@@ -878,6 +893,60 @@
                 }
             </div>
         </div>
+        <div class="timing-card" id="face-received-message-settings">
+            <h3><i class="material-icons" aria-hidden="true">confirmation_number</i> پیام ژتون دریافت‌شده</h3>
+            <p class="timing-intro">این متن پس از ورود با چهره نشان داده می‌شود، وقتی ژتون همان وعده قبلاً چاپ شده باشد. اندازه و رنگ نمایش ثابت است تا در سالن خوانا بماند.</p>
+            <form id="face-received-message-form" method="post"
+                  action="@Url.Action("SaveFaceAlreadyReceivedMessage", "QuotaControl", new { area = "Admin" })">
+                @Html.AntiForgeryToken()
+                <label for="face-received-message">متن پیام</label>
+                <textarea id="face-received-message" name="message" class="form-control" rows="3" maxlength="270" required>@faceAlreadyReceivedMessage</textarea>
+                <p class="timing-help">بین ۲ تا ۲۷۰ نویسه. با هر بار ذخیره، متن بعدی که فردِ دارای ژتونِ چاپ‌شده می‌بیند عوض می‌شود.</p>
+                <button type="submit" class="btn btn-info" id="face-received-message-save">ذخیره متن پیام</button>
+                <div id="face-received-message-notice" class="timing-notice" role="status"></div>
+            </form>
+        </div>
+        <div class="timing-card" id="face-no-reservation-message-settings">
+            <h3><i class="material-icons" aria-hidden="true">no_meals</i> پیام نبود رزرو وعده جاری</h3>
+            <p class="timing-intro">این متن پس از ورود با چهره نشان داده می‌شود، وقتی برای وعدهٔ جاری غذایی رزرو نشده باشد. در این حالت صفحهٔ رزرو ساخته نمی‌شود و پس از چند ثانیه خروج انجام می‌شود.</p>
+            <form id="face-no-reservation-message-form" method="post"
+                  action="@Url.Action("SaveFaceNoCurrentMealReservationMessage", "QuotaControl", new { area = "Admin" })">
+                @Html.AntiForgeryToken()
+                <label for="face-no-reservation-message">متن پیام</label>
+                <textarea id="face-no-reservation-message" name="message" class="form-control" rows="3" maxlength="270" required>@faceNoReservationMessage</textarea>
+                <p class="timing-help">بین ۲ تا ۲۷۰ نویسه. اندازه و رنگ نمایش ثابت است تا در سالن خوانا بماند.</p>
+                <button type="submit" class="btn btn-info" id="face-no-reservation-message-save">ذخیره متن پیام</button>
+                <div id="face-no-reservation-message-notice" class="timing-notice" role="status"></div>
+            </form>
+        </div>
+        <div class="timing-card" id="data-extraction-api-settings">
+            <h3><i class="material-icons" aria-hidden="true">devices</i> اتصال به نرم‌افزار تخلیه</h3>
+            <p class="timing-intro">پس از ثبت عکس پرسنل در سامانه تغذیه، مشخصات و عکس روی چارت «پرسنل تغذیه» در نرم‌افزار مدیریت یکپارچه دستگاه‌ها ثبت می‌شود. اگر چارت نباشد، ساخته می‌شود.</p>
+            <form id="data-extraction-api-form" method="post"
+                  action="@Url.Action("SaveDataExtractionApiSettings", "QuotaControl", new { area = "Admin" })">
+                @Html.AntiForgeryToken()
+                <div class="wizard-fields">
+                    <div class="wizard-message-card">
+                        <h4>آدرس پایه (BaseUrl)</h4>
+                        <label for="data-extraction-base-url">مثال: http://192.168.1.200:7113</label>
+                        <input id="data-extraction-base-url" name="BaseUrl" type="url" class="form-control" maxlength="300"
+                               value="@dataExtractionApi.BaseUrl" placeholder="http://host:port" required />
+                        <p class="timing-help">فقط ریشهٔ API؛ مسیرهایی مثل Api/V1 به‌صورت خودکار اضافه می‌شوند.</p>
+                    </div>
+                    <div class="wizard-message-card">
+                        <h4>حساب ورود API</h4>
+                        <label for="data-extraction-username">نام کاربری</label>
+                        <input id="data-extraction-username" name="Username" type="text" class="form-control" maxlength="100"
+                               value="@dataExtractionApi.Username" autocomplete="username" required />
+                        <label for="data-extraction-password">رمز عبور</label>
+                        <input id="data-extraction-password" name="Password" type="password" class="form-control" maxlength="100"
+                               value="@dataExtractionApi.Password" autocomplete="current-password" required />
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-info" id="data-extraction-api-save" style="margin-top:15px">ذخیره تنظیمات اتصال</button>
+                <div id="data-extraction-api-notice" class="timing-notice" role="status"></div>
+            </form>
+        </div>
     </div>
 </div>
 
@@ -907,7 +976,10 @@
                 'general-system-settings': 'تماس، رمز عبور و امنیت حساب',
                 'initial-personnel-login': 'ساخت حساب‌های جاافتاده',
                 'food-timing-settings': 'مهلت رزرو، وعده‌ها و چاپ ژتون',
-                'login-page-settings': 'متن و ظاهر پیام‌های ورود'
+                'login-page-settings': 'متن و ظاهر پیام‌های ورود',
+                'face-received-message-settings': 'پیام ژتون قبلاً دریافت‌شده در ورود با چهره',
+                'face-no-reservation-message-settings': 'پیام نبود رزرو وعده جاری در ورود با چهره',
+                'data-extraction-api-settings': 'آدرس و حساب اتصال به نرم‌افزار تخلیه'
             };
             panels.forEach(function (panel) {
                 var heading = panel.querySelector('h2, h3');
@@ -1150,6 +1222,81 @@
                     } finally { button.disabled = false; }
                 });
             });
+            const receivedMessageForm = document.getElementById('face-received-message-form');
+            if (receivedMessageForm) {
+                receivedMessageForm.addEventListener('submit', async function (event) {
+                    event.preventDefault();
+                    const button = document.getElementById('face-received-message-save');
+                    const notice = document.getElementById('face-received-message-notice');
+                    button.disabled = true;
+                    notice.className = 'timing-notice';
+                    try {
+                        const response = await fetch(receivedMessageForm.action, {
+                            method: 'POST', credentials: 'same-origin', body: new FormData(receivedMessageForm)
+                        });
+                        const result = await response.json();
+                        if (!response.ok || !(result.status ?? result.Status))
+                            throw new Error(result.message || result.Message || 'ذخیره انجام نشد.');
+                        notice.className = 'timing-notice success';
+                        notice.textContent = result.message || result.Message;
+                    } catch (error) {
+                        notice.className = 'timing-notice error';
+                        notice.textContent = error.message || 'خطای ارتباط با سرور';
+                    } finally {
+                        button.disabled = false;
+                    }
+                });
+            }
+            const noReservationMessageForm = document.getElementById('face-no-reservation-message-form');
+            if (noReservationMessageForm) {
+                noReservationMessageForm.addEventListener('submit', async function (event) {
+                    event.preventDefault();
+                    const button = document.getElementById('face-no-reservation-message-save');
+                    const notice = document.getElementById('face-no-reservation-message-notice');
+                    button.disabled = true;
+                    notice.className = 'timing-notice';
+                    try {
+                        const response = await fetch(noReservationMessageForm.action, {
+                            method: 'POST', credentials: 'same-origin', body: new FormData(noReservationMessageForm)
+                        });
+                        const result = await response.json();
+                        if (!response.ok || !(result.status ?? result.Status))
+                            throw new Error(result.message || result.Message || 'ذخیره انجام نشد.');
+                        notice.className = 'timing-notice success';
+                        notice.textContent = result.message || result.Message;
+                    } catch (error) {
+                        notice.className = 'timing-notice error';
+                        notice.textContent = error.message || 'خطای ارتباط با سرور';
+                    } finally {
+                        button.disabled = false;
+                    }
+                });
+            }
+            const dataExtractionForm = document.getElementById('data-extraction-api-form');
+            if (dataExtractionForm) {
+                dataExtractionForm.addEventListener('submit', async function (event) {
+                    event.preventDefault();
+                    const button = document.getElementById('data-extraction-api-save');
+                    const notice = document.getElementById('data-extraction-api-notice');
+                    button.disabled = true;
+                    notice.className = 'timing-notice';
+                    try {
+                        const response = await fetch(dataExtractionForm.action, {
+                            method: 'POST', credentials: 'same-origin', body: new FormData(dataExtractionForm)
+                        });
+                        const result = await response.json();
+                        if (!response.ok || !(result.status ?? result.Status))
+                            throw new Error(result.message || result.Message || 'ذخیره انجام نشد.');
+                        notice.className = 'timing-notice success';
+                        notice.textContent = result.message || result.Message;
+                    } catch (error) {
+                        notice.className = 'timing-notice error';
+                        notice.textContent = error.message || 'خطای ارتباط با سرور';
+                    } finally {
+                        button.disabled = false;
+                    }
+                });
+            }
             const timingSave = document.getElementById('food-timing-save');
             const timingNotice = document.getElementById('food-timing-notice');
             const printEnabled = document.getElementById('printTimeEnabled');

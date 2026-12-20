@@ -81,6 +81,26 @@ namespace Domain.Enums
         [Description("خروج خودکار پس از بی‌فعالیتی")]
         IdleSessionPolicy = 11,
 
+        [CustomDataType(Type = CustomDataType.String, Max = 300)]
+        [Description("پیام ژتون دریافت‌شده در ورود با چهره")]
+        FaceAlreadyReceivedTicketMessage = 12,
+
+        [CustomDataType(Type = CustomDataType.String, Max = 300)]
+        [Description("آدرس پایه API نرم‌افزار تخلیه (مدیریت یکپارچه دستگاه‌ها)")]
+        DataExtractionApiBaseUrl = 13,
+
+        [CustomDataType(Type = CustomDataType.String, Max = 100)]
+        [Description("نام کاربری API نرم‌افزار تخلیه")]
+        DataExtractionApiUsername = 14,
+
+        [CustomDataType(Type = CustomDataType.String, Max = 100)]
+        [Description("رمز عبور API نرم‌افزار تخلیه")]
+        DataExtractionApiPassword = 15,
+
+        [CustomDataType(Type = CustomDataType.String, Max = 300)]
+        [Description("پیام نبود رزرو وعده جاری در ورود با چهره")]
+        FaceNoCurrentMealReservationMessage = 16,
+
     }
 
 

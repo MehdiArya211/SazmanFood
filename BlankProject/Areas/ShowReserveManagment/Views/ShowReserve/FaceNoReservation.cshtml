@@ -1,0 +1,136 @@
+@{
+    Layout = null;
+    var message = ViewBag.Message as string ?? "برای وعدهٔ جاری غذا رزرو نکرده‌اید.";
+    var personName = ViewBag.PersonName as string;
+    var personCode = ViewBag.PersonCode as string;
+    var previewSeconds = ViewBag.PreviewSeconds is int seconds ? Math.Clamp(seconds, 0, 300) : 0;
+    var logoutUrl = ViewBag.LogoutUrl as string ?? "/Authentication/Logout";
+    var fontBase = $"{Context.Request.Scheme}://{Context.Request.Host}{Context.Request.PathBase}/assets/fonts/";
+}
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>رزرو غذا</title>
+    <link href="~/assets/css/googleapis.css?materialIcon" rel="stylesheet" />
+    <style>
+        @@font-face {
+            font-family: 'IRANSansFaNum';
+            src: local('IRANSansFaNum'), local('IRANSans Fanum'), local('IRANSans(FaNum)'),
+                 url('@(fontBase)IRANSansFaNum.woff2') format('woff2'),
+                 url('@(fontBase)IRANSansFaNum.woff') format('woff'),
+                 url('@(fontBase)IRANSansFaNum.ttf') format('truetype');
+            font-weight: normal;
+            font-style: normal;
+            font-display: swap;
+        }
+        * { box-sizing: border-box; }
+        html, body { margin: 0; height: 100%; }
+        body {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 22px;
+            background: rgba(18, 42, 36, .46);
+            color: #16342c;
+            font-family: 'IRANSansFaNum', IRANSans, Tahoma, Arial, sans-serif;
+        }
+        .face-received-dialog {
+            width: min(560px, 100%);
+            padding: 34px 32px 28px;
+            border-radius: 24px;
+            background: #fff;
+            box-shadow: 0 24px 60px rgba(22, 48, 42, .22);
+            text-align: center;
+        }
+        .face-received-icon {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 78px;
+            height: 78px;
+            margin: 0 auto 14px;
+            border-radius: 50%;
+            background: #fff4e8;
+            color: #c26a1a;
+        }
+        .face-received-icon .material-icons { font-size: 40px; }
+        .face-received-kicker { margin: 0 0 10px; color: #c26a1a; font-size: 15px; font-weight: 800; }
+        .face-person {
+            margin: 0 0 18px;
+            padding: 14px 16px;
+            border-radius: 16px;
+            background: #fff8f0;
+            border: 1px solid #f0dcc4;
+        }
+        .face-person-name {
+            margin: 0;
+            font-size: clamp(22px, 3vw, 28px);
+            font-weight: 800;
+            line-height: 1.5;
+            color: #16342c;
+        }
+        .face-person-code {
+            margin: 6px 0 0;
+            font-size: 17px;
+            font-weight: 700;
+            color: #6b5848;
+        }
+        .face-received-text {
+            margin: 0;
+            font-size: clamp(24px, 3.4vw, 34px);
+            font-weight: 800;
+            line-height: 1.85;
+            white-space: pre-wrap;
+        }
+        .face-received-close {
+            min-width: 180px;
+            min-height: 56px;
+            margin-top: 26px;
+            padding: 10px 28px;
+            border: 0;
+            border-radius: 14px;
+            background: #16846e;
+            color: #fff;
+            font: 800 18px/1 'IRANSansFaNum', IRANSans, Tahoma, sans-serif;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+    <div class="face-received-dialog" role="dialog" aria-modal="true" aria-labelledby="face-no-reserve-title">
+        <div class="face-received-icon" aria-hidden="true"><i class="material-icons">no_meals</i></div>
+        <p class="face-received-kicker" id="face-no-reserve-title">رزرو وعده جاری</p>
+        @if (!string.IsNullOrWhiteSpace(personName) || !string.IsNullOrWhiteSpace(personCode))
+        {
+            <div class="face-person">
+                @if (!string.IsNullOrWhiteSpace(personName))
+                {
+                    <p class="face-person-name">@personName</p>
+                }
+                @if (!string.IsNullOrWhiteSpace(personCode))
+                {
+                    <p class="face-person-code">کد پرسنلی: @personCode</p>
+                }
+            </div>
+        }
+        <p class="face-received-text">@message</p>
+        <button type="button" class="face-received-close">متوجه شدم</button>
+    </div>
+    <script>
+        (function () {
+            var logoutUrl = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(logoutUrl));
+            var seconds = @previewSeconds;
+            var left = false;
+            function leave() {
+                if (left) return;
+                left = true;
+                window.location.assign(logoutUrl);
+            }
+            document.querySelector('.face-received-close').addEventListener('click', leave);
+            window.setTimeout(leave, seconds * 1000);
+        })();
+    </script>
+</body>
+</html>

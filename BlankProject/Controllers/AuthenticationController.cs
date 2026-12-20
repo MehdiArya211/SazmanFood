@@ -896,6 +896,7 @@ public class AuthenticationController : Controller
             enrollId,
             user.Id);
 
+        var autoPrintAfterLogin = ConstantManager.GetFoodTimingPolicy().FaceAutoPrintAfterLogin;
         try
         {
             var token = await Redis.db.SetLoginToken(user.Id);
@@ -906,7 +907,8 @@ public class AuthenticationController : Controller
             HttpContext.Session.SetUser(user);
             HttpContext.Session.SetString("VerifiedFaceLogin", "true");
             HttpContext.Session.SetString("LoginMethod", "Face");
-            HttpContext.Session.SetString("FaceMealInitialVisit", "1");
+            if (!autoPrintAfterLogin)
+                HttpContext.Session.SetString("FaceMealInitialVisit", "1");
         }
         catch (Exception ex)
         {
@@ -942,11 +944,15 @@ public class AuthenticationController : Controller
         }
 
         _logger.LogInformation(
-            "ورود بیومتریک: موفق؛ انتقال به رزرو غذا. UserId: {UserId}",
+            "ورود بیومتریک: موفق؛ انتقال به {Destination}. UserId: {UserId}",
+            autoPrintAfterLogin ? "چاپ ژتون" : "رزرو غذا",
             user.Id);
 
-        if (browserStatus) return Json(new { status = true, lookup = lookupOutcome, account = accountOutcome, personnelHttpStatus, lookupCodeLength, returnedCodeLength, traceId = HttpContext.TraceIdentifier, redirectUrl = Url.Action("Index", "Reserve", new { area = "ReserveManagment" }) });
-        return RedirectToAction("Index", "Reserve", new { area = "ReserveManagment" });
+        var destination = autoPrintAfterLogin
+            ? Url.Action("FaceDirectPrint", "ShowReserve", new { area = "ShowReserveManagment" })
+            : Url.Action("Index", "Reserve", new { area = "ReserveManagment" });
+        if (browserStatus) return Json(new { status = true, lookup = lookupOutcome, account = accountOutcome, personnelHttpStatus, lookupCodeLength, returnedCodeLength, traceId = HttpContext.TraceIdentifier, redirectUrl = destination });
+        return Redirect(destination);
     }
     #endregion
 

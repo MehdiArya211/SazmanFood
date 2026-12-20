@@ -8,6 +8,7 @@
     var printUserName = ViewBag.PrintUserName as string ?? "-";
     var logoutFaceAfterPrint = ViewBag.FaceLoginLogoutAfterPrint is bool logout && logout;
     var logoutDelaySeconds = ViewBag.FaceLoginLogoutDelaySeconds is int delay ? Math.Clamp(delay, 0, 300) : 0;
+    var fontBase = $"{Context.Request.Scheme}://{Context.Request.Host}{Context.Request.PathBase}/assets/fonts/";
 }
 
 <!DOCTYPE html>
@@ -19,12 +20,22 @@
     <meta name="food-ticket-document" content="ready" />
     <meta name="food-ticket-logout-delay" content="@logoutDelaySeconds" />
     <style>
+        @@font-face {
+            font-family: 'IRANSansFaNum';
+            src: local('IRANSansFaNum'), local('IRANSans Fanum'), local('IRANSans(FaNum)'),
+                 url('@(fontBase)IRANSansFaNum.woff2') format('woff2'),
+                 url('@(fontBase)IRANSansFaNum.woff') format('woff'),
+                 url('@(fontBase)IRANSansFaNum.ttf') format('truetype');
+            font-weight: normal;
+            font-style: normal;
+            font-display: swap;
+        }
         * { box-sizing: border-box; }
         html, body { margin: 0; padding: 0; }
         body {
             background: #eef1f4;
             color: #111;
-            font-family: Tahoma, Arial, sans-serif;
+            font-family: 'IRANSansFaNum', IRANSans, Tahoma, Arial, sans-serif;
             direction: rtl;
         }
         .print-toolbar {
@@ -47,7 +58,7 @@
             border-radius: 10px;
             background: #145844;
             color: #fff;
-            font: bold 14px Tahoma, sans-serif;
+            font: bold 14px 'IRANSansFaNum', IRANSans, Tahoma, sans-serif;
             cursor: pointer;
         }
         .tickets { padding: 16px 8px; display: flex; flex-direction: column; align-items: center; }
@@ -78,7 +89,7 @@
         }
         .ticket-number .value {
             display: inline-block;
-            font: bold 18pt Tahoma, Arial, sans-serif;
+            font: bold 18pt 'IRANSansFaNum', IRANSans, Tahoma, Arial, sans-serif;
             line-height: 1.2;
             direction: ltr;
             unicode-bidi: isolate;

@@ -1,4 +1,5 @@
 using BLL;
+using BLL.ReserveManagment;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Food.Areas.ReserveManagment.Controllers
@@ -11,13 +12,16 @@ namespace Food.Areas.ReserveManagment.Controllers
     public class TokenScanController : Controller
     {
         private readonly IQoutaPersonManager _qoutaPersonManager;
+        private readonly IFoodReserveManager _foodReserveManager;
         private readonly ILogger<TokenScanController> _logger;
 
         public TokenScanController(
             IQoutaPersonManager qoutaPersonManager,
+            IFoodReserveManager foodReserveManager,
             ILogger<TokenScanController> logger)
         {
             _qoutaPersonManager = qoutaPersonManager;
+            _foodReserveManager = foodReserveManager;
             _logger = logger;
         }
 
@@ -47,6 +51,18 @@ namespace Food.Areas.ReserveManagment.Controllers
             }
 
             return View(result);
+        }
+
+        [HttpGet]
+        [ResponseCache(Location = ResponseCacheLocation.None, NoStore = true)]
+        public IActionResult Ticket(long number, long id)
+        {
+            var result = _foodReserveManager.ConfirmPrintedTicket(id, number);
+            if (result.Status)
+                _logger.LogInformation("QR ژتون چاپ‌شده معتبر بود. DetailId: {DetailId}, TicketNumber: {TicketNumber}", id, number);
+            else
+                _logger.LogWarning("QR ژتون چاپ‌شده رد شد. DetailId: {DetailId}, TicketNumber: {TicketNumber}, Message: {Message}", id, number, result.Message);
+            return View("Use", result);
         }
     }
 }
