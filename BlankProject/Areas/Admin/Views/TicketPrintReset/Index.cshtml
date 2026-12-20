@@ -6,7 +6,7 @@
 }
 <div class="card" dir="rtl" style="padding:24px;border-radius:16px">
     <h3><i class="material-icons" aria-hidden="true">restore</i> ریست شمارنده چاپ ژتون</h3>
-    <p>فرد را پیدا کنید و شمارندهٔ ژتون روز و وعدهٔ موردنظر را ریست کنید. شماره ژتون، رزرو و وضعیت تحویل غذا حفظ می‌شوند.</p>
+    <p>فرد را پیدا کنید و شمارندهٔ ژتون روز و وعدهٔ موردنظر را ریست کنید. شماره ژتون و رزرو حفظ می‌شوند؛ تاریخ چاپ پاک می‌شود تا چاپ مجدد مجاز باشد.</p>
     @if (TempData["PrintResetSuccess"] is string success) { <p class="alert alert-success" role="status">@success</p> }
     @if (TempData["PrintResetError"] is string error) { <p class="alert alert-warning" role="alert">@error</p> }
     <form method="get" action="@Url.Action("Index")" style="display:flex;gap:12px">
@@ -36,7 +36,7 @@
             {
                 <tr><td>@ticket.Date.ToPersianDateTime().ToString().Split(' ')[0]</td><td>@ticket.Meal</td><td>@ticket.Food</td>
                     <td>@(ticket.TicketNumber?.ToString() ?? "—")</td><td>@ticket.PrintCount</td><td>
-                    @if (ticket.PrintCount > 0)
+                    @if (ticket.PrintCount > 0 || ticket.HasTicketDate)
                     {
                         <form asp-action="Reset" method="post" class="print-reset-form">
                             @Html.AntiForgeryToken()
@@ -47,7 +47,7 @@
                             <button type="submit" class="btn btn-warning btn-sm">ریست شمارنده و اجازه چاپ مجدد</button>
                         </form>
                     }
-                    else { <span>شمارنده صفر است</span> }
+                    else { <span>آماده چاپ مجدد</span> }
                     </td></tr>
             }
             </tbody>

@@ -91,6 +91,18 @@ namespace Food.Areas.ReserveManagment.Controllers
                 return RedirectToAction("FaceDirectPrint", "ShowReserve", new { area = "ShowReserveManagment" });
             }
 
+            if (!targetUserId.HasValue &&
+                HttpContext.Session.GetString("VerifiedFaceLogin") == "true" &&
+                _constantManager.GetFoodTimingPolicy().FaceCurrentMealEnabled)
+            {
+                var hasCurrent = Food.Areas.ShowReserveManagment.Controllers.ShowReserveController
+                    .HasReservationForCurrentMeal(
+                        _foodReserveManager, _constantManager, user.Id, out var currentMealCode);
+                if (currentMealCode != 0 && !hasCurrent)
+                    return RedirectToAction("FaceNoReservation", "ShowReserve",
+                        new { area = "ShowReserveManagment" });
+            }
+
             if (HttpContext.Session.GetString("VerifiedFaceLogin") == "true" &&
                 _constantManager.GetFoodTimingPolicy().FaceCurrentMealEnabled)
             { week = 0; day = 0; }

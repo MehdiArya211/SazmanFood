@@ -318,7 +318,13 @@ namespace Food.Areas.ShowReserveManagment.Controllers
                 if (resolved.AlreadyReceived)
                     return ReceivedTicketView();
                 if (resolved.Ids.Count == 0)
+                {
+                    if (!HasReservationForCurrentMeal(
+                            _foodReserveManager, _constantManager, user.Id, out var mealCode) &&
+                        mealCode != 0)
+                        return NoCurrentMealReservationView();
                     return RedirectToAction("Index", "Reserve", new { area = "ReserveManagment" });
+                }
                 ids = resolved.Ids;
             }
 
@@ -333,7 +339,12 @@ namespace Food.Areas.ShowReserveManagment.Controllers
                 TempData["Error"] = "ژتون این وعده برای چاپ پیدا نشد.";
                 return RedirectToAction("Index", "Reserve", new { area = "ReserveManagment" });
             }
-            if (printableItems.Any(item => item.PrintCount > 0))
+
+            var policy = _constantManager.GetFoodTimingPolicy();
+            var maxPrintCount = TicketPrintPrivilege.IsUnrestricted(user) ? int.MaxValue : policy.MaxPrintCount;
+            // هم‌تراز با سقف چاپ عادی: فقط وقتی همهٔ ژتون‌ها به سقف رسیده‌اند «قبلاً دریافت شده» است.
+            if (!TicketPrintPrivilege.IsUnrestricted(user) &&
+                printableItems.All(item => item.PrintCount >= maxPrintCount))
                 return ReceivedTicketView();
 
             var permittedIds = GetPrintableIds(user, printableItems);
@@ -342,9 +353,6 @@ namespace Food.Areas.ShowReserveManagment.Controllers
                 TempData["Error"] = "چاپ این ژتون اکنون مجاز نیست.";
                 return RedirectToAction("Index", "Reserve", new { area = "ReserveManagment" });
             }
-
-            var policy = _constantManager.GetFoodTimingPolicy();
-            var maxPrintCount = TicketPrintPrivilege.IsUnrestricted(user) ? int.MaxValue : policy.MaxPrintCount;
             var printAttempt = _foodReserveManager.RecordPrintAttempt(ids, user.Id, maxPrintCount);
             if (!printAttempt.Status || printAttempt.Model is not Dictionary<long, int> printCounts ||
                 ids.Any(id => !printCounts.ContainsKey(id)))
@@ -421,25 +429,82 @@ namespace Food.Areas.ShowReserveManagment.Controllers
                 Date = weekStart.AddDays(detail.Day.Code - 1)
             }).ToList();
             var permitted = GetPrintableIds(user, reservations);
-            var fresh = details
-                .Where(detail => detail.PrintCount == 0 && !detail.TicketDate.HasValue &&
-                    permitted.Contains(detail.Id))
+            // هم‌تراز با MaxPrintCount: هر ژتونی که هنوز زیر سقف و در بازهٔ مجاز چاپ باشد.
+            var printable = details
+                .Where(detail => permitted.Contains(detail.Id))
                 .Select(detail => detail.Id)
                 .ToHashSet();
-            if (fresh.Count > 0)
-                return (fresh, false);
+            if (printable.Count > 0)
+                return (printable, false);
 
-            var received = details.Count(detail => detail.PrintCount > 0 || detail.TicketDate.HasValue);
-            return (new HashSet<long>(), received == details.Count);
+            var maxPrintCount = TicketPrintPrivilege.IsUnrestricted(user) ? int.MaxValue : policy.MaxPrintCount;
+            var exhausted = details.Count(detail => detail.PrintCount >= maxPrintCount);
+            return (new HashSet<long>(), exhausted == details.Count);
         }
 
         private IActionResult ReceivedTicketView()
         {
             var policy = _constantManager.GetFoodTimingPolicy();
+            var user = HttpContext.Session.GetUser();
             ViewBag.Message = _constantManager.GetFaceAlreadyReceivedTicketMessage();
+            ViewBag.PersonName = user?.FullName;
+            ViewBag.PersonCode = user?.PersonCode?.ToString() ?? user?.Username;
             ViewBag.PreviewSeconds = Math.Clamp(policy.FaceLogoutDelaySeconds, 0, 300);
             ViewBag.LogoutUrl = Url.Action("Logout", "Authentication", new { area = "" });
             return View("FaceAlreadyReceived");
+        }
+
+        /// <summary>
+        /// ورود با چهره وقتی برای وعده جاری رزروی نیست — فقط مودال، بدون صفحه رزرو.
+        /// </summary>
+        [HttpGet]
+        public IActionResult FaceNoReservation()
+        {
+            if (HttpContext.Session.GetString("VerifiedFaceLogin") != "true")
+                return RedirectToAction("Index", "Reserve", new { area = "ReserveManagment" });
+
+            var user = HttpContext.Session.GetUser();
+            if (user == null)
+                return RedirectToAction("IndexZP", "Authentication", new { area = "" });
+
+            return NoCurrentMealReservationView();
+        }
+
+        private IActionResult NoCurrentMealReservationView()
+        {
+            HttpContext.Session.Remove("FaceMealInitialVisit");
+            HttpContext.Session.Remove(FaceDirectPrintSessionKey);
+            var policy = _constantManager.GetFoodTimingPolicy();
+            var user = HttpContext.Session.GetUser();
+            ViewBag.Message = _constantManager.GetFaceNoCurrentMealReservationMessage();
+            ViewBag.PersonName = user?.FullName;
+            ViewBag.PersonCode = user?.PersonCode?.ToString() ?? user?.Username;
+            ViewBag.PreviewSeconds = Math.Clamp(policy.FaceLogoutDelaySeconds, 0, 300);
+            ViewBag.LogoutUrl = Url.Action("Logout", "Authentication", new { area = "" });
+            return View("FaceNoReservation");
+        }
+
+        /// <summary>
+        /// آیا برای وعدهٔ جاری امروز رزروی دارد؟ mealCode=0 یعنی خارج از ساعت وعده.
+        /// </summary>
+        internal static bool HasReservationForCurrentMeal(
+            IFoodReserveManager foodReserveManager,
+            IConstantManager constantManager,
+            long userId,
+            out int mealCode)
+        {
+            var policy = constantManager.GetFoodTimingPolicy();
+            var now = FoodTimingRules.GetIranNow();
+            mealCode = policy.CurrentMealCode(now.TimeOfDay);
+            if (mealCode == 0)
+                return false;
+
+            var daysFromSaturday = (7 + (now.DayOfWeek - DayOfWeek.Saturday)) % 7;
+            var todayCode = daysFromSaturday + 1;
+            var currentMeal = mealCode;
+            return foodReserveManager.GetFoodReserveDetail(userId)
+                .Any(detail => detail.Day != null && detail.Meal != null &&
+                    detail.Day.Code == todayCode && detail.Meal.Code == currentMeal);
         }
 
         [HttpPost]

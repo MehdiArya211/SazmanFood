@@ -1,6 +1,12 @@
 (function () {
     'use strict';
     var pending = false;
+    function setStatus(status, message) {
+        if (!status) return;
+        status.textContent = message || '';
+        if (message) status.removeAttribute('hidden');
+        else status.setAttribute('hidden', '');
+    }
     window.FoodTicketPrint = {
         run: async function (form, ids, button, status, logoutUrl) {
             if (pending || !form || !ids || !ids.length) return;
@@ -8,13 +14,13 @@
             var oldLabel = button.textContent, frame = null, timer = null, completed = false, started = false;
             button.disabled = true;
             button.textContent = 'در حال آماده‌سازی چاپ…';
-            status.textContent = 'لطفاً تا ارسال ژتون به چاپگر صبر کنید.';
+            setStatus(status, 'لطفاً تا ارسال ژتون به چاپگر صبر کنید.');
             function fail(message) {
                 if (completed) return;
                 completed = true;
                 if (timer) window.clearTimeout(timer);
                 if (frame) frame.remove();
-                status.textContent = message;
+                setStatus(status, message);
                 button.disabled = false;
                 button.textContent = oldLabel;
                 pending = false;
@@ -54,7 +60,7 @@
                             if (completed) return;
                             completed = true;
                             if (timer) window.clearTimeout(timer);
-                            status.textContent = 'جریان چاپ پایان یافت؛ در حال خروج از سامانه…';
+                            setStatus(status, 'جریان چاپ پایان یافت؛ در حال خروج از سامانه…');
                             window.setTimeout(function () {
                                 if (frame) frame.remove();
                                 window.location.assign(logoutUrl);
@@ -70,7 +76,7 @@
                         timer = window.setTimeout(function () {
                             fail('پاسخ پایان چاپ از مرورگر دریافت نشد. قبل از تلاش دوباره، خروجی چاپگر و فعال بودن چاپ بی‌صدا را بررسی کنید.');
                         }, 120000);
-                        status.textContent = 'در حال چاپ با چاپگر همین دستگاه…';
+                        setStatus(status, 'در حال چاپ با چاپگر همین دستگاه…');
                         printWindow.focus();
                         printWindow.print();
                     } catch (_) { fail('مرورگر چاپ را شروع نکرد. تنظیم چاپ بی‌صدا و چاپگر پیش‌فرض این دستگاه را بررسی کنید.'); }

@@ -5,7 +5,8 @@ namespace Food.Services.PersonnelPhotos;
 
 public sealed class PersonnelPhotoStore
 {
-    public const long MaxPhotoBytes = 5L * 1024 * 1024;
+    public const long MinPhotoBytes = 30L * 1024;
+    public const long MaxPhotoBytes = 800L * 1024;
     private readonly string _root;
     private readonly SemaphoreSlim _gate = new(1, 1);
     private readonly ILogger<PersonnelPhotoStore> _logger;
@@ -65,8 +66,13 @@ public sealed class PersonnelPhotoStore
         return photo != null && photo.Id == id && File.Exists(PhotoPath(photo)) ? photo : null;
     }
 
+    public PersonnelPhoto? FindByUser(long userId)
+        => List().Where(p => p.UploadedBy == userId)
+            .OrderByDescending(p => p.CreatedUtc)
+            .FirstOrDefault();
+
     public async Task<PersonnelPhoto> SaveAsync(PersonnelPhotoForm form, long userId, CancellationToken cancellation,
-        bool enforceSingleSubmission = false)
+        bool allowOwnReplace = false)
     {
         var code = NormalizeCode(form.PersonnelCode);
         if (code.Length is < 1 or > 20 || code.Any(c => c < '0' || c > '9'))
@@ -75,17 +81,31 @@ public sealed class PersonnelPhotoStore
         var lastName = (form.LastName ?? "").Trim();
         if (firstName.Length is < 1 or > 80 || lastName.Length is < 1 or > 80)
             throw new InvalidOperationException("نام و نام خانوادگی الزامی هستند و هر کدام باید حداکثر ۸۰ نویسه باشند.");
-        if (form.Photo == null || form.Photo.Length <= 0 || form.Photo.Length > MaxPhotoBytes)
-            throw new InvalidOperationException("عکس الزامی است و باید حداکثر ۵ مگابایت باشد.");
+        if (form.Photo == null || form.Photo.Length <= 0)
+            throw new InvalidOperationException("عکس الزامی است.");
+        if (form.Photo.Length < MinPhotoBytes)
+            throw new InvalidOperationException("حجم عکس کمتر از ۳۰ کیلوبایت است؛ عکس بزرگ‌تری انتخاب کنید.");
+        if (form.Photo.Length > MaxPhotoBytes)
+            throw new InvalidOperationException("حجم عکس بیشتر از ۸۰۰ کیلوبایت است؛ عکس کوچک‌تری انتخاب کنید.");
 
         await _gate.WaitAsync(cancellation);
         var staging = "";
         try
         {
-            if (enforceSingleSubmission && HasSubmitted(userId))
-                throw new InvalidOperationException("شما قبلاً یک‌بار اطلاعات و عکس خود را ثبت کرده‌اید؛ امکان ثبت دوباره وجود ندارد.");
-            if (List().Any(p => p.PersonnelCode == code))
+            var all = List();
+            var existingOwn = all.FirstOrDefault(p => p.UploadedBy == userId);
+            var existingCode = all.FirstOrDefault(p => p.PersonnelCode == code);
+            if (existingCode != null && existingCode.UploadedBy != userId)
                 throw new InvalidOperationException("برای این کد پرسنلی قبلاً عکس ثبت شده است؛ برای بررسی یا اصلاح، با مدیر سامانه تماس بگیرید.");
+
+            var existing = existingOwn ?? (existingCode?.UploadedBy == userId ? existingCode : null);
+            if (existing != null)
+            {
+                if (!allowOwnReplace)
+                    throw new InvalidOperationException("شما قبلاً یک‌بار اطلاعات و عکس خود را ثبت کرده‌اید؛ امکان ثبت دوباره وجود ندارد.");
+                return await ReplaceOwnAsync(existing, form, firstName, lastName, code, cancellation);
+            }
+
             var id = Guid.NewGuid();
             staging = Path.Combine(_root, ".pending-" + id.ToString("N"));
             Directory.CreateDirectory(staging);
@@ -95,14 +115,14 @@ public sealed class PersonnelPhotoStore
             if (new FileInfo(temporary).Length != form.Photo.Length)
                 throw new InvalidOperationException("عکس به‌طور کامل دریافت نشده است؛ دوباره تلاش کنید.");
             var (extension, contentType) = DetectPhoto(temporary, form.Photo.FileName);
+            EnsurePortraitOrientation(temporary);
             var record = new PersonnelPhoto(id, firstName, lastName, code, code + extension,
                 contentType, form.Photo.Length, DateTime.UtcNow, userId);
             File.Move(temporary, Path.Combine(staging, record.PhotoName));
             await File.WriteAllTextAsync(Path.Combine(staging, code + ".json"), JsonSerializer.Serialize(record,
                 new JsonSerializerOptions { WriteIndented = true, Encoder = System.Text.Encodings.Web.JavaScriptEncoder.Create(System.Text.Unicode.UnicodeRanges.All) }), cancellation);
             Directory.Move(staging, DirectoryFor(id));
-            if (enforceSingleSubmission)
-                await File.WriteAllTextAsync(RegistrationMarker(userId), DateTime.UtcNow.ToString("O"), cancellation);
+            await File.WriteAllTextAsync(RegistrationMarker(userId), DateTime.UtcNow.ToString("O"), cancellation);
             return record;
         }
         finally
@@ -111,6 +131,54 @@ public sealed class PersonnelPhotoStore
                 try { Directory.Delete(staging, true); }
                 catch (IOException ex) { _logger.LogWarning(ex, "Could not clean incomplete personnel photo"); }
             _gate.Release();
+        }
+    }
+
+    private async Task<PersonnelPhoto> ReplaceOwnAsync(
+        PersonnelPhoto existing,
+        PersonnelPhotoForm form,
+        string firstName,
+        string lastName,
+        string code,
+        CancellationToken cancellation)
+    {
+        var directory = DirectoryFor(existing.Id);
+        Directory.CreateDirectory(directory);
+        var temporary = Path.Combine(directory, ".photo.replace.tmp");
+        try
+        {
+            await using (var stream = new FileStream(temporary, FileMode.Create, FileAccess.Write, FileShare.None))
+                await form.Photo!.CopyToAsync(stream, cancellation);
+            if (new FileInfo(temporary).Length != form.Photo.Length)
+                throw new InvalidOperationException("عکس به‌طور کامل دریافت نشده است؛ دوباره تلاش کنید.");
+            var (extension, contentType) = DetectPhoto(temporary, form.Photo.FileName);
+            EnsurePortraitOrientation(temporary);
+            var photoName = code + extension;
+            var finalPhoto = Path.Combine(directory, photoName);
+            if (File.Exists(PhotoPath(existing)) &&
+                !string.Equals(PhotoPath(existing), finalPhoto, StringComparison.OrdinalIgnoreCase))
+            {
+                try { File.Delete(PhotoPath(existing)); }
+                catch (IOException ex) { _logger.LogWarning(ex, "Could not remove previous personnel photo file"); }
+            }
+            File.Move(temporary, finalPhoto, overwrite: true);
+            var record = new PersonnelPhoto(existing.Id, firstName, lastName, code, photoName,
+                contentType, form.Photo.Length, DateTime.UtcNow, existing.UploadedBy);
+            foreach (var oldInfo in Directory.EnumerateFiles(directory, "*.json"))
+            {
+                try { File.Delete(oldInfo); }
+                catch (IOException ex) { _logger.LogWarning(ex, "Could not remove previous personnel photo metadata"); }
+            }
+            await File.WriteAllTextAsync(Path.Combine(directory, code + ".json"), JsonSerializer.Serialize(record,
+                new JsonSerializerOptions { WriteIndented = true, Encoder = System.Text.Encodings.Web.JavaScriptEncoder.Create(System.Text.Unicode.UnicodeRanges.All) }), cancellation);
+            await File.WriteAllTextAsync(RegistrationMarker(existing.UploadedBy), DateTime.UtcNow.ToString("O"), cancellation);
+            return record;
+        }
+        finally
+        {
+            if (File.Exists(temporary))
+                try { File.Delete(temporary); }
+                catch (IOException) { }
         }
     }
 
@@ -125,6 +193,38 @@ public sealed class PersonnelPhotoStore
         if (extension == ".png" && Starts(137, 80, 78, 71, 13, 10, 26, 10)) return (".png", "image/png");
         if (extension == ".webp" && count == 12 && Starts(82, 73, 70, 70) && header.Skip(8).SequenceEqual(new byte[] { 87, 69, 66, 80 })) return (".webp", "image/webp");
         throw new InvalidOperationException("فقط عکس با فرمت JPG، PNG یا WebP پذیرفته می‌شود. محتوای فایل باید با نوع عکس مطابقت داشته باشد.");
+    }
+
+    private static void EnsurePortraitOrientation(string path)
+    {
+        if (!OperatingSystem.IsWindows())
+            throw new InvalidOperationException("بررسی جهت عکس روی این سرور پشتیبانی نمی‌شود.");
+
+        try
+        {
+            using var image = System.Drawing.Image.FromFile(path);
+            var width = image.Width;
+            var height = image.Height;
+            // EXIF 0x0112: values 5–8 mean the displayed photo is rotated 90°/270°.
+            const int orientationId = 0x0112;
+            if (Array.IndexOf(image.PropertyIdList, orientationId) >= 0)
+            {
+                var orientation = image.GetPropertyItem(orientationId)?.Value;
+                if (orientation is { Length: > 0 } && orientation[0] is >= 5 and <= 8)
+                    (width, height) = (height, width);
+            }
+
+            if (width > height)
+                throw new InvalidOperationException("عکس نباید افقی باشد؛ لطفاً عکس عمودی (پرتره) انتخاب کنید.");
+        }
+        catch (InvalidOperationException)
+        {
+            throw;
+        }
+        catch (Exception ex) when (ex is ArgumentException or OutOfMemoryException or System.Runtime.InteropServices.ExternalException)
+        {
+            throw new InvalidOperationException("بررسی جهت عکس انجام نشد؛ فایل را دوباره انتخاب کنید.", ex);
+        }
     }
 
     public async Task DeleteAsync(Guid id, long userId, bool isAdmin)

@@ -18,9 +18,17 @@ namespace Food.Areas.Admin.Controllers;
 public sealed class PersonnelPhotosController : Controller
 {
     private readonly PersonnelPhotoStore _store;
+    private readonly DataExtractionPersonSyncClient _dataExtractionSync;
     private readonly ILogger<PersonnelPhotosController> _logger;
-    public PersonnelPhotosController(PersonnelPhotoStore store, ILogger<PersonnelPhotosController> logger)
-    { _store = store; _logger = logger; }
+    public PersonnelPhotosController(
+        PersonnelPhotoStore store,
+        DataExtractionPersonSyncClient dataExtractionSync,
+        ILogger<PersonnelPhotosController> logger)
+    {
+        _store = store;
+        _dataExtractionSync = dataExtractionSync;
+        _logger = logger;
+    }
     private bool IsAdmin => HttpContext.Session.GetUser()?.RoleId == RoleConstant.Admin;
     private bool IsMealBooker => HttpContext.Session.GetUser()?.RoleId == RoleConstant.MealBooker;
     private bool CanSubmitOwnPhoto => IsMealBooker && !HttpContext.Session.GetInt32("ImpersonationAdminId").HasValue;
@@ -52,17 +60,21 @@ public sealed class PersonnelPhotosController : Controller
         if (search.Length > 180) search = search[..180];
         try
         {
+            var user = HttpContext.Session.GetUser();
             var all = VisibleRecords();
             var valid = TryDates(fromDate, toDate, out var from, out var to);
             var matching = valid ? VisibleRecords(search, from, to) : new List<PersonnelPhoto>();
             var pages = Math.Max(1, (matching.Count + 19) / 20);
             page = Math.Clamp(page, 1, pages);
+            var currentPhoto = !IsAdmin && user != null ? _store.FindByUser(user.Id) : null;
             return new PersonnelPhotosPage
             {
-                Form = IsAdmin ? new PersonnelPhotoForm() : NewFormForCurrentUser(), Records = IsAdmin ? matching : matching.Skip((page - 1) * 20).Take(20).ToList(),
+                Form = IsAdmin ? new PersonnelPhotoForm() : NewFormForCurrentUser(),
+                Records = IsAdmin ? matching : matching.Skip((page - 1) * 20).Take(20).ToList(),
+                CurrentPhoto = currentPhoto,
                 FromDate = fromDate ?? "", ToDate = toDate ?? "",
                 Search = search, Page = page, Pages = IsAdmin ? 1 : pages, Matches = matching.Count, Total = all.Count,
-                IsAdmin = IsAdmin, HasSubmitted = IsMealBooker && _store.HasSubmitted(HttpContext.Session.GetUser().Id),
+                IsAdmin = IsAdmin, HasSubmitted = currentPhoto != null || (IsMealBooker && _store.HasSubmitted(user!.Id)),
                 CanSubmit = CanSubmitOwnPhoto
             };
         }
@@ -102,48 +114,63 @@ public sealed class PersonnelPhotosController : Controller
         return personCode ?? "";
     }
 
-    [HttpPost, RequestSizeLimit(6 * 1024 * 1024)]
-    [RequestFormLimits(MultipartBodyLengthLimit = 6 * 1024 * 1024)]
+    [HttpPost, RequestSizeLimit(2 * 1024 * 1024)]
+    [RequestFormLimits(MultipartBodyLengthLimit = 2 * 1024 * 1024)]
     public async Task<IActionResult> Save(PersonnelPhotoForm form)
     {
         if (!CanSubmitOwnPhoto)
             return StatusCode(403, "ثبت عکس فقط توسط خود پرسنل از حساب شخصی‌شان امکان‌پذیر است.");
         var user = HttpContext.Session.GetUser();
-        if (CanSubmitOwnPhoto)
-        {
-            try
-            {
-                if (_store.HasSubmitted(user.Id))
-                {
-                    TempData["PersonnelPhotoError"] = "شما فقط یک‌بار می‌توانید اطلاعات و عکس خودتان را ثبت کنید؛ ثبت قبلی شما محفوظ است.";
-                    return RedirectToAction(nameof(Index));
-                }
-            }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-            {
-                _logger.LogError(ex, "Could not check one-time personnel photo registration. UserId: {UserId}", user.Id);
-                ModelState.AddModelError("", "امکان بررسی سابقهٔ ثبت وجود ندارد؛ لطفاً بعداً دوباره تلاش کنید.");
-                return View("Index", PageModel(form));
-            }
-        }
         var ownDetails = NewFormForCurrentUser();
         form.FirstName = ownDetails.FirstName;
         form.LastName = ownDetails.LastName;
         form.PersonnelCode = ownDetails.PersonnelCode;
         ModelState.Clear();
         TryValidateModel(form);
+        var existing = _store.FindByUser(user.Id);
         if (string.IsNullOrWhiteSpace(form.PersonnelCode))
             ModelState.AddModelError("PersonnelCode", "کد پرسنلی حساب شما مشخص نیست؛ برای تکمیل اطلاعات با مدیر سامانه تماس بگیرید.");
         if (string.IsNullOrWhiteSpace(form.LastName))
             ModelState.AddModelError("LastName", "نام و نام خانوادگی حساب شما کامل نیست؛ با مدیر سامانه تماس بگیرید.");
-        if (form.Photo != null && (form.Photo.Length == 0 || form.Photo.Length > PersonnelPhotoStore.MaxPhotoBytes))
-            ModelState.AddModelError("Photo", "عکس باید بین ۱ بایت و ۵ مگابایت باشد.");
+        if (form.Photo == null && existing == null)
+            ModelState.AddModelError("Photo", "عکس پرسنلی را انتخاب کنید.");
+        if (form.Photo != null && form.Photo.Length < PersonnelPhotoStore.MinPhotoBytes)
+            ModelState.AddModelError("Photo", "حجم عکس کمتر از ۳۰ کیلوبایت است؛ عکس بزرگ‌تری انتخاب کنید.");
+        if (form.Photo != null && form.Photo.Length > PersonnelPhotoStore.MaxPhotoBytes)
+            ModelState.AddModelError("Photo", "حجم عکس بیشتر از ۸۰۰ کیلوبایت است؛ عکس کوچک‌تری انتخاب کنید.");
         if (!ModelState.IsValid) return View("Index", PageModel(form));
         try
         {
-            var record = await _store.SaveAsync(form, user.Id, HttpContext.RequestAborted, enforceSingleSubmission: true);
-            _logger.LogInformation("Personnel photo saved. PhotoId: {PhotoId}, UserId: {UserId}", record.Id, user.Id);
-            TempData["PersonnelPhotoSuccess"] = $"اطلاعات و عکس با نام «{record.PhotoName}» ثبت شد.";
+            var wasUpdate = existing != null;
+            PersonnelPhoto record;
+            if (form.Photo != null)
+            {
+                record = await _store.SaveAsync(form, user.Id, HttpContext.RequestAborted, allowOwnReplace: true);
+            }
+            else
+            {
+                record = existing!;
+            }
+            _logger.LogInformation(
+                "Personnel photo saved. PhotoId: {PhotoId}, UserId: {UserId}, Replace: {Replace}, NewFile: {NewFile}",
+                record.Id, user.Id, wasUpdate, form.Photo != null);
+
+            var sync = await _dataExtractionSync.SyncAsync(
+                record, _store.PhotoPath(record), HttpContext.RequestAborted);
+            if (sync.Success)
+            {
+                TempData["PersonnelPhotoSuccess"] = wasUpdate
+                    ? $"اطلاعات و عکس به‌روز شد. {sync.Message}"
+                    : $"اطلاعات و عکس ثبت شد. {sync.Message}";
+            }
+            else
+            {
+                _logger.LogWarning(
+                    "Personnel photo saved locally but DataExtraction sync failed. PhotoId: {PhotoId}, Reason: {Reason}",
+                    record.Id, sync.Message);
+                TempData["PersonnelPhotoError"] =
+                    $"اطلاعات و عکس در سامانه تغذیه ذخیره شد؛ اما ثبت در نرم‌افزار مدیریت یکپارچه دستگاه‌ها ناموفق بود. {sync.Message}";
+            }
             return RedirectToAction(nameof(Index));
         }
         catch (InvalidOperationException ex) { ModelState.AddModelError("", ex.Message); }

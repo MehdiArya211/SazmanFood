@@ -13,7 +13,6 @@ public sealed class PersonnelPhotoForm
     public string LastName { get; set; } = "";
     [Required(ErrorMessage = "کد پرسنلی را وارد کنید."), RegularExpression("^[0-9]{1,20}$", ErrorMessage = "کد پرسنلی باید شامل ۱ تا ۲۰ رقم باشد.")]
     public string PersonnelCode { get; set; } = "";
-    [Required(ErrorMessage = "عکس پرسنلی را انتخاب کنید.")]
     public IFormFile? Photo { get; set; }
 }
 
@@ -21,6 +20,7 @@ public sealed class PersonnelPhotosPage
 {
     public PersonnelPhotoForm Form { get; init; } = new();
     public IReadOnlyList<PersonnelPhoto> Records { get; init; } = [];
+    public PersonnelPhoto? CurrentPhoto { get; init; }
     public string Search { get; init; } = "";
     public string FromDate { get; init; } = "";
     public string ToDate { get; init; } = "";

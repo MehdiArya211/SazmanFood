@@ -98,5 +98,14 @@ namespace BLL.Interface
         string GetFaceAlreadyReceivedTicketMessage();
         BaseResult SaveFaceAlreadyReceivedTicketMessage(string message);
 
+        string GetFaceNoCurrentMealReservationMessage();
+        BaseResult SaveFaceNoCurrentMealReservationMessage(string message);
+
+        /// <summary>
+        /// تنظیمات اتصال به API نرم‌افزار تخلیه برای ثبت پرسنل از عکس پرسنلی.
+        /// </summary>
+        DataExtractionApiSettingsDTO GetDataExtractionApiSettings();
+        BaseResult SaveDataExtractionApiSettings(DataExtractionApiSettingsDTO settings);
+
     }
 }

@@ -3,6 +3,7 @@
 
 @{
     Layout = null;
+    var fontBase = $"{Context.Request.Scheme}://{Context.Request.Host}{Context.Request.PathBase}/assets/fonts/";
 }
 
 <!DOCTYPE html>
@@ -12,8 +13,18 @@
     <title>چاپ بن مهمان</title>
 
     <style>
+        @@font-face {
+            font-family: 'IRANSansFaNum';
+            src: local('IRANSansFaNum'), local('IRANSans Fanum'), local('IRANSans(FaNum)'),
+                 url('@(fontBase)IRANSansFaNum.woff2') format('woff2'),
+                 url('@(fontBase)IRANSansFaNum.woff') format('woff'),
+                 url('@(fontBase)IRANSansFaNum.ttf') format('truetype');
+            font-weight: normal;
+            font-style: normal;
+            font-display: swap;
+        }
         body {
-            font-family: Tahoma, Arial;
+            font-family: 'IRANSansFaNum', IRANSans, Tahoma, Arial;
             font-size: 13px;
             direction: rtl;
         }

@@ -19,17 +19,10 @@
     @if (TempData["PersonnelPhotoError"] is string error)
     { <div class="pp-notice pp-error" role="alert">@error</div> }
     <div asp-validation-summary="All" class="pp-notice pp-error" role="alert"></div>
-    @if (Model.HasSubmitted)
-    {
-        <section class="pp-panel pp-once-notice" role="status" aria-live="polite">
-            <span class="pp-once-icon"><i class="fa fa-check-circle" aria-hidden="true"></i></span>
-            <div><h2>ثبت شما انجام شده است</h2><p>هر رزروکنندهٔ غذا فقط یک‌بار می‌تواند اطلاعات و عکس خودش را ثبت کند. ثبت شما محفوظ است و امکان ثبت دوباره، ویرایش یا حذف آن از این حساب وجود ندارد.</p></div>
-        </section>
-    }
-    else if (Model.CanSubmit)
+    @if (Model.CanSubmit)
     {
     <section class="pp-panel" aria-labelledby="pp-form-title">
-        <div class="pp-heading"><div><h2 id="pp-form-title">ثبت عکس خودتان</h2><p>نام و کد پرسنلی از حساب شما دریافت شده‌اند و قابل ویرایش نیستند. ثبت عکس فقط یک‌بار انجام می‌شود.</p></div><span class="pp-badge">عکس ضروری</span></div>
+        <div class="pp-heading"><div><h2 id="pp-form-title">@(Model.HasSubmitted ? "به‌روزرسانی عکس خودتان" : "ثبت عکس خودتان")</h2><p>نام و کد پرسنلی از حساب شما دریافت شده‌اند و قابل ویرایش نیستند.@(Model.HasSubmitted ? " با انتخاب عکس جدید و ثبت دوباره، پروندهٔ محلی و اطلاعات نرم‌افزار تخلیه به‌روز می‌شود." : "")</p></div><span class="pp-badge">عکس ضروری</span></div>
         <form asp-action="Save" method="post" enctype="multipart/form-data" id="pp-form">
             @Html.AntiForgeryToken()
             <div class="pp-form-grid">
@@ -39,20 +32,27 @@
                         <div class="pp-field"><label for="pp-last-name">نام خانوادگی</label><input id="pp-last-name" value="@Model.Form.LastName" readonly aria-readonly="true" /></div>
                     </div>
                     <div class="pp-field"><label for="pp-personnel-code">کد پرسنلی</label><input id="pp-personnel-code" value="@Model.Form.PersonnelCode" dir="ltr" readonly aria-readonly="true" aria-describedby="pp-code-help" />@Html.ValidationMessage("PersonnelCode")<small id="pp-code-help">کد از حساب کاربری شما دریافت شده و قابل تغییر نیست.</small></div>
-                    <div class="pp-filename"><i class="fa fa-file-image-o" aria-hidden="true"></i><div><span>نام عکس پس از ثبت</span><strong id="pp-filename" dir="ltr">کد پرسنلی + پسوند عکس</strong></div></div>
-                    <p class="pp-help"><i class="fa fa-info-circle" aria-hidden="true"></i>ثبت فقط یک‌بار انجام می‌شود؛ قبل از ارسال، عکس را بررسی کنید.</p>
+                    <div class="pp-filename"><i class="fa fa-file-image-o" aria-hidden="true"></i><div><span>نام عکس</span><strong id="pp-filename" dir="ltr">@(Model.CurrentPhoto?.PhotoName ?? "کد پرسنلی + پسوند عکس")</strong></div></div>
+                    <p class="pp-help"><i class="fa fa-info-circle" aria-hidden="true"></i>@(Model.HasSubmitted ? "می‌توانید عکس را عوض کنید و دوباره ثبت کنید؛ در نرم‌افزار تخلیه هم ویرایش می‌شود." : "پس از ثبت، در صورت نیاز می‌توانید دوباره عکس را تغییر دهید.")</p>
                     <div class="pp-save-row"><button type="submit" id="pp-submit" class="pp-button"><i class="fa fa-check" aria-hidden="true"></i> ثبت عکس و اطلاعات</button><span id="pp-save-status" role="status" aria-live="polite"></span></div>
                 </div>
                 <div class="pp-photo-field">
-                    <label class="pp-photo-label" for="pp-photo">عکس پرسنلی <span aria-hidden="true">*</span></label>
+                    <label class="pp-photo-label" for="pp-photo">عکس پرسنلی @if (Model.CurrentPhoto == null) { <span aria-hidden="true">*</span> }</label>
                     <label class="pp-photo-picker" for="pp-photo">
-                        <span id="pp-photo-placeholder"><i class="fa fa-user-circle-o" aria-hidden="true"></i><strong>عکس را انتخاب کنید</strong><small>پیش‌نمایش عکس همین‌جا نمایش داده می‌شود</small></span>
-                        <img id="pp-photo-preview" alt="پیش‌نمایش عکس انتخاب‌شده" hidden />
-                        <input id="pp-photo" name="Photo" type="file" accept="image/jpeg,image/png,image/webp" required aria-describedby="pp-photo-help pp-photo-status" />
+                        <span id="pp-photo-placeholder" @(Model.CurrentPhoto != null ? "hidden" : null)><i class="fa fa-user-circle-o" aria-hidden="true"></i><strong>عکس را انتخاب کنید</strong><small>پیش‌نمایش عکس همین‌جا نمایش داده می‌شود</small></span>
+                        @if (Model.CurrentPhoto != null)
+                        {
+                            <img id="pp-photo-preview" alt="عکس ثبت‌شدهٔ شما" src="@Url.Action("Photo", new { id = Model.CurrentPhoto.Id })?v=@Model.CurrentPhoto.CreatedUtc.Ticks" data-existing-src="@Url.Action("Photo", new { id = Model.CurrentPhoto.Id })?v=@Model.CurrentPhoto.CreatedUtc.Ticks" data-existing-name="@Model.CurrentPhoto.PhotoName" />
+                        }
+                        else
+                        {
+                            <img id="pp-photo-preview" alt="پیش‌نمایش عکس انتخاب‌شده" hidden />
+                        }
+                        <input id="pp-photo" name="Photo" type="file" accept="image/jpeg,image/png,image/webp" @(Model.CurrentPhoto == null ? "required" : null) aria-describedby="pp-photo-help pp-photo-status" />
                     </label>
-                    <label for="pp-photo" class="pp-change-photo"><i class="fa fa-camera" aria-hidden="true"></i> انتخاب / تغییر عکس</label>
-                    <small id="pp-photo-help">JPG، PNG یا WebP · حداکثر ۵ مگابایت</small>
-                    <span id="pp-photo-status" role="status" aria-live="polite"></span>
+                    <label for="pp-photo" class="pp-change-photo"><i class="fa fa-camera" aria-hidden="true"></i> @(Model.CurrentPhoto != null ? "تغییر عکس" : "انتخاب / تغییر عکس")</label>
+                    <small id="pp-photo-help">JPG، PNG یا WebP · حجم ۳۰ تا ۸۰۰ کیلوبایت · فقط عمودی (غیر افقی)@(Model.CurrentPhoto != null ? " · می‌توانید همین عکس را نگه دارید یا عکس جدید انتخاب کنید" : "")</small>
+                    <span id="pp-photo-status" role="status" aria-live="polite">@(Model.CurrentPhoto != null ? "عکس فعلی شما نمایش داده شده است." : "")</span>
                     @Html.ValidationMessage("Photo")
                 </div>
             </div>
@@ -89,7 +89,7 @@
             }
         </div>
         @if (Model.Records.Count == 0)
-        { <div class="pp-empty"><i class="fa fa-address-card-o" aria-hidden="true"></i><h3>@(Model.Total == 0 ? "هنوز عکسی ثبت نشده است" : "پرونده‌ای پیدا نشد")</h3><p>@(Model.Total == 0 ? (Model.HasSubmitted ? "ثبت یک‌بارهٔ حساب شما قبلاً انجام شده است. اگر به پرونده دسترسی ندارید، با مدیر سامانه تماس بگیرید." : "چهار فیلد بالا را تکمیل و اولین پرونده را ثبت کنید.") : "نام یا کد دیگری جست‌وجو کنید.")</p></div> }
+        { <div class="pp-empty"><i class="fa fa-address-card-o" aria-hidden="true"></i><h3>@(Model.Total == 0 ? "هنوز عکسی ثبت نشده است" : "پرونده‌ای پیدا نشد")</h3><p>@(Model.Total == 0 ? "عکس را انتخاب و ثبت کنید." : "نام یا کد دیگری جست‌وجو کنید.")</p></div> }
         else
         {
             <div class="pp-table-scroll"><table id="pp-records-table" class="pp-table"><thead><tr>@if (Model.IsAdmin) { <th><input type="checkbox" id="pp-select-all" aria-label="انتخاب همه نتایج جدول" /></th> }<th>عکس</th><th>نام</th><th>نام خانوادگی</th><th>کد پرسنلی</th><th>نام فایل عکس</th><th>تاریخ ثبت</th><th>عملیات</th></tr></thead><tbody>

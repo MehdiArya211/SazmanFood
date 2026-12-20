@@ -18,7 +18,7 @@ namespace Food.Areas.Admin.Controllers;
 public sealed class TicketPrintResetController(ApplicationContext db, ILogger<TicketPrintResetController> logger) : Controller
 {
     public sealed record PersonRow(long Id, string Name, string Code);
-    public sealed record TicketRow(long Id, DateTime Date, string Meal, string Food, int PrintCount, long? TicketNumber);
+    public sealed record TicketRow(long Id, DateTime Date, string Meal, string Food, int PrintCount, long? TicketNumber, bool HasTicketDate);
     public sealed class PageModel
     {
         public string Search { get; set; } = "";
@@ -76,7 +76,8 @@ public sealed class TicketPrintResetController(ApplicationContext db, ILogger<Ti
                 .ThenBy(x => x.MealId)
                 .Select(x => new TicketRow(x.Id,
                     x.TicketDate ?? x.FoodReserve.WeekStartDate.AddDays(x.Day.Code - 1),
-                    x.Meal.Title, x.MainFood != null ? x.MainFood.Title : "بدون غذای اصلی", x.PrintCount, x.TicketNumber))
+                    x.Meal.Title, x.MainFood != null ? x.MainFood.Title : "بدون غذای اصلی", x.PrintCount, x.TicketNumber,
+                    x.TicketDate.HasValue))
                 .ToListAsync(HttpContext.RequestAborted);
         }
         return View(model);
@@ -86,7 +87,7 @@ public sealed class TicketPrintResetController(ApplicationContext db, ILogger<Ti
     public async Task<IActionResult> Reset(long id, long userId, int expectedCount, string? reason)
     {
         reason = reason?.Trim();
-        if (!ModelState.IsValid || id <= 0 || userId <= 0 || expectedCount <= 0 ||
+        if (!ModelState.IsValid || id <= 0 || userId <= 0 || expectedCount < 0 ||
             string.IsNullOrWhiteSpace(reason) || reason.Length > 300)
             return BadRequest("ژتون و علت ریست (حداکثر ۳۰۰ نویسه) را مشخص کنید.");
         var strategy = db.Database.CreateExecutionStrategy();
@@ -97,12 +98,11 @@ public sealed class TicketPrintResetController(ApplicationContext db, ILogger<Ti
             {
                 await using var command = db.Database.GetDbConnection().CreateCommand();
                 command.CommandText = """
-                    UPDATE d SET PrintCount=0,
-                        TicketDate=COALESCE(d.TicketDate,CONVERT(date,DATEADD(day,day.Code-1,r.WeekStartDate)))
+                    UPDATE d SET PrintCount=0, TicketDate=NULL
                     FROM dbo.FoodReserveDetails d
                     JOIN dbo.FoodReserves r ON r.Id=d.FoodReserveId
-                    JOIN dbo.Days day ON day.Id=d.DayId
-                    WHERE d.Id=@id AND r.UserId=@user AND d.PrintCount=@expected AND d.PrintCount>0;
+                    WHERE d.Id=@id AND r.UserId=@user AND d.PrintCount=@expected
+                      AND (d.PrintCount>0 OR d.TicketDate IS NOT NULL);
                     SELECT @@ROWCOUNT;
                     """;
                 foreach (var item in new[] { ("@id", id), ("@user", userId), ("@expected", (long)expectedCount) })

@@ -48,6 +48,13 @@ internal class Program
         services.AddSingleton<Food.Services.SupportChat.SupportChatStore>();
         services.AddSingleton<Food.Services.Files.ManagedFileStore>();
         services.AddSingleton<Food.Services.PersonnelPhotos.PersonnelPhotoStore>();
+        services.AddHttpClient(nameof(Food.Services.PersonnelPhotos.DataExtractionPersonSyncClient))
+            .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler
+            {
+                ServerCertificateCustomValidationCallback =
+                    HttpClientHandler.DangerousAcceptAnyServerCertificateValidator
+            });
+        services.AddScoped<Food.Services.PersonnelPhotos.DataExtractionPersonSyncClient>();
         services.AddSingleton<Food.Services.LoginGallery.LoginGalleryStore>();
         services.AddScoped<Food.Services.Notifications.FoodNotificationStore>();
         services.AddScoped<Food.Services.GuestVoucherService>();

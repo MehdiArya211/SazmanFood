@@ -472,6 +472,9 @@ namespace BLL
         public const string DefaultFaceAlreadyReceivedTicketMessage =
             "ژتون این وعده را قبلاً دریافت کرده‌اید.";
 
+        public const string DefaultFaceNoCurrentMealReservationMessage =
+            "برای وعدهٔ جاری غذا رزرو نکرده‌اید.";
+
         public string GetFaceAlreadyReceivedTicketMessage()
         {
             var setting = UOW.Constants.FirstOrDefault(
@@ -503,6 +506,114 @@ namespace BLL
             }
 
             setting.Value = text;
+            return base.Update(setting);
+        }
+
+        public string GetFaceNoCurrentMealReservationMessage()
+        {
+            var setting = UOW.Constants.FirstOrDefault(
+                x => x.Type == ConstantType.FaceNoCurrentMealReservationMessage && x.IsDeleted == false);
+            var text = setting?.Value?.Trim();
+            return string.IsNullOrWhiteSpace(text)
+                ? DefaultFaceNoCurrentMealReservationMessage
+                : text;
+        }
+
+        public BaseResult SaveFaceNoCurrentMealReservationMessage(string message)
+        {
+            var text = message?.Trim() ?? "";
+            if (text.Length < 2 || text.Length > 270)
+                return new BaseResult(false, "متن پیام باید بین ۲ تا ۲۷۰ نویسه باشد.");
+            if (text.Any(ch => char.IsControl(ch) && ch != '\n' && ch != '\r'))
+                return new BaseResult(false, "متن پیام نویسه‌های غیرمجاز دارد.");
+
+            var setting = UOW.Constants.FirstOrDefault(
+                x => x.Type == ConstantType.FaceNoCurrentMealReservationMessage && x.IsDeleted == false);
+            if (setting == null)
+            {
+                return base.Create(new Constant
+                {
+                    Title = "پیام نبود رزرو وعده جاری در ورود با چهره",
+                    Type = ConstantType.FaceNoCurrentMealReservationMessage,
+                    Value = text
+                });
+            }
+
+            setting.Value = text;
+            return base.Update(setting);
+        }
+
+        public DataExtractionApiSettingsDTO GetDataExtractionApiSettings()
+        {
+            return new DataExtractionApiSettingsDTO
+            {
+                BaseUrl = ReadConstantValue(ConstantType.DataExtractionApiBaseUrl),
+                Username = ReadConstantValue(ConstantType.DataExtractionApiUsername),
+                Password = ReadConstantValue(ConstantType.DataExtractionApiPassword)
+            };
+        }
+
+        public BaseResult SaveDataExtractionApiSettings(DataExtractionApiSettingsDTO settings)
+        {
+            if (settings == null)
+                return new BaseResult(false, "تنظیمات اتصال معتبر نیست.");
+
+            var baseUrl = (settings.BaseUrl ?? "").Trim().TrimEnd('/');
+            var username = (settings.Username ?? "").Trim();
+            var password = settings.Password ?? "";
+
+            if (baseUrl.Length == 0)
+                return new BaseResult(false, "آدرس پایه نرم‌افزار تخلیه الزامی است.");
+            if (baseUrl.Length > 300)
+                return new BaseResult(false, "آدرس پایه نباید بیش از ۳۰۰ نویسه باشد.");
+            if (!Uri.TryCreate(baseUrl, UriKind.Absolute, out var uri) ||
+                (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps))
+                return new BaseResult(false, "آدرس پایه باید با http یا https شروع شود.");
+            if (username.Length is < 1 or > 100)
+                return new BaseResult(false, "نام کاربری باید بین ۱ تا ۱۰۰ نویسه باشد.");
+            if (password.Length is < 1 or > 100)
+                return new BaseResult(false, "رمز عبور باید بین ۱ تا ۱۰۰ نویسه باشد.");
+
+            var baseResult = UpsertConstant(
+                ConstantType.DataExtractionApiBaseUrl,
+                "آدرس پایه API نرم‌افزار تخلیه",
+                baseUrl);
+            if (!baseResult.Status) return baseResult;
+
+            var userResult = UpsertConstant(
+                ConstantType.DataExtractionApiUsername,
+                "نام کاربری API نرم‌افزار تخلیه",
+                username);
+            if (!userResult.Status) return userResult;
+
+            return UpsertConstant(
+                ConstantType.DataExtractionApiPassword,
+                "رمز عبور API نرم‌افزار تخلیه",
+                password);
+        }
+
+        private string ReadConstantValue(ConstantType type)
+        {
+            var setting = UOW.Constants.FirstOrDefault(
+                x => x.Type == type && x.IsDeleted == false);
+            return setting?.Value?.Trim() ?? "";
+        }
+
+        private BaseResult UpsertConstant(ConstantType type, string title, string value)
+        {
+            var setting = UOW.Constants.FirstOrDefault(
+                x => x.Type == type && x.IsDeleted == false);
+            if (setting == null)
+            {
+                return base.Create(new Constant
+                {
+                    Title = title,
+                    Type = type,
+                    Value = value
+                });
+            }
+
+            setting.Value = value;
             return base.Update(setting);
         }
 

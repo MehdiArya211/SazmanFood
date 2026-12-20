@@ -479,7 +479,8 @@ BEGIN
     WHERE Id = @detailId AND TicketNumber IS NULL;
 END;
 
-UPDATE d SET d.PrintCount = d.PrintCount + 1
+UPDATE d SET d.PrintCount = d.PrintCount + 1,
+    TicketDate = COALESCE(d.TicketDate, @ticketDate)
 FROM [dbo].[FoodReserveDetails] AS d
 INNER JOIN [dbo].[FoodReserves] AS r ON r.Id = d.FoodReserveId
 WHERE d.Id = @detailId AND r.UserId = @userId AND d.PrintCount < @maxPrintCount;
