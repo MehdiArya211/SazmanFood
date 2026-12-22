@@ -1,0 +1,71 @@
+@{
+    Layout = null;
+    var printHtml = ViewBag.PrintHtml as string ?? string.Empty;
+    var nextUrl = ViewBag.NextUrl as string ?? "/";
+}
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>چاپ ژتون</title>
+    <style>
+        html, body { margin: 0; height: 100%; background: #fff; }
+    </style>
+</head>
+<body>
+    <script>
+        (function () {
+            var printHtml = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(printHtml));
+            var nextUrl = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(nextUrl));
+            var finished = false;
+            var started = false;
+
+            function goNext() {
+                if (finished) return;
+                finished = true;
+                window.location.replace(nextUrl);
+            }
+
+            if (!printHtml) {
+                goNext();
+                return;
+            }
+
+            var documentToPrint = new DOMParser().parseFromString(printHtml, 'text/html');
+            if (!documentToPrint.querySelector('meta[name="food-ticket-document"][content="ready"]')) {
+                goNext();
+                return;
+            }
+            documentToPrint.querySelectorAll('script').forEach(function (script) { script.remove(); });
+
+            var frame = document.createElement('iframe');
+            frame.title = 'چاپ ژتون';
+            frame.setAttribute('aria-hidden', 'true');
+            frame.style.cssText = 'position:fixed;left:-10000px;top:0;width:320px;height:600px;border:0;pointer-events:none';
+            frame.onload = async function () {
+                if (started || finished) return;
+                started = true;
+                try {
+                    var printWindow = frame.contentWindow;
+                    if (printWindow.document.fonts) await printWindow.document.fonts.ready;
+                    printWindow.addEventListener('afterprint', goNext, { once: true });
+                    var media = printWindow.matchMedia('print');
+                    var enteredPrint = false;
+                    media.addEventListener('change', function (event) {
+                        if (event.matches) enteredPrint = true;
+                        else if (enteredPrint) goNext();
+                    });
+                    window.setTimeout(goNext, 120000);
+                    printWindow.focus();
+                    printWindow.print();
+                } catch (_) {
+                    goNext();
+                }
+            };
+            frame.srcdoc = '<!doctype html>' + documentToPrint.documentElement.outerHTML;
+            document.body.appendChild(frame);
+        })();
+    </script>
+</body>
+</html>

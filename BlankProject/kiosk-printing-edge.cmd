@@ -4,7 +4,7 @@ setlocal
 rem Set the thermal printer as the Windows default printer for this Windows user.
 rem Optional argument: the kiosk login URL for this device.
 set "KIOSK_URL=%~1"
-if not defined KIOSK_URL set "KIOSK_URL=https://localhost:44340/Authentication/IndexZP"
+if not defined KIOSK_URL set "KIOSK_URL=https://192.168.20.77:44340/Authentication/IndexZP"
 set "KIOSK_PROFILE=%LocalAppData%\SazmanFood\KioskEdge"
 
 set "EDGE_EXE=%ProgramFiles%\Microsoft\Edge\Application\msedge.exe"
