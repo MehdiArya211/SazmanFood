@@ -118,7 +118,7 @@ namespace BLL
             {
                 // ✅ ورود با یوزرنیم و پسورد
                 filter.And(x => x.Username == Username &&
-                               // x.Password == HashPassword &&
+                                x.Password == HashPassword &&
                                x.IsDeleted == false);
               //  filter.And(x => x.Username == Username && x.Password == HashPassword && x.IsDeleted == false);
             }
