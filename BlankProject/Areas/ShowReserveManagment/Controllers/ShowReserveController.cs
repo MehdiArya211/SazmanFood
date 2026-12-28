@@ -23,6 +23,8 @@ namespace Food.Areas.ShowReserveManagment.Controllers
     public class ShowReserveController : Controller
     {
         private const string FaceDirectPrintSessionKey = "FaceDirectPrintIds";
+        private const string FaceClientPrintPendingKey = "FaceClientPrintPendingIds";
+        private const string FaceClientPrintResultKey = "FaceClientPrintResultIds";
         private readonly IFoodReserveManager _foodReserveManager;
         private readonly IMealManager _mealManager;
         private readonly IRedisManager _redis;
@@ -289,8 +291,8 @@ namespace Food.Areas.ShowReserveManagment.Controllers
         }
 
         /// <summary>
-        /// چاپ بی‌واسطهٔ ژتون روی خودِ صفحه، فقط برای نشست ورود با چهره.
-        /// شناسه‌ها از نشست یک‌بارمصرف می‌آیند و دکمه یا پیش‌نمایش مرورگر در کار نیست.
+        /// آماده‌سازی چاپ خودکار ژتون ورود با چهره روی چاپگر همین دستگاه.
+        /// سرور فقط مجوز و شمارهٔ ژتون را ثبت می‌کند؛ چاپ با window.print مرورگر کلاینت انجام می‌شود.
         /// </summary>
         [HttpGet]
         [ResponseCache(Location = ResponseCacheLocation.None, NoStore = true)]
@@ -303,29 +305,34 @@ namespace Food.Areas.ShowReserveManagment.Controllers
             if (user == null)
                 return RedirectToAction("IndexZP", "Authentication", new { area = "" });
 
-            var rawIds = HttpContext.Session.GetString(FaceDirectPrintSessionKey);
-            HttpContext.Session.Remove(FaceDirectPrintSessionKey);
-            HttpContext.Session.Remove("FaceMealInitialVisit");
-            var ids = (rawIds ?? string.Empty)
-                .Split(',', StringSplitOptions.RemoveEmptyEntries)
-                .Select(value => long.TryParse(value, out var id) ? id : 0)
-                .Where(id => id > 0)
-                .Distinct()
-                .ToHashSet();
-            if (ids.Count == 0)
+            var pendingIds = ReadIdSet(HttpContext.Session.GetString(FaceClientPrintPendingKey));
+            HashSet<long> ids;
+            var alreadyRecorded = pendingIds.Count > 0;
+            if (alreadyRecorded)
             {
-                var resolved = ResolveFaceAutoPrint(user);
-                if (resolved.AlreadyReceived)
-                    return ReceivedTicketView();
-                if (resolved.Ids.Count == 0)
+                ids = pendingIds;
+            }
+            else
+            {
+                var rawIds = HttpContext.Session.GetString(FaceDirectPrintSessionKey);
+                HttpContext.Session.Remove(FaceDirectPrintSessionKey);
+                HttpContext.Session.Remove("FaceMealInitialVisit");
+                ids = ReadIdSet(rawIds);
+                if (ids.Count == 0)
                 {
-                    if (!HasReservationForCurrentMeal(
-                            _foodReserveManager, _constantManager, user.Id, out var mealCode) &&
-                        mealCode != 0)
-                        return NoCurrentMealReservationView();
-                    return RedirectToAction("Index", "Reserve", new { area = "ReserveManagment" });
+                    var resolved = ResolveFaceAutoPrint(user);
+                    if (resolved.AlreadyReceived)
+                        return ReceivedTicketView();
+                    if (resolved.Ids.Count == 0)
+                    {
+                        if (!HasReservationForCurrentMeal(
+                                _foodReserveManager, _constantManager, user.Id, out var mealCode) &&
+                            mealCode != 0)
+                            return NoCurrentMealReservationView();
+                        return RedirectToAction("Index", "Reserve", new { area = "ReserveManagment" });
+                    }
+                    ids = resolved.Ids;
                 }
-                ids = resolved.Ids;
             }
 
             var reservations = await _foodReserveManager.GetFoodReservesForPrint(user.Id, ids);
@@ -342,40 +349,92 @@ namespace Food.Areas.ShowReserveManagment.Controllers
 
             var policy = _constantManager.GetFoodTimingPolicy();
             var maxPrintCount = TicketPrintPrivilege.IsUnrestricted(user) ? int.MaxValue : policy.MaxPrintCount;
-            // هم‌تراز با سقف چاپ عادی: فقط وقتی همهٔ ژتون‌ها به سقف رسیده‌اند «قبلاً دریافت شده» است.
-            if (!TicketPrintPrivilege.IsUnrestricted(user) &&
-                printableItems.All(item => item.PrintCount >= maxPrintCount))
-                return ReceivedTicketView();
+            if (!alreadyRecorded)
+            {
+                // هم‌تراز با سقف چاپ عادی: فقط وقتی همهٔ ژتون‌ها به سقف رسیده‌اند «قبلاً دریافت شده» است.
+                if (!TicketPrintPrivilege.IsUnrestricted(user) &&
+                    printableItems.All(item => item.PrintCount >= maxPrintCount))
+                    return ReceivedTicketView();
 
-            var permittedIds = GetPrintableIds(user, printableItems);
-            if (!ids.IsSubsetOf(permittedIds))
-            {
-                TempData["Error"] = "چاپ این ژتون اکنون مجاز نیست.";
-                return RedirectToAction("Index", "Reserve", new { area = "ReserveManagment" });
-            }
-            var printAttempt = _foodReserveManager.RecordPrintAttempt(ids, user.Id, maxPrintCount);
-            if (!printAttempt.Status || printAttempt.Model is not Dictionary<long, int> printCounts ||
-                ids.Any(id => !printCounts.ContainsKey(id)))
-            {
-                TempData["Error"] = printAttempt.Message ?? "آماده‌سازی ژتون انجام نشد.";
-                return RedirectToAction("Index", "Reserve", new { area = "ReserveManagment" });
+                var permittedIds = GetPrintableIds(user, printableItems);
+                if (!ids.IsSubsetOf(permittedIds))
+                {
+                    TempData["Error"] = "چاپ این ژتون اکنون مجاز نیست.";
+                    return RedirectToAction("Index", "Reserve", new { area = "ReserveManagment" });
+                }
+                var printAttempt = _foodReserveManager.RecordPrintAttempt(ids, user.Id, maxPrintCount);
+                if (!printAttempt.Status || printAttempt.Model is not Dictionary<long, int> printCounts ||
+                    ids.Any(id => !printCounts.ContainsKey(id)))
+                {
+                    TempData["Error"] = printAttempt.Message ?? "آماده‌سازی ژتون انجام نشد.";
+                    return RedirectToAction("Index", "Reserve", new { area = "ReserveManagment" });
+                }
+
+                var numberedItems = await _foodReserveManager.GetFoodReservesForPrint(user.Id, ids);
+                var numberedById = numberedItems.ToDictionary(x => x.FoodReserveDetaileId);
+                foreach (var item in printableItems)
+                {
+                    item.PrintCount = printCounts[item.FoodReserveDetaileId];
+                    item.TicketNumber = numberedById[item.FoodReserveDetaileId].TicketNumber;
+                }
+
+                var idText = string.Join(",", ids);
+                HttpContext.Session.SetString(FaceClientPrintPendingKey, idText);
+                HttpContext.Session.SetString(FaceClientPrintResultKey, idText);
             }
 
-            var result = await _foodReserveManager.PrintFoodReserveAsync(
-                ids.ToList(), user.Id, user.FullName, useMachineDefaultPrinter: true);
-            if (!result.Status)
+            ViewBag.PrintUserName = user.FullName;
+            ViewBag.FaceLoginLogoutAfterPrint = false;
+            ViewBag.FaceLoginLogoutDelaySeconds = 0;
+            var siteBase = $"{Request.Scheme}://{Request.Host}{Request.PathBase}";
+            ViewBag.DeliveryQrImages = policy.QrForPersonalTickets
+                ? _foodReserveManager.GetLegacyDeliveryQrImages(ids, user.Id, siteBase)
+                : new Dictionary<long, string>();
+
+            string printHtml;
+            try
             {
-                _logger.LogWarning(
-                    "چاپ مستقیم ژتون ورود چهره ناموفق بود. UserId: {UserId}, DetailIds: {DetailIds}, Message: {Message}",
-                    user.Id, string.Join(",", ids), result.Message);
-                TempData["Error"] = result.Message;
+                printHtml = await RenderPrintPreviewHtmlAsync(printableItems);
+            }
+            catch (Exception ex)
+            {
+                var trackingId = Guid.NewGuid().ToString("N")[..12].ToUpperInvariant();
+                _logger.LogError(ex,
+                    "Face client print HTML failed. TrackingId: {TrackingId}, UserId: {UserId}",
+                    trackingId, user.Id);
+                TempData["Error"] = $"آماده‌سازی ژتون برای چاپ انجام نشد. شناسهٔ پیگیری: {trackingId}.";
                 return RedirectToAction("Index", "Reserve", new { area = "ReserveManagment" });
             }
 
             _logger.LogInformation(
-                "ژتون ورود چهره بدون دیالوگ مرورگر به چاپگر فرستاده شد. UserId: {UserId}, DetailIds: {DetailIds}",
+                "ژتون ورود چهره برای چاپ روی چاپگر همین دستگاه آماده شد. UserId: {UserId}, DetailIds: {DetailIds}",
                 user.Id, string.Join(",", ids));
 
+            ViewBag.PrintHtml = printHtml;
+            ViewBag.NextUrl = Url.Action(nameof(FacePrintFinished), "ShowReserve", new { area = "ShowReserveManagment" });
+            return View("FaceClientPrint");
+        }
+
+        /// <summary>
+        /// پس از چاپ مرورگر کیوسک، همان مودال نمایش ژتون یا خروج را ادامه می‌دهد.
+        /// </summary>
+        [HttpGet]
+        [ResponseCache(Location = ResponseCacheLocation.None, NoStore = true)]
+        public async Task<IActionResult> FacePrintFinished()
+        {
+            if (HttpContext.Session.GetString("VerifiedFaceLogin") != "true")
+                return RedirectToAction("Index", "Reserve", new { area = "ReserveManagment" });
+
+            var user = HttpContext.Session.GetUser();
+            if (user == null)
+                return RedirectToAction("IndexZP", "Authentication", new { area = "" });
+
+            HttpContext.Session.Remove(FaceClientPrintPendingKey);
+            var ids = ReadIdSet(HttpContext.Session.GetString(FaceClientPrintResultKey));
+            if (ids.Count == 0)
+                return RedirectToAction("Index", "Reserve", new { area = "ReserveManagment" });
+
+            var policy = _constantManager.GetFoodTimingPolicy();
             var previewSeconds = Math.Clamp(policy.FaceLogoutDelaySeconds, 0, 300);
             if (policy.ShowPrintPreviewModal && previewSeconds > 0)
             {
@@ -389,15 +448,39 @@ namespace Food.Areas.ShowReserveManagment.Controllers
                         id => id,
                         id => _foodReserveManager.GetPersonalTicketQrImage(id, user.Id, siteBase))
                     : new Dictionary<long, string>();
-                return View(numberedItems
+                return View("FaceDirectPrint", numberedItems
                     .OrderBy(item => item.Date)
                     .ThenBy(item => item.MealTitle)
                     .ToList());
             }
 
+            HttpContext.Session.Remove(FaceClientPrintResultKey);
             if (policy.LogoutFaceUserAfterPrint || policy.ShowPrintPreviewModal)
                 return RedirectToAction("Logout", "Authentication", new { area = "" });
             return RedirectToAction("Index", "Reserve", new { area = "ReserveManagment" });
+        }
+
+        private static HashSet<long> ReadIdSet(string? raw) =>
+            (raw ?? string.Empty)
+                .Split(',', StringSplitOptions.RemoveEmptyEntries)
+                .Select(value => long.TryParse(value, out var id) ? id : 0)
+                .Where(id => id > 0)
+                .Distinct()
+                .ToHashSet();
+
+        private async Task<string> RenderPrintPreviewHtmlAsync(List<WeeklyFoodReserveDTO> items)
+        {
+            var engine = HttpContext.RequestServices.GetRequiredService<IRazorViewEngine>();
+            var view = engine.FindView(ControllerContext, "PrintPreview", isMainPage: false);
+            if (!view.Success)
+                throw new InvalidOperationException("PrintPreview view was not found.");
+
+            ViewData.Model = items;
+            using var writer = new System.IO.StringWriter();
+            var viewContext = new ViewContext(ControllerContext, view.View, ViewData, TempData,
+                writer, new HtmlHelperOptions());
+            await view.View.RenderAsync(viewContext);
+            return writer.ToString();
         }
 
         private (HashSet<long> Ids, bool AlreadyReceived) ResolveFaceAutoPrint(UserSessionDTO user)
@@ -474,6 +557,8 @@ namespace Food.Areas.ShowReserveManagment.Controllers
         {
             HttpContext.Session.Remove("FaceMealInitialVisit");
             HttpContext.Session.Remove(FaceDirectPrintSessionKey);
+            HttpContext.Session.Remove(FaceClientPrintPendingKey);
+            HttpContext.Session.Remove(FaceClientPrintResultKey);
             var policy = _constantManager.GetFoodTimingPolicy();
             var user = HttpContext.Session.GetUser();
             ViewBag.Message = _constantManager.GetFaceNoCurrentMealReservationMessage();
