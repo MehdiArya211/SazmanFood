@@ -157,14 +157,6 @@ namespace Infrastracture.Migrations
                             IsDeleted = false,
                             Title = "پیام صفحه ورود با چهره",
                             Type = 10
-                        },
-                        new
-                        {
-                            Id = 12L,
-                            CreateDate = new DateTime(2022, 7, 25, 0, 0, 0, 0, DateTimeKind.Unspecified),
-                            IsDeleted = false,
-                            Title = "خروج خودکار پس از بی‌فعالیتی",
-                            Type = 11
                         });
                 });
 
@@ -714,7 +706,8 @@ namespace Infrastracture.Migrations
                     b.Property<int>("DayType")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("int")
-                        .HasDefaultValue(1);
+                        .HasDefaultValue(1)
+                        .HasSentinel(1);
 
                     b.Property<bool?>("IsDeleted")
                         .HasColumnType("bit");

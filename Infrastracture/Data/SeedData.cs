@@ -249,7 +249,10 @@ namespace Infrastracture.Data
         {
             var model = new List<Constant>();
             var constantTypes = EnumExtensions.ToEnumViewModel<ConstantType>();
-            foreach (var type in constantTypes)
+            // Only the historical model-managed rows belong in HasData.
+            // Types 11+ are operational settings; add missing types through
+            // identity-safe migrations or the application's existing upsert paths.
+            foreach (var type in constantTypes.Where(x => x.Id >= 0 && x.Id <= 10))
             {
                 var dataType = ((ConstantType)type.Id).GetEnumCustomAttribute();
                 var tmp = new Constant()

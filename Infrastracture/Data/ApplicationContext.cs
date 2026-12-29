@@ -144,7 +144,8 @@ namespace Infrastructure.Data
 
             modelBuilder.Entity<FoodSource>()
                 .Property(x => x.DayType)
-                .HasDefaultValue(DayType.Normal);
+                .HasDefaultValue(DayType.Normal)
+                .HasSentinel(DayType.Normal);
 
             #endregion
 

@@ -11,19 +11,25 @@ namespace Infrastracture.Migrations
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.InsertData(
-                table: "Constants",
-                columns: new[] { "Id", "CreateDate", "IsDeleted", "LastEditDate", "LastEditUserId", "RegDate", "RegUserId", "Title", "Type", "Value" },
-                values: new object[] { 12L, new DateTime(2022, 7, 25, 0, 0, 0, 0, DateTimeKind.Unspecified), false, null, null, null, null, "خروج خودکار پس از بی‌فعالیتی", 11, null });
+            migrationBuilder.Sql("""
+                INSERT INTO [dbo].[Constants] ([CreateDate], [IsDeleted], [Title], [Type], [Value])
+                SELECT SYSUTCDATETIME(), 0, seed.[Title], seed.[Type], NULL
+                FROM (VALUES
+                    (11, N'خروج خودکار پس از بی‌فعالیتی')
+                ) AS seed([Type], [Title])
+                WHERE NOT EXISTS (
+                    SELECT 1
+                    FROM [dbo].[Constants] AS existing WITH (UPDLOCK, HOLDLOCK)
+                    WHERE existing.[Type] = seed.[Type]
+                      AND (existing.[IsDeleted] = 0 OR existing.[IsDeleted] IS NULL)
+                );
+                """);
         }
 
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.DeleteData(
-                table: "Constants",
-                keyColumn: "Id",
-                keyValue: 12L);
+            // Preserve operational settings, including rows that existed before this migration.
         }
     }
 }
