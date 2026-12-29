@@ -103,15 +103,11 @@ namespace Food.Areas.ReserveManagment.Controllers
                         new { area = "ShowReserveManagment" });
             }
 
-            if (HttpContext.Session.GetString("VerifiedFaceLogin") == "true" &&
+            if (!targetUserId.HasValue && HttpContext.Session.GetString("VerifiedFaceLogin") == "true" &&
                 _constantManager.GetFoodTimingPolicy().FaceCurrentMealEnabled)
             { week = 0; day = 0; }
             long currentUserId = user.Id;
-            if (!targetUserId.HasValue && _blacklist.IsBlocked(currentUserId))
-            {
-                TempData["Error"] = "به علت رزروهای بدون چاپ ژتون، امکان رزرو جدید برای شما غیرفعال است. برای رفع محدودیت به مدیر سامانه مراجعه کنید.";
-                return RedirectToAction("Index", "Dashboard", new { area = "Admin" });
-            }
+            var reservationBlocked = !targetUserId.HasValue && _blacklist.IsBlocked(currentUserId);
 
             // --- محاسبه محدوده زمانی هفته جاری ---
             var now = FoodTimingRules.GetIranNow();
@@ -158,7 +154,7 @@ namespace Food.Areas.ReserveManagment.Controllers
             var faceLogin = HttpContext.Session.GetString("VerifiedFaceLogin") == "true";
             HttpContext.Session.Remove("FaceMealInitialVisit");
             TempData.Remove("FaceMealPrintAfterSave");
-            var faceMode = faceLogin && timingPolicy.FaceCurrentMealEnabled;
+            var faceMode = !targetUserId.HasValue && faceLogin && timingPolicy.FaceCurrentMealEnabled;
             var currentMeal = faceMode ? timingPolicy.CurrentMealCode(now.TimeOfDay) : 0;
             if (faceMode)
             {
@@ -211,6 +207,9 @@ namespace Food.Areas.ReserveManagment.Controllers
                 ViewBag.ReservationOpenTo = openDates.Count > 0 ? (DateTime?)openDates.Max() : null;
             }
 
+            if (reservationBlocked)
+                reservableSlots.Clear();
+
             ViewBag.FoodPolicy = timingPolicy;
             ViewBag.TodayIranDate = now.Date;
             ViewBag.ReservationDeadlineEnabled = timingPolicy.ReservationDeadlineEnabled;
@@ -228,7 +227,9 @@ namespace Food.Areas.ReserveManagment.Controllers
 
             if (reservableSlots.Count == 0)
             {
-                ViewBag.QuotaError = selectedDayDeadlineClosed
+                ViewBag.QuotaError = reservationBlocked
+                    ? "به علت رزروهای دریافت‌نشده، ثبت رزرو جدید غیرفعال است. رزروهای قبلی همچنان قابل مشاهده و چاپ هستند."
+                    : selectedDayDeadlineClosed
                     ? null
                     : slotsAfterTiming > 0
                     ? "رزرو وعده‌های این هفته غیرفعال است."
@@ -241,10 +242,10 @@ namespace Food.Areas.ReserveManagment.Controllers
             }
 
             // --- جستجوی رزرو قبلی کاربر در این هفته ---
-            var existingReserve = _foodReserveManager.GetAll()
-                .FirstOrDefault(r => r.UserId == currentUserId &&
-                                     r.WeekStartDate == weekStartDate &&
-                                     r.WeekEndDate == weekEndDate);
+            var existingHeaders = _reservationDb.FoodReserves.AsNoTracking()
+                .Where(r => r.UserId == currentUserId && r.WeekStartDate == weekStartDate &&
+                    r.WeekEndDate == weekEndDate).OrderByDescending(r => r.Id).ToList();
+            var existingReserve = existingHeaders.FirstOrDefault();
 
             FoodReserve existingFoodReserve = null;
             List<FoodReserveDetail> existingReserveDetails = null;
@@ -253,16 +254,14 @@ namespace Food.Areas.ReserveManagment.Controllers
             {
                 existingFoodReserve = existingReserve;
                 // فرض: متد یا خاصیتی برای گرفتن جزئیات رزرو بر اساس FoodReserveId دارید
-                existingReserveDetails = _foodReserveDetailManager.GetAll()
-                    .Where(d => d.FoodReserveId == existingReserve.Id) // فرض می‌کنیم FoodReserveDetail دارای FoodReserveId است
-                    .ToList();
+                var headerIds = existingHeaders.Select(r => r.Id).ToList();
+                existingReserveDetails = _reservationDb.FoodReserveDetails.AsNoTracking()
+                    .Where(d => headerIds.Contains(d.FoodReserveId)).ToList()
+                    .GroupBy(d => (d.DayId, d.MealId))
+                    .Select(g => g.OrderByDescending(d => d.PrintCount > 0 || d.TicketDate.HasValue)
+                        .ThenByDescending(d => d.Id).First()).ToList();
             }
             var printPolicy = timingPolicy;
-            var printSlots = !isDailyReservation || existingReserveDetails == null || freeReservationEnabled
-                ? null
-                : _unitQuotaManager.GetReservableSlots(
-                    user.PersonId, personalCode, nationalCode, user.OmdOrgId,
-                    weekStartDate, weekEndDate).ToHashSet();
             var dayCodes = ((List<Days>)_foodPlanDayManager.GetAllDay().Model)
                 .ToDictionary(x => x.Id, x => x.Code);
             ViewBag.MaxPrintCount = printPolicy.MaxPrintCount;
@@ -270,7 +269,6 @@ namespace Food.Areas.ReserveManagment.Controllers
             ViewBag.PrintableDetailIds = (!isDailyReservation ? new List<FoodReserveDetail>() :
                 existingReserveDetails ?? new List<FoodReserveDetail>())
                 .Where(d => dayCodes.TryGetValue(d.DayId, out var code) && code >= 1 && code <= 7 &&
-                    (freeReservationEnabled || printSlots!.Contains((weekStartDate.AddDays(code - 1).Date, d.MealId))) &&
                     (TicketPrintPrivilege.IsUnrestricted(user) || d.PrintCount < printPolicy.MaxPrintCount) &&
                     (faceMode
                         ? currentMeal != 0 && weekStartDate.AddDays(code - 1).Date == now.Date &&
@@ -381,6 +379,14 @@ namespace Food.Areas.ReserveManagment.Controllers
                     (!targetUserId.HasValue && weekStartDate.AddDays(selectedDay - 1).Date < now.Date)))
                     return BadRequest("روز انتخاب‌شده برای رزرو معتبر نیست.");
 
+                if (!string.Equals(form["reservationWeekStart"].ToString(),
+                    weekStartDate.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture),
+                    StringComparison.Ordinal))
+                {
+                    TempData["Error"] = "هفته تغییر کرده است؛ تاریخ را دوباره انتخاب و رزرو را ثبت کنید.";
+                    return RedirectToAction("Index", new { week = 0, targetUserId });
+                }
+
                 var personalCode =
                     user.PersonCode?.ToString() ??
                     user.Username;
@@ -465,14 +471,14 @@ namespace Food.Areas.ReserveManagment.Controllers
                 var plannedFoodItems = _foodPlanDayManager.GetAll()
                     .Where(x => x.IsDeleted == false)
                     .ToList();
-                var existingReserve = _foodReserveManager.GetAll()
-                    .FirstOrDefault(x => x.UserId == userId &&
-                                         x.WeekStartDate == weekStartDate &&
-                                         x.WeekEndDate == weekEndDate);
-                var existingDetails = existingReserve == null
-                    ? new List<FoodReserveDetail>()
-                    : _foodReserveDetailManager.GetAll()
-                        .Where(x => x.FoodReserveId == existingReserve.Id).ToList();
+                var headerIds = _reservationDb.FoodReserves.AsNoTracking()
+                    .Where(x => x.UserId == userId && x.WeekStartDate == weekStartDate &&
+                        x.WeekEndDate == weekEndDate).Select(x => x.Id).ToList();
+                var existingDetails = _reservationDb.FoodReserveDetails.AsNoTracking()
+                    .Where(x => headerIds.Contains(x.FoodReserveId)).ToList()
+                    .GroupBy(x => (x.DayId, x.MealId))
+                    .Select(g => g.OrderByDescending(x => x.PrintCount > 0 || x.TicketDate.HasValue)
+                        .ThenByDescending(x => x.Id).First()).ToList();
 
                 var unauthorizedSelection = false;
                 var invalidFoodSelection = false;
@@ -484,9 +490,9 @@ namespace Food.Areas.ReserveManagment.Controllers
                     if (isDailyReservation && day.Code != selectedDay)
                     {
                         if (meals.Any(meal =>
-                            !string.IsNullOrEmpty(form[$"MainFood_{day.Id}{meal.Id}"]) ||
-                            !string.IsNullOrEmpty(form[$"Dessert_{day.Id}{meal.Id}"]) ||
-                            !string.IsNullOrEmpty(form[$"SideDish_{day.Id}{meal.Id}"])))
+                            !string.IsNullOrEmpty(form[$"MainFood_{day.Id}_{meal.Id}"]) ||
+                            !string.IsNullOrEmpty(form[$"Dessert_{day.Id}_{meal.Id}"]) ||
+                            !string.IsNullOrEmpty(form[$"SideDish_{day.Id}_{meal.Id}"])))
                         {
                             return BadRequest("در نمای روزانه فقط وعده‌های روز انتخاب‌شده قابل ثبت هستند.");
                         }
@@ -496,7 +502,7 @@ namespace Food.Areas.ReserveManagment.Controllers
 
                     foreach (var meal in meals)
                     {
-                        var key = $"{day.Id}{meal.Id}";
+                        var key = $"{day.Id}_{meal.Id}";
 
                         var mainFood = form[$"MainFood_{key}"];
                         var dessert = form[$"Dessert_{key}"];
@@ -650,7 +656,7 @@ namespace Food.Areas.ReserveManagment.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public IActionResult CancelReservation(int week, int selectedDay, long? mealId = null)
+        public IActionResult CancelReservation(int week, int selectedDay, long? mealId = null, string reservationWeekStart = null)
         {
             var user = HttpContext.Session.GetUser();
             if (user == null)
@@ -663,6 +669,12 @@ namespace Food.Areas.ReserveManagment.Controllers
             var now = FoodTimingRules.GetIranNow();
             var daysFromSaturday = (7 + (now.DayOfWeek - DayOfWeek.Saturday)) % 7;
             var weekStartDate = now.AddDays(-daysFromSaturday + week * 7).Date;
+            if (!string.Equals(reservationWeekStart,
+                weekStartDate.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture), StringComparison.Ordinal))
+            {
+                TempData["Error"] = "هفته تغییر کرده است؛ تاریخ لغو را دوباره انتخاب کنید.";
+                return RedirectToAction("Index");
+            }
             var mealDate = weekStartDate.AddDays(selectedDay - 1).Date;
             if (mealDate < now.Date)
             {

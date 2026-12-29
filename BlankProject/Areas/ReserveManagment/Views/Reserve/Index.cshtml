@@ -99,6 +99,7 @@
     @Html.AntiForgeryToken()
     @if (targetUserId.HasValue) { <input type="hidden" name="targetUserId" value="@targetUserId" /> }
     <input type="hidden" name="week" value="@weekOffset" />
+    <input type="hidden" name="reservationWeekStart" value="@weekStartDate.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)" />
     @if (isDailyReservation) { <input type="hidden" name="selectedDay" value="@selectedDay" /> }
 
     <div class="reserve-page @(isDailyReservation ? "kiosk-mode" : "") @(faceMealMode ? "face-meal-mode" : "")">
@@ -327,7 +328,9 @@
                                     </td>
                                 </tr>
 
-                                @foreach (var meal in Model.Meals.Where(meal => foodPolicy.IsMealVisible(meal.Code) && (!faceMealMode || meal.Code == faceCurrentMeal)).OrderBy(meal => meal.SortName))
+                                @foreach (var meal in Model.Meals.Where(meal => (foodPolicy.IsMealVisible(meal.Code) ||
+                                    Model.ExistingReserveDetails?.Any(d => d.DayId == day.Id && d.MealId == meal.Id) == true) &&
+                                    (!faceMealMode || meal.Code == faceCurrentMeal)).OrderBy(meal => meal.SortName))
                                 {
                                     var mainFoods = GetFoodListForMeal(day.Id, meal.Id, Model);
                                     var savedDetail = Model.ExistingReserveDetails?.FirstOrDefault(detail =>
@@ -362,7 +365,7 @@
                                                     var id = $"Main_{day.Id}_{meal.Id}_{food.Id}";
                                                     <span class="chip-item">
                                                         <input class="chip-input" type="radio" id="@id"
-                                                               name="MainFood_@day.Id@meal.Id"
+                                                               name="MainFood_@(day.Id)_@(meal.Id)"
                                                                value="@food.Id"
                                                                disabled="@(!mealEditable)"
                                                                @(IsFoodSelected(day.Id, meal.Id, food.Id, "Main", Model) ? "checked" : "") />
@@ -389,7 +392,7 @@
                                                         var id = $"Dessert_{day.Id}_{meal.Id}_{dessert.Id}";
                                                         <span class="chip-item">
                                                             <input class="chip-input" type="radio" id="@id"
-                                                                   name="Dessert_@day.Id@meal.Id"
+                                                                   name="Dessert_@(day.Id)_@(meal.Id)"
                                                                    value="@dessert.Id"
                                                                    disabled="@(!mealEditable || !foodPolicy.DessertReservable)"
                                                                    @(IsFoodSelected(day.Id, meal.Id, dessert.Id, "Dessert", Model) ? "checked" : "") />
@@ -409,7 +412,7 @@
                                                     }
                                                     <span class="chip-item">
                                                         <input class="chip-input" type="radio" id="@noneDessertId"
-                                                               name="Dessert_@day.Id@meal.Id" value=""
+                                                               name="Dessert_@(day.Id)_@(meal.Id)" value=""
                                                                disabled="@(!mealEditable || !foodPolicy.DessertReservable)"
                                                                @(dessertNoneChecked ? "checked" : "") />
                                                         <label class="chip chip-muted" for="@noneDessertId">بدون دسر</label>
@@ -428,7 +431,7 @@
                                                         var id = $"SideDish_{day.Id}_{meal.Id}_{side.Id}";
                                                         <span class="chip-item">
                                                             <input class="chip-input" type="radio" id="@id"
-                                                                   name="SideDish_@day.Id@meal.Id"
+                                                                   name="SideDish_@(day.Id)_@(meal.Id)"
                                                                    value="@side.Id"
                                                                    disabled="@(!mealEditable || !foodPolicy.SideDishReservable)"
                                                                    @(IsFoodSelected(day.Id, meal.Id, side.Id, "SideDish", Model) ? "checked" : "") />
@@ -448,7 +451,7 @@
                                                     }
                                                     <span class="chip-item">
                                                         <input class="chip-input" type="radio" id="@noneSideId"
-                                                               name="SideDish_@day.Id@meal.Id" value=""
+                                                               name="SideDish_@(day.Id)_@(meal.Id)" value=""
                                                                disabled="@(!mealEditable || !foodPolicy.SideDishReservable)"
                                                                @(sideNoneChecked ? "checked" : "") />
                                                         <label class="chip chip-muted" for="@noneSideId">بدون دورچین</label>
@@ -535,6 +538,7 @@
       action="@Url.Action("CancelReservation", "Reserve", new { area = "ReserveManagment" })" hidden>
     @Html.AntiForgeryToken()
     <input type="hidden" name="week" value="@weekOffset" />
+    <input type="hidden" name="reservationWeekStart" value="@weekStartDate.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)" />
     <input type="hidden" name="selectedDay" value="@selectedDay" />
     <input type="hidden" name="mealId" value="" />
 </form>

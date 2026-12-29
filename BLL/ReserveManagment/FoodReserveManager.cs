@@ -97,6 +97,9 @@ namespace BLL.ReserveManagment
                 return new BaseResult(false, "اطلاعات روزهای قابل رزرو کامل نیست.");
             }
 
+            if (model.Details.Count == 0)
+                return new BaseResult(false, "غذایی انتخاب نشده است؛ برای حذف رزرو از دکمه لغو استفاده کنید.");
+
             var slots = editableSlots.ToHashSet();
             if (model.Details.Any(x => !slots.Contains((x.DayId, x.MealId))) ||
                 model.Details
@@ -151,9 +154,12 @@ namespace BLL.ReserveManagment
                 {
                     // برخلاف حذف رزرو اصلی و ایجاد مجدد آن، فقط جزئیات روزها و وعده‌های
                     // قابل‌ویرایش تغییر می‌کنند. موارد قفل‌شده همان شناسه را دارند.
-                    var allExisting = UOW.FoodReserveDetail.Get(
-                        x => x.FoodReserveId == existing.Id)
-                        .ToList();
+                    var weekIds = _db.FoodReserves.Where(x => x.UserId == model.UserId &&
+                        x.WeekStartDate == model.WeekStartDate.Date && x.WeekEndDate == model.WeekEndDate.Date)
+                        .Select(x => x.Id).ToList();
+                    var allExisting = UOW.FoodReserveDetail.Get(x => weekIds.Contains(x.FoodReserveId))
+                        .OrderByDescending(x => x.PrintCount > 0 || x.TicketDate.HasValue)
+                        .ThenByDescending(x => x.Id).ToList();
                     var editableExisting = allExisting
                         .Where(x => slots.Contains((x.DayId, x.MealId)) && (x.PrintCount == 0 && !x.TicketDate.HasValue))
                         .ToList();
@@ -166,9 +172,6 @@ namespace BLL.ReserveManagment
                               d.SideDishId != x.SideDishId))))
                         return new BaseResult(false, "ژتون این وعده قبلاً چاپ شده و غذای آن قابل تغییر یا حذف نیست.");
 
-                    if (newDetails.Count == 0 && editableExisting.Count == 0)
-                        return new BaseResult(false, "غذایی برای تغییر انتخاب نشده است.");
-
                     var incoming = newDetails.ToDictionary(
                         x => (x.DayId, x.MealId));
 
@@ -176,7 +179,7 @@ namespace BLL.ReserveManagment
                     foreach (var printed in allExisting.Where(x => (x.PrintCount > 0 || x.TicketDate.HasValue)))
                         incoming.Remove((printed.DayId, printed.MealId));
 
-                    foreach (var oldDetail in editableExisting)
+                    foreach (var oldDetail in editableExisting.GroupBy(x => (x.DayId, x.MealId)).Select(g => g.First()))
                     {
                         var key = (oldDetail.DayId, oldDetail.MealId);
                         if (incoming.TryGetValue(key, out var incomingDetail))
@@ -195,11 +198,8 @@ namespace BLL.ReserveManagment
 
                             incoming.Remove(key);
                         }
-                        else
-                        {
-                            // صرفاً وعده حذف‌شده از فرم و هنوز قابل‌ویرایش.
-                            UOW.FoodReserveDetail.Remove(oldDetail);
-                        }
+                        // حذف فقط از مسیر صریح لغو رزرو انجام می‌شود.
+                        // فیلدهای غایب (مثلاً غذای حذف‌شده از برنامه) رزرو قبلی را تغییر نمی‌دهند.
                     }
 
                     foreach (var newDetail in incoming.Values)
@@ -208,8 +208,7 @@ namespace BLL.ReserveManagment
                         UOW.FoodReserveDetail.Add(newDetail);
                     }
 
-                    if (newDetails.Count == 0 && allExisting.Count == editableExisting.Count)
-                        UOW.FoodReserve.Remove(existing);
+                    // رکوردهای قبلی تا زمان لغو صریح حفظ می‌شوند.
                 }
 
                 // همه حذف‌ها و درج‌ها در یک SaveChanges دیتابیس انجام می‌شوند.
@@ -245,15 +244,15 @@ namespace BLL.ReserveManagment
                 return strategy.Execute(() =>
                 {
                     using var transaction = _db.Database.BeginTransaction(IsolationLevel.Serializable);
-                    var reserve = _db.FoodReserves.FirstOrDefault(x =>
+                    var reserveIds = _db.FoodReserves.Where(x =>
                         x.UserId == userId &&
                         x.WeekStartDate == weekStartDate.Date &&
-                        x.WeekEndDate == weekStartDate.Date.AddDays(6));
-                    if (reserve == null)
+                        x.WeekEndDate == weekStartDate.Date.AddDays(6)).Select(x => x.Id).ToList();
+                    if (reserveIds.Count == 0)
                         return new BaseResult(false, "رزروی برای لغو پیدا نشد.");
 
                     var matchingDetails = _db.FoodReserveDetails
-                        .Where(x => x.FoodReserveId == reserve.Id && x.DayId == dayId &&
+                        .Where(x => reserveIds.Contains(x.FoodReserveId) && x.DayId == dayId &&
                                     (!mealId.HasValue || x.MealId == mealId.Value))
                         .ToList();
                     if (matchingDetails.Count == 0)
@@ -275,11 +274,10 @@ namespace BLL.ReserveManagment
                         return new BaseResult(false, "روز رزرو معتبر نیست.");
 
                     var cancelledDetailIds = details.Select(d => d.Id).ToArray();
-                    var hasRemainingDetails = _db.FoodReserveDetails.Any(x =>
-                        x.FoodReserveId == reserve.Id && !cancelledDetailIds.Contains(x.Id));
+                    var emptyHeaders = _db.FoodReserves.Where(r => reserveIds.Contains(r.Id) &&
+                        !_db.FoodReserveDetails.Any(d => d.FoodReserveId == r.Id && !cancelledDetailIds.Contains(d.Id))).ToList();
                     _db.FoodReserveDetails.RemoveRange(details);
-                    if (!hasRemainingDetails)
-                        _db.FoodReserves.Remove(reserve);
+                    _db.FoodReserves.RemoveRange(emptyHeaders);
 
                     _db.SaveChanges();
                     transaction.Commit();
@@ -303,86 +301,38 @@ namespace BLL.ReserveManagment
         {
             var today = FoodTimingRules.GetIranNow().Date;
 
-            // گرفتن رزرو هفته جاری با متد GetDTO
-            var reserve = UOW.FoodReserve.GetDTO<FoodReserveDTO>(
-                selector: f => new FoodReserveDTO
-                {
-                    Id = f.Id,
-                    UserId = f.UserId,
-                    WeekStartDate = f.WeekStartDate,
-                    WeekEndDate = f.WeekEndDate
-                },
-                filter: f => f.UserId == userId
-                            && f.WeekStartDate <= today
-                            && f.WeekEndDate >= today
-            ).FirstOrDefault();
-
-            if (reserve == null)
-                return new List<FoodReserveDetail>();
-
-            // گرفتن جزئیات رزرو مربوط به این رزرو
-            var reservDetail = UOW.FoodReserveDetail.Get(
-                filter: x => x.FoodReserveId == reserve.Id,
-                includeExpressions: q => q
-                    .Include(x => x.Day)
-                    .Include(x => x.Meal)
-                    .Include(x => x.MainFood)
-                    .Include(x => x.Dessert)
-            ).ToList();
-
-
-
-            return reservDetail;
+            var weekStart = today.AddDays(-((7 + (today.DayOfWeek - DayOfWeek.Saturday)) % 7));
+            return _db.FoodReserveDetails.AsNoTracking()
+                .Where(d => d.FoodReserve.UserId == userId &&
+                    d.FoodReserve.WeekStartDate == weekStart &&
+                    d.FoodReserve.WeekEndDate == weekStart.AddDays(6))
+                .Include(d => d.Day).Include(d => d.Meal).Include(d => d.MainFood)
+                .Include(d => d.Dessert).Include(d => d.SideDish)
+                .ToList()
+                .GroupBy(d => (d.DayId, d.MealId))
+                .Select(g => g.OrderByDescending(d => d.PrintCount > 0 || d.TicketDate.HasValue)
+                    .ThenByDescending(d => d.Id).First()).ToList();
         }
 
-        public async Task<List<WeeklyFoodReserveDTO>> GetWeeklyFoodReserve(long userId)
+        public Task<List<WeeklyFoodReserveDTO>> GetWeeklyFoodReserve(long userId)
         {
             var today = FoodTimingRules.GetIranNow().Date;
-
-            // گرفتن رزرو هفته جاری با متد GetDTO
-            var reserve = UOW.FoodReserve.GetDTO<FoodReserveDTO>(
-                selector: f => new FoodReserveDTO
+            var weekStart = today.AddDays(-((7 + (today.DayOfWeek - DayOfWeek.Saturday)) % 7));
+            return Task.FromResult(GetFoodReserveDetail(userId)
+                .Where(d => d.Day != null)
+                .Select(d => new WeeklyFoodReserveDTO
                 {
-                    Id = f.Id,
-                    UserId = f.UserId,
-                    WeekStartDate = f.WeekStartDate,
-                    WeekEndDate = f.WeekEndDate
-                },
-                filter: f => f.UserId == userId
-                            && f.WeekStartDate <= today
-                            && f.WeekEndDate >= today
-            ).FirstOrDefault();
-
-            if (reserve == null)
-                return new List<WeeklyFoodReserveDTO>();
-
-            // گرفتن جزئیات رزرو مربوط به این رزرو
-            var reservDetail = UOW.FoodReserveDetail.Get(
-                filter: x => x.FoodReserveId == reserve.Id,
-                includeExpressions: q => q
-                    .Include(x => x.Day)
-                    .Include(x => x.Meal)
-                    .Include(x => x.MainFood)
-                    .Include(x => x.Dessert)
-                    .Include(x => x.SideDish)
-            ).ToList();
-
-            // ساخت لیست خروجی بر اساس جزئیات
-            var list = reservDetail.Select(d => new WeeklyFoodReserveDTO
-            {
-                Date = reserve.WeekStartDate.AddDays(d.Day.Code - 1),
-                DayTitle = d.Day?.Title ?? "-",
-                FoodReserveDetaileId = d.Id,
-                PrintCount = d.PrintCount,
-                TicketNumber = d.TicketNumber,
-                MealId = d.MealId,
-                MealTitle = d.Meal?.Title ?? "-",
-                MainFood = d.MainFood?.Title ?? "-",
-                Dessert = d.Dessert?.Title ?? "-",
-                SideDish = d.SideDish?.Title ?? "-"
-            }).ToList();
-
-            return list;
+                    Date = weekStart.AddDays(d.Day.Code - 1),
+                    DayTitle = d.Day.Title,
+                    FoodReserveDetaileId = d.Id,
+                    PrintCount = d.PrintCount,
+                    TicketNumber = d.TicketNumber,
+                    MealId = d.MealId,
+                    MealTitle = d.Meal?.Title ?? "-",
+                    MainFood = d.MainFood?.Title ?? "-",
+                    Dessert = d.Dessert?.Title ?? "-",
+                    SideDish = d.SideDish?.Title ?? "-"
+                }).ToList());
         }
 
         public Task<List<WeeklyFoodReserveDTO>> GetFoodReservesForPrint(long userId, IReadOnlyCollection<long> detailIds)
