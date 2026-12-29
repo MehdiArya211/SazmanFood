@@ -88,7 +88,7 @@ namespace BLL.Interface
 
         /// <summary>اعتبارسنجی و ثبت یک‌جای محدودیت‌های زمانی.</summary>
         string GetFoodSettingsRevision();
-        BaseResult SaveFoodTimingPolicy(FoodTimingPolicyDTO policy, string expectedRevision = null, bool? freeReservationEnabled = null);
+        BaseResult SaveFoodTimingPolicy(FoodTimingPolicyDTO policy, string expectedRevision = null, bool? freeReservationEnabled = null, bool? blacklistEnabled = null, int? blacklistThreshold = null);
 
         LoginPageMessageDTO GetLoginPageMessage(bool faceLogin);
         BaseResult SaveLoginPageMessage(bool faceLogin, LoginPageMessageDTO message);

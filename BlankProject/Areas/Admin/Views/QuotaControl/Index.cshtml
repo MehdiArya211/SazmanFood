@@ -574,6 +574,16 @@
 
                 <section class="timing-section">
                     <div class="timing-section-heading">
+                        <input id="blacklistEnabled" name="blacklistEnabled" type="checkbox" value="true" checked="@(ViewBag.BlacklistEnabled == true)" />
+                        <label for="blacklistEnabled">محدودیت ثبت رزرو جدید برای غذاهای دریافت‌نشده</label>
+                    </div>
+                    <label for="blacklistThreshold" class="timing-help">تعداد وعده‌های گذشته بدون چاپ ژتون</label>
+                    <input id="blacklistThreshold" name="blacklistThreshold" type="number" min="1" max="100" required value="@ViewBag.BlacklistThreshold" class="timing-time-input" />
+                    <p class="timing-help">رزروهای موجود قابل مشاهده و چاپ باقی می‌مانند.</p>
+                    <a class="btn btn-default btn-sm" href="/Admin/FoodBlacklist">مدیریت افراد فهرست سیاه</a>
+                </section>
+                <section class="timing-section">
+                    <div class="timing-section-heading">
                         <input type="checkbox" id="printTimeEnabled"
                                name="PrintTimeEnabled" value="true"
                                checked="@timing.PrintTimeEnabled" />
@@ -594,7 +604,6 @@
                 </section>
                 <section class="timing-section">
                     <h4>سقف چاپ هر ژتون</h4>
-                    <a class="btn btn-warning btn-sm" href="/Admin/FoodBlacklist">تنظیم و مدیریت فهرست سیاه رزرو غذا</a>
                     <label for="maxPrintCount" class="timing-help">حداکثر تعداد درخواست چاپ برای هر ژتون</label>
                     <input id="maxPrintCount" name="MaxPrintCount" type="number" min="1" max="20"
                            class="timing-time-input" value="@timing.MaxPrintCount" required />
@@ -980,8 +989,8 @@
                     toggle.setAttribute('aria-expanded', String(expand));
                 });
             });
-            var subsectionTitles = ['سهمیه‌بندی و رزرو آزاد', 'ساعت چاپ ژتون', 'سقف چاپ و QR', 'ساعت وعده‌ها در ورود چهره', 'رفتار چاپ و خروج', 'مدت نمایش پیام رزرو', 'مهلت رزرو', 'روزهای گذشته', 'وعده‌ها و اقلام قابل رزرو'];
-            var subsectionIcons = ['group', 'schedule', 'print', 'restaurant', 'exit_to_app', 'message', 'access_time', 'date_range', 'restaurant'];
+            var subsectionTitles = ['سهمیه‌بندی و رزرو آزاد', 'فهرست سیاه رزرو', 'ساعت چاپ ژتون', 'سقف چاپ و QR', 'ساعت وعده‌ها در ورود چهره', 'رفتار چاپ و خروج', 'مدت نمایش پیام رزرو', 'مهلت رزرو', 'روزهای گذشته', 'وعده‌ها و اقلام قابل رزرو'];
+            var subsectionIcons = ['group', 'block', 'schedule', 'print', 'restaurant', 'exit_to_app', 'message', 'access_time', 'date_range', 'restaurant'];
             document.querySelectorAll('#food-timing-form > .timing-section').forEach(function (section, index) {
                 var toggle = document.createElement('button');
                 toggle.type = 'button';

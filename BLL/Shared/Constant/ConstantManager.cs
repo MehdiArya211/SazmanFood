@@ -1,5 +1,6 @@
 ﻿using BLL.Interface;
 using Domain.Entities;
+using Domain.Entities.FoodReservation;
 using Domain.Enums;
 using DTO.Base;
 using DTO.DataTable;
@@ -31,10 +32,12 @@ namespace BLL
         {
             var timing = FindSetting(ConstantType.FoodTimingPolicy);
             var quota = FindSetting(ConstantType.FreeFoodReservationEnabled);
+            var blacklist = _db.FoodBlacklistSettings.AsNoTracking().SingleOrDefault(x => x.Id == 1);
             var value = System.Text.Json.JsonSerializer.Serialize(new
             {
                 TimingId = timing?.Id, TimingValue = timing?.Value,
-                QuotaId = quota?.Id, QuotaValue = quota?.Value
+                QuotaId = quota?.Id, QuotaValue = quota?.Value,
+                BlacklistEnabled = blacklist?.IsEnabled, BlacklistThreshold = blacklist?.Threshold
             });
             return Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(value)));
         }
@@ -362,8 +365,10 @@ namespace BLL
             };
         }
 
-        public BaseResult SaveFoodTimingPolicy(FoodTimingPolicyDTO policy, string expectedRevision = null, bool? freeReservationEnabled = null)
+        public BaseResult SaveFoodTimingPolicy(FoodTimingPolicyDTO policy, string expectedRevision = null, bool? freeReservationEnabled = null, bool? blacklistEnabled = null, int? blacklistThreshold = null)
         {
+            if (blacklistEnabled.HasValue && (!blacklistThreshold.HasValue || blacklistThreshold.Value < 1 || blacklistThreshold.Value > 100))
+                return new BaseResult(false, "آستانه فهرست سیاه باید بین ۱ تا ۱۰۰ باشد.");
             if (policy == null || !FoodTimingRules.TryReadTime(policy.PrintStartTime, out _))
                 return new BaseResult(false, "ساعت شروع چاپ ژتون باید در قالب HH:mm باشد.");
 
@@ -458,6 +463,17 @@ namespace BLL
                     if (freeReservationEnabled.HasValue)
                         SetValue(ConstantType.FreeFoodReservationEnabled, "رزرو آزاد غذا بدون نیاز به سهمیه فردی",
                             freeReservationEnabled.Value ? "true" : "false");
+                    if (blacklistEnabled.HasValue)
+                    {
+                        var blacklist = _db.FoodBlacklistSettings.Find(1);
+                        if (blacklist == null)
+                            _db.FoodBlacklistSettings.Add(new FoodBlacklistSetting { Id = 1, IsEnabled = blacklistEnabled.Value, Threshold = blacklistThreshold.Value });
+                        else
+                        {
+                            blacklist.IsEnabled = blacklistEnabled.Value;
+                            blacklist.Threshold = blacklistThreshold.Value;
+                        }
+                    }
                     _db.SaveChanges();
                     var savedRevision = GetFoodSettingsRevision();
                     transaction.Commit();

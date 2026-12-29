@@ -5,6 +5,7 @@ using DTO.Base;
 using Microsoft.Extensions.Options;
 using System.Drawing.Printing;
 using Filters;
+using Food.Services;
 using Microsoft.AspNetCore.Mvc;
 using Services.SessionServices;
 
@@ -21,17 +22,19 @@ public class QuotaControlController : Controller
     private readonly IUnitQuotaManager _unitQuotaManager;
     private readonly ILogger<QuotaControlController> _logger;
     private readonly PrinterOptions _printerOptions;
+    private readonly FoodBlacklistService _blacklist;
 
     public QuotaControlController(
         IConstantManager constantManager,
         IUnitQuotaManager unitQuotaManager,
         ILogger<QuotaControlController> logger,
-        IOptions<PrinterOptions> printerOptions)
+        IOptions<PrinterOptions> printerOptions, FoodBlacklistService blacklist)
     {
         _constantManager = constantManager;
         _unitQuotaManager = unitQuotaManager;
         _logger = logger;
         _printerOptions = printerOptions?.Value ?? new PrinterOptions();
+        _blacklist = blacklist;
     }
 
     [HttpGet]
@@ -42,6 +45,8 @@ public class QuotaControlController : Controller
             return Forbid();
 
         ViewBag.FoodSettingsRevision = _constantManager.GetFoodSettingsRevision();
+        ViewBag.BlacklistEnabled = _blacklist.IsEnabled;
+        ViewBag.BlacklistThreshold = _blacklist.Threshold;
         ViewBag.FreeReservationEnabled =
             _constantManager.IsFreeFoodReservationEnabled();
         var centralizedSettingTypes = new[]
@@ -197,7 +202,7 @@ public class QuotaControlController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public IActionResult SaveTimingPolicy(FoodTimingPolicyDTO policy, string revision, bool? freeReservationEnabled)
+    public IActionResult SaveTimingPolicy(FoodTimingPolicyDTO policy, string revision, bool? freeReservationEnabled, bool? blacklistEnabled, int? blacklistThreshold)
     {
         var user = HttpContext.Session.GetUser();
         if (user == null || user.RoleId != RoleConstant.Admin || !user.IsEnabled)
@@ -207,10 +212,10 @@ public class QuotaControlController : Controller
             Message = "فقط مدیر سیستم مجاز به تغییر تنظیمات رزرو است."
             });
 
-        if (!ModelState.IsValid || string.IsNullOrWhiteSpace(revision) || !freeReservationEnabled.HasValue)
+        if (!ModelState.IsValid || string.IsNullOrWhiteSpace(revision) || !freeReservationEnabled.HasValue || !blacklistEnabled.HasValue || !blacklistThreshold.HasValue)
             return BadRequest(new { Status = false, Message = "فرم تنظیمات کامل نیست. صفحه را تازه‌سازی کنید." });
 
-        var result = _constantManager.SaveFoodTimingPolicy(policy, revision, freeReservationEnabled);
+        var result = _constantManager.SaveFoodTimingPolicy(policy, revision, freeReservationEnabled, blacklistEnabled, blacklistThreshold);
         if (!result.Status)
         {
             _logger.LogWarning(
