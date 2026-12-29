@@ -21,7 +21,9 @@ public sealed class IdleSessionService(ApplicationContext db, IMemoryCache cache
     {
         if (cache.TryGetValue(CacheKey, out IdleSessionPolicy? cached) && cached != null) return cached;
         var raw = await db.Constants.AsNoTracking()
-            .Where(x => x.Type == ConstantType.IdleSessionPolicy && x.IsDeleted == false)
+            .Where(x => x.Type == ConstantType.IdleSessionPolicy && x.IsDeleted != true)
+            .OrderByDescending(x => x.LastEditDate ?? x.CreateDate)
+            .ThenByDescending(x => x.Id)
             .Select(x => x.Value).FirstOrDefaultAsync(ct);
         var parts = raw?.Split(',');
         var policy = parts?.Length == 2 && (parts[0] == "0" || parts[0] == "1") &&
@@ -33,8 +35,10 @@ public sealed class IdleSessionService(ApplicationContext db, IMemoryCache cache
 
     public async Task Save(bool enabled, int seconds, CancellationToken ct)
     {
-        var row = await db.Constants.FirstOrDefaultAsync(
-            x => x.Type == ConstantType.IdleSessionPolicy && x.IsDeleted == false, ct);
+        var row = await db.Constants
+            .Where(x => x.Type == ConstantType.IdleSessionPolicy && x.IsDeleted != true)
+            .OrderByDescending(x => x.LastEditDate ?? x.CreateDate)
+            .ThenByDescending(x => x.Id).FirstOrDefaultAsync(ct);
         if (row == null)
         {
             row = new Constant { Title = "خروج خودکار پس از بی‌فعالیتی", Type = ConstantType.IdleSessionPolicy };
