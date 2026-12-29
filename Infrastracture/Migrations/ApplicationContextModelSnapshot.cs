@@ -62,7 +62,7 @@ namespace Infrastracture.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("Constants", (string)null);
+                    b.ToTable("Constants");
 
                     b.HasData(
                         new
@@ -157,54 +157,6 @@ namespace Infrastracture.Migrations
                             IsDeleted = false,
                             Title = "پیام صفحه ورود با چهره",
                             Type = 10
-                        },
-                        new
-                        {
-                            Id = 12L,
-                            CreateDate = new DateTime(2022, 7, 25, 0, 0, 0, 0, DateTimeKind.Unspecified),
-                            IsDeleted = false,
-                            Title = "خروج خودکار پس از بی‌فعالیتی",
-                            Type = 11
-                        },
-                        new
-                        {
-                            Id = 13L,
-                            CreateDate = new DateTime(2022, 7, 25, 0, 0, 0, 0, DateTimeKind.Unspecified),
-                            IsDeleted = false,
-                            Title = "پیام ژتون دریافت‌شده در ورود با چهره",
-                            Type = 12
-                        },
-                        new
-                        {
-                            Id = 14L,
-                            CreateDate = new DateTime(2022, 7, 25, 0, 0, 0, 0, DateTimeKind.Unspecified),
-                            IsDeleted = false,
-                            Title = "آدرس پایه API نرم‌افزار تخلیه (مدیریت یکپارچه دستگاه‌ها)",
-                            Type = 13
-                        },
-                        new
-                        {
-                            Id = 15L,
-                            CreateDate = new DateTime(2022, 7, 25, 0, 0, 0, 0, DateTimeKind.Unspecified),
-                            IsDeleted = false,
-                            Title = "نام کاربری API نرم‌افزار تخلیه",
-                            Type = 14
-                        },
-                        new
-                        {
-                            Id = 16L,
-                            CreateDate = new DateTime(2022, 7, 25, 0, 0, 0, 0, DateTimeKind.Unspecified),
-                            IsDeleted = false,
-                            Title = "رمز عبور API نرم‌افزار تخلیه",
-                            Type = 15
-                        },
-                        new
-                        {
-                            Id = 17L,
-                            CreateDate = new DateTime(2022, 7, 25, 0, 0, 0, 0, DateTimeKind.Unspecified),
-                            IsDeleted = false,
-                            Title = "پیام نبود رزرو وعده جاری در ورود با چهره",
-                            Type = 16
                         });
                 });
 
@@ -229,7 +181,7 @@ namespace Infrastracture.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("Days", (string)null);
+                    b.ToTable("Days");
                 });
 
             modelBuilder.Entity("Domain.Entities.Devices", b =>
@@ -253,7 +205,7 @@ namespace Infrastracture.Migrations
 
                     b.HasIndex("PrinterId");
 
-                    b.ToTable("Devices", (string)null);
+                    b.ToTable("Devices");
                 });
 
             modelBuilder.Entity("Domain.Entities.FoodManage.DiningHall", b =>
@@ -332,7 +284,7 @@ namespace Infrastracture.Migrations
 
                     b.HasIndex("PersonalTypeId");
 
-                    b.ToTable("DiningHall", (string)null);
+                    b.ToTable("DiningHall");
                 });
 
             modelBuilder.Entity("Domain.Entities.FoodManage.FoodReceiverType", b =>
@@ -359,7 +311,7 @@ namespace Infrastracture.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("FoodReceiverType", (string)null);
+                    b.ToTable("FoodReceiverType");
                 });
 
             modelBuilder.Entity("Domain.Entities.FoodManage.FoodTokenType", b =>
@@ -386,7 +338,7 @@ namespace Infrastracture.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("FoodTokenType", (string)null);
+                    b.ToTable("FoodTokenType");
                 });
 
             modelBuilder.Entity("Domain.Entities.FoodManage.FoodTypes", b =>
@@ -411,7 +363,7 @@ namespace Infrastracture.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("FoodTypes", (string)null);
+                    b.ToTable("FoodTypes");
                 });
 
             modelBuilder.Entity("Domain.Entities.FoodManage.Foods", b =>
@@ -454,7 +406,7 @@ namespace Infrastracture.Migrations
 
                     b.HasIndex("FoodTypesId");
 
-                    b.ToTable("Foods", (string)null);
+                    b.ToTable("Foods");
                 });
 
             modelBuilder.Entity("Domain.Entities.FoodManage.Kitchens", b =>
@@ -506,7 +458,7 @@ namespace Infrastracture.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("Kitchens", (string)null);
+                    b.ToTable("Kitchens");
                 });
 
             modelBuilder.Entity("Domain.Entities.FoodPlan", b =>
@@ -558,7 +510,7 @@ namespace Infrastracture.Migrations
 
                     b.HasIndex("YearsId");
 
-                    b.ToTable("FoodPlan", (string)null);
+                    b.ToTable("FoodPlan");
                 });
 
             modelBuilder.Entity("Domain.Entities.FoodPlanDay", b =>
@@ -618,7 +570,7 @@ namespace Infrastracture.Migrations
 
                     b.HasIndex("MealId");
 
-                    b.ToTable("FoodPlanDay", (string)null);
+                    b.ToTable("FoodPlanDay");
                 });
 
             modelBuilder.Entity("Domain.Entities.FoodReservation.FoodBlacklistSetting", b =>
@@ -634,7 +586,7 @@ namespace Infrastracture.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("FoodBlacklistSettings", (string)null);
+                    b.ToTable("FoodBlacklistSettings");
                 });
 
             modelBuilder.Entity("Domain.Entities.FoodReservation.FoodReservationBlacklist", b =>
@@ -650,7 +602,7 @@ namespace Infrastracture.Migrations
 
                     b.HasKey("UserId");
 
-                    b.ToTable("FoodReservationBlacklists", (string)null);
+                    b.ToTable("FoodReservationBlacklists");
                 });
 
             modelBuilder.Entity("Domain.Entities.FoodReservation.FoodReserve", b =>
@@ -681,7 +633,7 @@ namespace Infrastracture.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("FoodReserves", (string)null);
+                    b.ToTable("FoodReserves");
                 });
 
             modelBuilder.Entity("Domain.Entities.FoodReservation.FoodReserveDetail", b =>
@@ -737,7 +689,7 @@ namespace Infrastracture.Migrations
                         .IsUnique()
                         .HasFilter("[TicketNumber] IS NOT NULL AND [TicketDate] IS NOT NULL");
 
-                    b.ToTable("FoodReserveDetails", (string)null);
+                    b.ToTable("FoodReserveDetails");
                 });
 
             modelBuilder.Entity("Domain.Entities.FoodSource", b =>
@@ -754,7 +706,8 @@ namespace Infrastracture.Migrations
                     b.Property<int>("DayType")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("int")
-                        .HasDefaultValue(1);
+                        .HasDefaultValue(1)
+                        .HasSentinel(1);
 
                     b.Property<bool?>("IsDeleted")
                         .HasColumnType("bit");
@@ -792,7 +745,7 @@ namespace Infrastracture.Migrations
 
                     b.HasIndex("YeganTypeId", "PersonalTypeId", "DayType");
 
-                    b.ToTable("FoodSource", (string)null);
+                    b.ToTable("FoodSource");
                 });
 
             modelBuilder.Entity("Domain.Entities.Garrison.OrganGarrison", b =>
@@ -851,7 +804,7 @@ namespace Infrastracture.Migrations
 
                     b.HasIndex("ParentId");
 
-                    b.ToTable("OrganGarrison", (string)null);
+                    b.ToTable("OrganGarrison");
                 });
 
             modelBuilder.Entity("Domain.Entities.Garrison.OrganGarrisonType", b =>
@@ -886,7 +839,7 @@ namespace Infrastracture.Migrations
 
                     b.HasIndex("MealId");
 
-                    b.ToTable("OrganGarrisonType", (string)null);
+                    b.ToTable("OrganGarrisonType");
                 });
 
             modelBuilder.Entity("Domain.Entities.Garrison.Person", b =>
@@ -939,7 +892,7 @@ namespace Infrastracture.Migrations
 
                     b.HasIndex("PersonalTypeId");
 
-                    b.ToTable("Person", (string)null);
+                    b.ToTable("Person");
                 });
 
             modelBuilder.Entity("Domain.Entities.GuestExtraFoodRequest", b =>
@@ -1238,7 +1191,7 @@ namespace Infrastracture.Migrations
                         .IsUnique()
                         .HasFilter("[IsDeleted] = 0 AND [PersonCode] IS NOT NULL");
 
-                    b.ToTable("GuestExtraFoodRequestPersons", (string)null);
+                    b.ToTable("GuestExtraFoodRequestPersons");
                 });
 
             modelBuilder.Entity("Domain.Entities.GuestVoucherCode", b =>
@@ -1341,7 +1294,7 @@ namespace Infrastracture.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("SeriLog", (string)null);
+                    b.ToTable("SeriLog");
                 });
 
             modelBuilder.Entity("Domain.Entities.Meal", b =>
@@ -1365,7 +1318,7 @@ namespace Infrastracture.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("Meal", (string)null);
+                    b.ToTable("Meal");
                 });
 
             modelBuilder.Entity("Domain.Entities.Menu", b =>
@@ -1439,7 +1392,7 @@ namespace Infrastracture.Migrations
 
                     b.HasIndex("ParentId");
 
-                    b.ToTable("Menus", (string)null);
+                    b.ToTable("Menus");
 
                     b.HasData(
                         new
@@ -1623,7 +1576,7 @@ namespace Infrastracture.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("PersonalType", (string)null);
+                    b.ToTable("PersonalType");
                 });
 
             modelBuilder.Entity("Domain.Entities.Printer", b =>
@@ -1654,7 +1607,7 @@ namespace Infrastracture.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("Printer", (string)null);
+                    b.ToTable("Printer");
                 });
 
             modelBuilder.Entity("Domain.Entities.QoutaAllocation", b =>
@@ -1747,7 +1700,7 @@ namespace Infrastracture.Migrations
 
                     b.HasIndex("OrganGarrisonId");
 
-                    b.ToTable("QoutaAllocations", (string)null);
+                    b.ToTable("QoutaAllocations");
                 });
 
             modelBuilder.Entity("Domain.Entities.QoutaPerson", b =>
@@ -1866,7 +1819,7 @@ namespace Infrastracture.Migrations
 
                     b.HasIndex("SideDishId");
 
-                    b.ToTable("QoutaPersons", (string)null);
+                    b.ToTable("QoutaPersons");
                 });
 
             modelBuilder.Entity("Domain.Entities.Role", b =>
@@ -1908,7 +1861,7 @@ namespace Infrastracture.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("Roles", (string)null);
+                    b.ToTable("Roles");
 
                     b.HasData(
                         new
@@ -1935,7 +1888,7 @@ namespace Infrastracture.Migrations
 
                     b.HasIndex("MenuId");
 
-                    b.ToTable("RoleMenus", (string)null);
+                    b.ToTable("RoleMenus");
 
                     b.HasData(
                         new
@@ -2011,7 +1964,7 @@ namespace Infrastracture.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("Season", (string)null);
+                    b.ToTable("Season");
                 });
 
             modelBuilder.Entity("Domain.Entities.Statistic", b =>
@@ -2053,7 +2006,7 @@ namespace Infrastracture.Migrations
 
                     b.HasIndex("OrganGarrisonId");
 
-                    b.ToTable("Statistic", (string)null);
+                    b.ToTable("Statistic");
                 });
 
             modelBuilder.Entity("Domain.Entities.UnitCalendar", b =>
@@ -2547,7 +2500,7 @@ namespace Infrastracture.Migrations
                     b.HasIndex("Username")
                         .IsUnique();
 
-                    b.ToTable("Users", (string)null);
+                    b.ToTable("Users");
 
                     b.HasData(
                         new
@@ -2595,7 +2548,7 @@ namespace Infrastracture.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("UserPasswordHistorys", (string)null);
+                    b.ToTable("UserPasswordHistorys");
                 });
 
             modelBuilder.Entity("Domain.Entities.Years", b =>
@@ -2622,7 +2575,7 @@ namespace Infrastracture.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("Years", (string)null);
+                    b.ToTable("Years");
                 });
 
             modelBuilder.Entity("Domain.Entities.YeganType", b =>
@@ -2646,7 +2599,7 @@ namespace Infrastracture.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("YeganType", (string)null);
+                    b.ToTable("YeganType");
                 });
 
             modelBuilder.Entity("Domain.Entities.Devices", b =>
