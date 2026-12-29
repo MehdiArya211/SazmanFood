@@ -165,6 +165,46 @@ namespace Infrastracture.Migrations
                             IsDeleted = false,
                             Title = "خروج خودکار پس از بی‌فعالیتی",
                             Type = 11
+                        },
+                        new
+                        {
+                            Id = 13L,
+                            CreateDate = new DateTime(2022, 7, 25, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            IsDeleted = false,
+                            Title = "پیام ژتون دریافت‌شده در ورود با چهره",
+                            Type = 12
+                        },
+                        new
+                        {
+                            Id = 14L,
+                            CreateDate = new DateTime(2022, 7, 25, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            IsDeleted = false,
+                            Title = "آدرس پایه API نرم‌افزار تخلیه (مدیریت یکپارچه دستگاه‌ها)",
+                            Type = 13
+                        },
+                        new
+                        {
+                            Id = 15L,
+                            CreateDate = new DateTime(2022, 7, 25, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            IsDeleted = false,
+                            Title = "نام کاربری API نرم‌افزار تخلیه",
+                            Type = 14
+                        },
+                        new
+                        {
+                            Id = 16L,
+                            CreateDate = new DateTime(2022, 7, 25, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            IsDeleted = false,
+                            Title = "رمز عبور API نرم‌افزار تخلیه",
+                            Type = 15
+                        },
+                        new
+                        {
+                            Id = 17L,
+                            CreateDate = new DateTime(2022, 7, 25, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            IsDeleted = false,
+                            Title = "پیام نبود رزرو وعده جاری در ورود با چهره",
+                            Type = 16
                         });
                 });
 
