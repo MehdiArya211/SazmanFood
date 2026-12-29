@@ -1,19 +1,45 @@
 ﻿using BLL.Interface;
 using Domain.Entities;
+using Domain.Entities.FoodReservation;
 using Domain.Enums;
 using DTO.Base;
 using DTO.DataTable;
 using Infrastructure.Data;
 using Microsoft.AspNetCore.Http;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 using Utilities.Extentions;
 
 namespace BLL
 {
     public class ConstantManager : Manager<Constant, ApplicationContext>, IConstantManager
     {
+        private readonly ApplicationContext _db;
+
         public ConstantManager(DbContexts contexts, IHttpContextAccessor httpContextAccessor) : base(contexts, httpContextAccessor)
         {
+            _db = (ApplicationContext)contexts[nameof(ApplicationContext)];
+        }
 
+        // Old installations may contain more than one row for a setting.
+        // Prefer the most recently edited row; never return an arbitrary default row.
+        private Constant FindSetting(ConstantType type) => _db.Constants.AsNoTracking()
+            .Where(x => x.Type == type && x.IsDeleted != true)
+            .OrderByDescending(x => x.LastEditDate ?? x.CreateDate)
+            .ThenByDescending(x => x.Id).FirstOrDefault();
+
+        public string GetFoodSettingsRevision()
+        {
+            var timing = FindSetting(ConstantType.FoodTimingPolicy);
+            var quota = FindSetting(ConstantType.FreeFoodReservationEnabled);
+            var blacklist = _db.FoodBlacklistSettings.AsNoTracking().SingleOrDefault(x => x.Id == 1);
+            var value = System.Text.Json.JsonSerializer.Serialize(new
+            {
+                TimingId = timing?.Id, TimingValue = timing?.Value,
+                QuotaId = quota?.Id, QuotaValue = quota?.Value,
+                BlacklistEnabled = blacklist?.IsEnabled, BlacklistThreshold = blacklist?.Threshold
+            });
+            return Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(value)));
         }
 
 
@@ -39,6 +65,10 @@ namespace BLL
         public BaseResult Update(long Id, string Value)
         {
             var constant = GetById(Id);
+            if (constant == null || constant.IsDeleted == true)
+                return new BaseResult(false, "تنظیم یافت نشد.");
+            if ((int)constant.Type >= (int)ConstantType.FreeFoodReservationEnabled)
+                return new BaseResult(false, "این تنظیم فقط از مرکز تنظیمات مربوط به خود قابل ویرایش است.");
             var dataType = constant.Type.GetEnumCustomAttribute();
 
             #region ولیدیت
@@ -132,8 +162,7 @@ namespace BLL
         /// <returns></returns>
         public bool IsFreeFoodReservationEnabled()
         {
-            var setting = UOW.Constants.FirstOrDefault(
-                x => x.Type == ConstantType.FreeFoodReservationEnabled && x.IsDeleted == false);
+            var setting = FindSetting(ConstantType.FreeFoodReservationEnabled);
 
             return setting != null &&
                 string.Equals(setting.Value?.Trim(), "true",
@@ -144,8 +173,7 @@ namespace BLL
         {
             try
             {
-                var setting = UOW.Constants.FirstOrDefault(
-                    x => x.Type == ConstantType.FreeFoodReservationEnabled && x.IsDeleted == false);
+                var setting = FindSetting(ConstantType.FreeFoodReservationEnabled);
 
                 if (setting == null)
                 {
@@ -169,8 +197,7 @@ namespace BLL
 
         public FoodTimingPolicyDTO GetFoodTimingPolicy()
         {
-            var setting = UOW.Constants.FirstOrDefault(
-                x => x.Type == ConstantType.FoodTimingPolicy && x.IsDeleted == false);
+            var setting = FindSetting(ConstantType.FoodTimingPolicy);
 
             // حفظ رفتار فعلی برنامه هنگام نبود تنظیمات.
             if (string.IsNullOrWhiteSpace(setting?.Value))
@@ -338,8 +365,10 @@ namespace BLL
             };
         }
 
-        public BaseResult SaveFoodTimingPolicy(FoodTimingPolicyDTO policy)
+        public BaseResult SaveFoodTimingPolicy(FoodTimingPolicyDTO policy, string expectedRevision = null, bool? freeReservationEnabled = null, bool? blacklistEnabled = null, int? blacklistThreshold = null)
         {
+            if (blacklistEnabled.HasValue && (!blacklistThreshold.HasValue || blacklistThreshold.Value < 1 || blacklistThreshold.Value > 100))
+                return new BaseResult(false, "آستانه فهرست سیاه باید بین ۱ تا ۱۰۰ باشد.");
             if (policy == null || !FoodTimingRules.TryReadTime(policy.PrintStartTime, out _))
                 return new BaseResult(false, "ساعت شروع چاپ ژتون باید در قالب HH:mm باشد.");
 
@@ -409,21 +438,52 @@ namespace BLL
             if (serialized.Length > 300)
                 return new BaseResult(false, "مقادیر تنظیمات زمان‌بندی بیش از حد مجاز است.");
 
-            var setting = UOW.Constants.FirstOrDefault(
-                x => x.Type == ConstantType.FoodTimingPolicy && x.IsDeleted == false);
-
-            if (setting == null)
+            try
             {
-                return base.Create(new Constant
+                return _db.Database.CreateExecutionStrategy().Execute(() =>
                 {
-                    Title = "ساعت چاپ ژتون و مهلت رزرو هفتگی",
-                    Type = ConstantType.FoodTimingPolicy,
-                    Value = serialized
+                    using var transaction = _db.Database.BeginTransaction(System.Data.IsolationLevel.Serializable);
+                    if (expectedRevision != null && !string.Equals(expectedRevision, GetFoodSettingsRevision(), StringComparison.Ordinal))
+                        return new BaseResult(false, "تنظیمات در صفحه دیگری تغییر کرده است. صفحه را تازه‌سازی کنید و دوباره تغییر دهید.");
+
+                    void SetValue(ConstantType type, string title, string value)
+                    {
+                        var current = FindSetting(type);
+                        if (current == null)
+                            _db.Constants.Add(new Constant { Type = type, Title = title, Value = value });
+                        else
+                        {
+                            var row = _db.Constants.Find(current.Id);
+                            row.Value = value;
+                            row.LastEditDate = DateTime.Now;
+                        }
+                    }
+
+                    SetValue(ConstantType.FoodTimingPolicy, "زمان‌بندی رزرو و چاپ ژتون غذا", serialized);
+                    if (freeReservationEnabled.HasValue)
+                        SetValue(ConstantType.FreeFoodReservationEnabled, "رزرو آزاد غذا بدون نیاز به سهمیه فردی",
+                            freeReservationEnabled.Value ? "true" : "false");
+                    if (blacklistEnabled.HasValue)
+                    {
+                        var blacklist = _db.FoodBlacklistSettings.Find(1);
+                        if (blacklist == null)
+                            _db.FoodBlacklistSettings.Add(new FoodBlacklistSetting { Id = 1, IsEnabled = blacklistEnabled.Value, Threshold = blacklistThreshold.Value });
+                        else
+                        {
+                            blacklist.IsEnabled = blacklistEnabled.Value;
+                            blacklist.Threshold = blacklistThreshold.Value;
+                        }
+                    }
+                    _db.SaveChanges();
+                    var savedRevision = GetFoodSettingsRevision();
+                    transaction.Commit();
+                    return new BaseResult(true, "تنظیمات رزرو و چاپ ذخیره شد.", savedRevision);
                 });
             }
-
-            setting.Value = serialized;
-            return base.Update(setting);
+            catch (Exception)
+            {
+                return new BaseResult(false, "ذخیره تنظیمات انجام نشد. صفحه را تازه‌سازی و دوباره تلاش کنید.");
+            }
         }
 
         public int? GetNumberValue(ConstantType Type)
@@ -434,7 +494,7 @@ namespace BLL
         public LoginPageMessageDTO GetLoginPageMessage(bool faceLogin)
         {
             var type = faceLogin ? ConstantType.FaceLoginMessage : ConstantType.PasswordLoginMessage;
-            var setting = UOW.Constants.FirstOrDefault(x => x.Type == type && x.IsDeleted == false);
+            var setting = FindSetting(type);
             if (string.IsNullOrWhiteSpace(setting?.Value)) return new LoginPageMessageDTO();
             var parts = setting.Value.Split('|', 4);
             if (parts.Length != 4 || parts[0] != "v1" ||
@@ -462,7 +522,7 @@ namespace BLL
             var type = faceLogin ? ConstantType.FaceLoginMessage : ConstantType.PasswordLoginMessage;
             var value = $"v1|{message.FontSize}|{message.Color}|{(message.Bold ? "1" : "0")}{message.Text?.Trim()}";
             if (value.Length > 300) return new BaseResult(false, "متن پیام بیش از حد مجاز است.");
-            var setting = UOW.Constants.FirstOrDefault(x => x.Type == type && x.IsDeleted == false);
+            var setting = FindSetting(type);
             if (setting == null)
                 return base.Create(new Constant { Title = faceLogin ? "پیام ورود با چهره" : "پیام ورود با رمز", Type = type, Value = value });
             setting.Value = value;
@@ -477,8 +537,7 @@ namespace BLL
 
         public string GetFaceAlreadyReceivedTicketMessage()
         {
-            var setting = UOW.Constants.FirstOrDefault(
-                x => x.Type == ConstantType.FaceAlreadyReceivedTicketMessage && x.IsDeleted == false);
+            var setting = FindSetting(ConstantType.FaceAlreadyReceivedTicketMessage);
             var text = setting?.Value?.Trim();
             return string.IsNullOrWhiteSpace(text)
                 ? DefaultFaceAlreadyReceivedTicketMessage
@@ -493,8 +552,7 @@ namespace BLL
             if (text.Any(ch => char.IsControl(ch) && ch != '\n' && ch != '\r'))
                 return new BaseResult(false, "متن پیام نویسه‌های غیرمجاز دارد.");
 
-            var setting = UOW.Constants.FirstOrDefault(
-                x => x.Type == ConstantType.FaceAlreadyReceivedTicketMessage && x.IsDeleted == false);
+            var setting = FindSetting(ConstantType.FaceAlreadyReceivedTicketMessage);
             if (setting == null)
             {
                 return base.Create(new Constant
@@ -511,8 +569,7 @@ namespace BLL
 
         public string GetFaceNoCurrentMealReservationMessage()
         {
-            var setting = UOW.Constants.FirstOrDefault(
-                x => x.Type == ConstantType.FaceNoCurrentMealReservationMessage && x.IsDeleted == false);
+            var setting = FindSetting(ConstantType.FaceNoCurrentMealReservationMessage);
             var text = setting?.Value?.Trim();
             return string.IsNullOrWhiteSpace(text)
                 ? DefaultFaceNoCurrentMealReservationMessage
@@ -527,8 +584,7 @@ namespace BLL
             if (text.Any(ch => char.IsControl(ch) && ch != '\n' && ch != '\r'))
                 return new BaseResult(false, "متن پیام نویسه‌های غیرمجاز دارد.");
 
-            var setting = UOW.Constants.FirstOrDefault(
-                x => x.Type == ConstantType.FaceNoCurrentMealReservationMessage && x.IsDeleted == false);
+            var setting = FindSetting(ConstantType.FaceNoCurrentMealReservationMessage);
             if (setting == null)
             {
                 return base.Create(new Constant
@@ -594,15 +650,13 @@ namespace BLL
 
         private string ReadConstantValue(ConstantType type)
         {
-            var setting = UOW.Constants.FirstOrDefault(
-                x => x.Type == type && x.IsDeleted == false);
+            var setting = FindSetting(type);
             return setting?.Value?.Trim() ?? "";
         }
 
         private BaseResult UpsertConstant(ConstantType type, string title, string value)
         {
-            var setting = UOW.Constants.FirstOrDefault(
-                x => x.Type == type && x.IsDeleted == false);
+            var setting = FindSetting(type);
             if (setting == null)
             {
                 return base.Create(new Constant

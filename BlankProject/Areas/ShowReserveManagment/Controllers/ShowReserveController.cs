@@ -51,7 +51,7 @@ namespace Food.Areas.ShowReserveManagment.Controllers
 
 
         /// <summary>
-        /// در حالت سهمیه‌ای، برای هر ژتون تاریخ و شناسه وعده کنترل می‌شود.
+        /// برای هر ژتون ثبت‌شده تاریخ و شناسه وعده کنترل می‌شود.
         /// این کنترل هم برای چاپ سرور و هم برای چاپ مرورگر استفاده می‌شود.
         /// </summary>
         private HashSet<long> GetPrintableIds(
@@ -78,26 +78,8 @@ namespace Food.Areas.ShowReserveManagment.Controllers
                     (TicketPrintPrivilege.IsUnrestricted(user) || x.PrintCount < timingPolicy.MaxPrintCount))
                 .ToList();
 
-            if (timeEligible.Count == 0)
-                return new HashSet<long>();
-
-            if (_constantManager.IsFreeFoodReservationEnabled())
-                return timeEligible
-                    .Select(x => x.FoodReserveDetaileId)
-                    .ToHashSet();
-
-            var first = timeEligible.Min(x => x.Date).Date;
-            var last = timeEligible.Max(x => x.Date).Date;
-            var personCode = user.PersonCode?.ToString() ?? user.Username;
-            var nationalCode = user.NationalCode?.ToString();
-            var allowed = _unitQuotaManager.GetReservableSlots(
-                user.PersonId, personCode, nationalCode, user.OmdOrgId,
-                first, last).ToHashSet();
-
-            return timeEligible
-                .Where(x => allowed.Contains((x.Date.Date, x.MealId)))
-                .Select(x => x.FoodReserveDetaileId)
-                .ToHashSet();
+            // سهمیه در زمان ثبت کنترل شده است؛ تغییر سهمیه یا رزرو آزاد نباید ژتون ثبت‌شده را مسدود کند.
+            return timeEligible.Select(x => x.FoodReserveDetaileId).ToHashSet();
         }
 
         public async Task<IActionResult> Index0()
@@ -226,10 +208,10 @@ namespace Food.Areas.ShowReserveManagment.Controllers
                         .FirstOrDefault(message => !string.IsNullOrWhiteSpace(message));
 
                     _logger.LogWarning(
-                        "چاپ مرورگری بدون سهمیه یا خارج از ساعت مجاز رد شد. UserId: {UserId}, Ids: {Ids}",
+                        "چاپ مرورگری خارج از شرایط چاپ رد شد. UserId: {UserId}, Ids: {Ids}",
                         user.Id, string.Join(",", ids));
                     return StatusCode(StatusCodes.Status403Forbidden,
-                        timingError ?? "برای چاپ این ژتون سهمیه فعال ندارید.");
+                        timingError ?? "چاپ این ژتون در شرایط فعلی مجاز نیست.");
                 }
 
                 stage = "ثبت شمارنده و شمارهٔ ژتون";
@@ -497,7 +479,7 @@ namespace Food.Areas.ShowReserveManagment.Controllers
             var daysFromSaturday = (7 + (now.DayOfWeek - DayOfWeek.Saturday)) % 7;
             var todayCode = daysFromSaturday + 1;
             var weekStart = now.Date.AddDays(-daysFromSaturday);
-            var details = _foodReserveManager.GetFoodReserveDetail(user.Id)
+            var details = _foodReserveManager.GetFoodReserveDetail(user.Id, now.Date)
                 .Where(detail => detail.Day != null && detail.Meal != null &&
                     detail.Day.Code == todayCode && detail.Meal.Code == mealCode)
                 .ToList();
@@ -587,7 +569,7 @@ namespace Food.Areas.ShowReserveManagment.Controllers
             var daysFromSaturday = (7 + (now.DayOfWeek - DayOfWeek.Saturday)) % 7;
             var todayCode = daysFromSaturday + 1;
             var currentMeal = mealCode;
-            return foodReserveManager.GetFoodReserveDetail(userId)
+            return foodReserveManager.GetFoodReserveDetail(userId, now.Date)
                 .Any(detail => detail.Day != null && detail.Meal != null &&
                     detail.Day.Code == todayCode && detail.Meal.Code == currentMeal);
         }
@@ -684,14 +666,14 @@ namespace Food.Areas.ShowReserveManagment.Controllers
                         .FirstOrDefault(message => !string.IsNullOrWhiteSpace(message));
 
                     _logger.LogWarning(
-                        "چاپ سرور بدون سهمیه یا خارج از ساعت مجاز رد شد. UserId: {UserId}, Ids: {Ids}",
+                        "چاپ سرور خارج از شرایط چاپ رد شد. UserId: {UserId}, Ids: {Ids}",
                         user.Id, string.Join(",", ids));
                     return StatusCode(StatusCodes.Status403Forbidden,
                         new
                         {
                             Status = false,
                             Message = timingError ??
-                                "رزرو یا سهمیه معتبر برای چاپ ژتون انتخاب‌شده یافت نشد."
+                                "ژتون ثبت‌شده در شرایط فعلی قابل چاپ نیست."
                         });
                 }
 

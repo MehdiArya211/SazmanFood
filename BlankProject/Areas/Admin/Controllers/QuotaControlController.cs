@@ -5,6 +5,7 @@ using DTO.Base;
 using Microsoft.Extensions.Options;
 using System.Drawing.Printing;
 using Filters;
+using Food.Services;
 using Microsoft.AspNetCore.Mvc;
 using Services.SessionServices;
 
@@ -21,17 +22,19 @@ public class QuotaControlController : Controller
     private readonly IUnitQuotaManager _unitQuotaManager;
     private readonly ILogger<QuotaControlController> _logger;
     private readonly PrinterOptions _printerOptions;
+    private readonly FoodBlacklistService _blacklist;
 
     public QuotaControlController(
         IConstantManager constantManager,
         IUnitQuotaManager unitQuotaManager,
         ILogger<QuotaControlController> logger,
-        IOptions<PrinterOptions> printerOptions)
+        IOptions<PrinterOptions> printerOptions, FoodBlacklistService blacklist)
     {
         _constantManager = constantManager;
         _unitQuotaManager = unitQuotaManager;
         _logger = logger;
         _printerOptions = printerOptions?.Value ?? new PrinterOptions();
+        _blacklist = blacklist;
     }
 
     [HttpGet]
@@ -41,6 +44,9 @@ public class QuotaControlController : Controller
         if (user == null || user.RoleId != RoleConstant.Admin || !user.IsEnabled)
             return Forbid();
 
+        ViewBag.FoodSettingsRevision = _constantManager.GetFoodSettingsRevision();
+        ViewBag.BlacklistEnabled = _blacklist.IsEnabled;
+        ViewBag.BlacklistThreshold = _blacklist.Threshold;
         ViewBag.FreeReservationEnabled =
             _constantManager.IsFreeFoodReservationEnabled();
         var centralizedSettingTypes = new[]
@@ -127,38 +133,7 @@ public class QuotaControlController : Controller
                 Message = "فقط مدیر سیستم مجاز به تغییر سیاست سهمیه‌بندی است."
             });
 
-        var previousValue = _constantManager.IsFreeFoodReservationEnabled();
-        if (previousValue == enabled)
-        {
-            return Json(new
-            {
-                Status = true,
-                Enabled = enabled,
-                Message = "وضعیت رزرو غذا بدون تغییر باقی ماند."
-            });
-        }
-
-        var result = _constantManager.SetFreeFoodReservationEnabled(enabled);
-        if (!result.Status)
-        {
-            _logger.LogError(
-                "ذخیره تنظیم رزرو آزاد ناموفق بود. UserId: {UserId}, RequestedEnabled: {Enabled}, Message: {Message}",
-                user.Id, enabled, result.Message);
-            return Json(new { Status = false, Message = result.Message });
-        }
-
-        _logger.LogWarning(
-            "سیاست رزرو غذا تغییر کرد. AdminUserId: {UserId}, Previous: {Previous}, New: {Current}, Time: {Time}",
-            user.Id, previousValue, enabled, DateTimeOffset.Now);
-
-        return Json(new
-        {
-            Status = true,
-            Enabled = enabled,
-            Message = enabled
-                ? "رزرو آزاد فعال شد. اکنون کاربران واردشده بدون سهمیه فردی می‌توانند غذا رزرو کنند."
-                : "رزرو آزاد غیرفعال شد. از این لحظه ثبت غذا فقط طبق سهمیه فردی مجاز است."
-        });
+        return Conflict(new { Status = false, Message = "تنظیم رزرو آزاد در مرکز تنظیمات غذا ادغام شده است. صفحه را تازه‌سازی کنید." });
     }
 
     [HttpPost]
@@ -173,16 +148,7 @@ public class QuotaControlController : Controller
                 Message = "فقط مدیر سیستم مجاز به تغییر تنظیمات ورود چهره است."
             });
 
-        var policy = _constantManager.GetFoodTimingPolicy();
-        policy.LogoutFaceUserAfterPrint = logoutFaceUserAfterPrint;
-        var result = _constantManager.SaveFoodTimingPolicy(policy);
-        if (!result.Status)
-            return BadRequest(new { Status = false, result.Message });
-
-        _logger.LogInformation(
-            "تنظیم خروج پس از چاپ در ورود چهره تغییر کرد. AdminUserId: {AdminUserId}, LogoutAfterPrint: {LogoutAfterPrint}",
-            user.Id, logoutFaceUserAfterPrint);
-        return Json(new { Status = true, Message = "تنظیمات ورود چهره ذخیره شد." });
+        return Conflict(new { Status = false, Message = "تنظیمات ورود چهره در مرکز تنظیمات غذا ادغام شده است. صفحه را تازه‌سازی کنید." });
     }
 
     /// <summary>
@@ -236,7 +202,7 @@ public class QuotaControlController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public IActionResult SaveTimingPolicy(FoodTimingPolicyDTO policy)
+    public IActionResult SaveTimingPolicy(FoodTimingPolicyDTO policy, string revision, bool? freeReservationEnabled, bool? blacklistEnabled, int? blacklistThreshold)
     {
         var user = HttpContext.Session.GetUser();
         if (user == null || user.RoleId != RoleConstant.Admin || !user.IsEnabled)
@@ -246,7 +212,10 @@ public class QuotaControlController : Controller
             Message = "فقط مدیر سیستم مجاز به تغییر تنظیمات رزرو است."
             });
 
-        var result = _constantManager.SaveFoodTimingPolicy(policy);
+        if (!ModelState.IsValid || string.IsNullOrWhiteSpace(revision) || !freeReservationEnabled.HasValue || !blacklistEnabled.HasValue || !blacklistThreshold.HasValue)
+            return BadRequest(new { Status = false, Message = "فرم تنظیمات کامل نیست. صفحه را تازه‌سازی کنید." });
+
+        var result = _constantManager.SaveFoodTimingPolicy(policy, revision, freeReservationEnabled, blacklistEnabled, blacklistThreshold);
         if (!result.Status)
         {
             _logger.LogWarning(
@@ -272,6 +241,7 @@ public class QuotaControlController : Controller
         return Json(new
         {
             Status = true,
+            Revision = (string)result.Model,
             Message = "تنظیمات رزرو غذا و چاپ ژتون با موفقیت ذخیره شد."
         });
     }

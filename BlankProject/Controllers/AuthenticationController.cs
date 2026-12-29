@@ -372,7 +372,10 @@ public class AuthenticationController : Controller
         // ورود با نام کاربری نباید از مجوز نشست ورود چهره قبلی استفاده کند.
         HttpContext.Session.Remove("VerifiedFaceLogin");
         if (MenuId == null)
+        {
+            ClearFacePrintState();
             HttpContext.Session.SetString("LoginMethod", "Password");
+        }
 
         // کاربری که با کد پرسنلی ساخته شده، پیش از دسترسی به سامانه
         // باید رمز اولیه خود را تغییر دهد.
@@ -904,6 +907,7 @@ public class AuthenticationController : Controller
                 throw new InvalidOperationException("توکن نشست کاربر از سرویس ورود دریافت نشد.");
 
             HttpContext.SetCookieUserToken(token);
+            ClearFacePrintState();
             HttpContext.Session.SetUser(user);
             HttpContext.Session.SetString("VerifiedFaceLogin", "true");
             HttpContext.Session.SetString("LoginMethod", "Face");
@@ -978,6 +982,7 @@ public class AuthenticationController : Controller
         }
 
         // خطای Redis نباید پاک‌سازی نشست محلی و بازگشت به صفحه ورود را متوقف کند.
+        ClearFacePrintState();
         Session.RemoveUser();
         Session.Remove("VerifiedFaceLogin");
         Session.Remove("LoginMethod");
@@ -989,9 +994,13 @@ public class AuthenticationController : Controller
     }
     #endregion
 
-
-
-
+    private void ClearFacePrintState()
+    {
+        HttpContext.Session.Remove("FaceDirectPrintIds");
+        HttpContext.Session.Remove("FaceClientPrintPendingIds");
+        HttpContext.Session.Remove("FaceClientPrintResultIds");
+        HttpContext.Session.Remove("FaceMealInitialVisit");
+    }
 
 }
 /// <summary>

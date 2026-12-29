@@ -40,16 +40,7 @@ public sealed class FoodBlacklistController(ApplicationContext db, FoodBlacklist
     public IActionResult SaveSettings(int threshold, bool isEnabled)
     {
         if (!IsAdmin()) return Forbid();
-        if (threshold is < 1 or > 100) return BadRequest("آستانه باید بین ۱ تا ۱۰۰ باشد.");
-        var setting = db.FoodBlacklistSettings.Find(1);
-        if (setting == null) db.FoodBlacklistSettings.Add(new FoodBlacklistSetting { Id = 1, Threshold = threshold, IsEnabled = isEnabled });
-        else
-        {
-            setting.Threshold = threshold;
-            setting.IsEnabled = isEnabled;
-        }
-        db.SaveChanges();
-        return RedirectToAction(nameof(Index));
+        return Redirect("/Admin/QuotaControl/Index#food-timing-settings");
     }
 
     [HttpPost]

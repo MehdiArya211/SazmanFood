@@ -438,10 +438,9 @@
     <div class="quota-policy-page">
         <header class="wizard-hero"><h1>مرکز تنظیمات سامانه</h1><p>تنظیمات عمومی، امنیت حساب‌ها، سهمیه‌بندی، رزرو، چاپ ژتون و پیام‌های ورود را از همین صفحه مدیریت کنید.</p></header>
         <nav class="wizard-nav" aria-label="بخش‌های تنظیمات">
-            <a href="#quota-policy-settings"><i class="material-icons" aria-hidden="true">group</i><span>سهمیه‌بندی</span></a>
+            <a href="#food-timing-settings"><i class="material-icons" aria-hidden="true">restaurant</i><span>غذا، سهمیه‌بندی و ژتون</span></a>
             <a href="#general-system-settings"><i class="material-icons" aria-hidden="true">settings</i><span>عمومی و امنیت</span></a>
             <a href="#initial-personnel-login"><i class="material-icons" aria-hidden="true">person</i><span>حساب پرسنل</span></a>
-            <a href="#food-timing-settings"><i class="material-icons" aria-hidden="true">restaurant</i><span>رزرو و ژتون</span></a>
             <a href="#support-chat-settings"><i class="material-icons" aria-hidden="true">support_agent</i><span>پشتیبانی آنلاین</span></a>
             <a href="#login-page-settings"><i class="material-icons" aria-hidden="true">message</i><span>پیام‌های ورود</span></a>
             <a href="#face-received-message-settings"><i class="material-icons" aria-hidden="true">confirmation_number</i><span>پیام ژتون</span></a>
@@ -449,52 +448,6 @@
             <a href="#data-extraction-api-settings"><i class="material-icons" aria-hidden="true">devices</i><span>نرم‌افزار تخلیه</span></a>
             <a href="@Url.Action("PrinterDiagnostics", "QuotaControl", new { area = "Admin" })"><i class="material-icons" aria-hidden="true">print</i><span>عیب‌یابی چاپگر</span></a>
         </nav>
-        <div class="quota-policy-card" id="quota-policy-settings">
-            <h2 class="settings-section-heading"><i class="material-icons" aria-hidden="true">verified_user</i>کنترل سهمیه‌بندی غذا</h2>
-            <p class="quota-policy-subtitle">
-                با این گزینه می‌توانید موقتاً رزرو غذا را برای تمام کاربران واردشده آزاد کنید.
-                سهمیه‌های تعریف‌شده حذف یا ویرایش نمی‌شوند.
-            </p>
-
-            <form id="quota-policy-form" method="post"
-                  action="@Url.Action("Save", "QuotaControl", new { area = "Admin" })">
-                @Html.AntiForgeryToken()
-
-                <div class="quota-policy-switch">
-                    <input id="freeReservationEnabled"
-                           name="enabled"
-                           type="checkbox"
-                           value="true"
-                           checked="@isEnabled" />
-                    <div>
-                        <label for="freeReservationEnabled">
-                            همه کاربران بدون نیاز به سهمیه فردی بتوانند غذا رزرو کنند
-                        </label>
-                        <div class="quota-policy-info">
-                            این گزینه فقط کنترل سهمیه فردی را موقتاً غیرفعال می‌کند؛
-                            انتخاب غذا همچنان طبق برنامه غذایی و وعده‌های تعریف‌شده است.
-                        </div>
-                    </div>
-                </div>
-
-                <div id="quota-policy-status"
-                     class="quota-policy-status @(isEnabled ? "free" : "limited")">
-                    @(isEnabled
-                        ? "حالت فعلی: رزرو آزاد برای تمام کاربران."
-                        : "حالت فعلی: فقط کاربران دارای سهمیه ثبت‌شده مجاز به رزرو هستند.")
-                </div>
-
-                <div class="quota-policy-actions">
-                    <button id="quota-policy-save" class="btn btn-info" type="submit">
-                        <i class="material-icons">save</i>
-                        ذخیره تنظیمات
-                    </button>
-                </div>
-            </form>
-
-            <div id="quota-policy-notice" class="quota-policy-notice" role="status"></div>
-        </div>
-
         <section class="settings-section" id="general-system-settings">
             <h2 class="settings-section-heading"><i class="material-icons" aria-hidden="true">settings</i>تنظیمات عمومی و امنیت حساب</h2>
             <p class="settings-section-description">اطلاعات تماس سامانه و قواعد امنیت رمز عبور را اینجا یک‌جا نگهداری کنید. تنظیمات رزرو، ورود چهره و پیام‌های ورود در بخش‌های جداگانهٔ همین صفحه هستند.</p>
@@ -591,7 +544,7 @@
         <div id="food-timing-settings" class="timing-card">
             <h3>
                 <i class="material-icons" aria-hidden="true">schedule</i>
-                محدودیت زمان رزرو و چاپ ژتون
+                تنظیمات غذا، سهمیه‌بندی و ژتون
             </h3>
             <p class="timing-intro">
                 هر یک از محدودیت‌ها مستقل است و هر زمان می‌توانید آن را فعال یا غیرفعال کنید.
@@ -607,10 +560,28 @@
                 </div>
             }
 
-            <!form id="food-timing-form" method="post"
+            <form id="food-timing-form" method="post"
                   action="@Url.Action("SaveTimingPolicy", "QuotaControl", new { area = "Admin" })">
                 @Html.AntiForgeryToken()
+                <input type="hidden" name="revision" value="@ViewBag.FoodSettingsRevision" />
+                <section class="timing-section">
+                    <div class="timing-section-heading">
+                        <input id="freeReservationEnabled" name="freeReservationEnabled" type="checkbox" value="true" checked="@isEnabled" />
+                        <label for="freeReservationEnabled">رزرو آزاد بدون نیاز به سهمیه فردی</label>
+                    </div>
+                    <p class="timing-help">اگر خاموش باشد، فقط کاربران دارای سهمیه می‌توانند رزرو جدید ثبت کنند. تغییر این گزینه، رزروهای ثبت‌شده را لغو نمی‌کند.</p>
+                </section>
 
+                <section class="timing-section">
+                    <div class="timing-section-heading">
+                        <input id="blacklistEnabled" name="blacklistEnabled" type="checkbox" value="true" checked="@(ViewBag.BlacklistEnabled == true)" />
+                        <label for="blacklistEnabled">محدودیت ثبت رزرو جدید برای غذاهای دریافت‌نشده</label>
+                    </div>
+                    <label for="blacklistThreshold" class="timing-help">تعداد وعده‌های گذشته بدون چاپ ژتون</label>
+                    <input id="blacklistThreshold" name="blacklistThreshold" type="number" min="1" max="100" required value="@ViewBag.BlacklistThreshold" class="timing-time-input" />
+                    <p class="timing-help">رزروهای موجود قابل مشاهده و چاپ باقی می‌مانند.</p>
+                    <a class="btn btn-default btn-sm" href="/Admin/FoodBlacklist">مدیریت افراد فهرست سیاه</a>
+                </section>
                 <section class="timing-section">
                     <div class="timing-section-heading">
                         <input type="checkbox" id="printTimeEnabled"
@@ -633,7 +604,6 @@
                 </section>
                 <section class="timing-section">
                     <h4>سقف چاپ هر ژتون</h4>
-                    <a class="btn btn-warning btn-sm" href="/Admin/FoodBlacklist">تنظیم و مدیریت فهرست سیاه رزرو غذا</a>
                     <label for="maxPrintCount" class="timing-help">حداکثر تعداد درخواست چاپ برای هر ژتون</label>
                     <input id="maxPrintCount" name="MaxPrintCount" type="number" min="1" max="20"
                            class="timing-time-input" value="@timing.MaxPrintCount" required />
@@ -646,7 +616,7 @@
                 </section>
                 <section class="timing-section">
                     <h4>وعده جاری در ورود با چهره</h4>
-                    <label><input type="checkbox" name="FaceCurrentMealEnabled" value="true" checked="@timing.FaceCurrentMealEnabled" /> نمایش فقط وعده جاری و چاپ خودکار ژتون رزروشده</label>
+                    <label><input type="checkbox" name="FaceCurrentMealEnabled" value="true" checked="@timing.FaceCurrentMealEnabled" /> محدود کردن صفحه رزرو چهره به وعده جاری</label>
                     <p class="timing-help">زمان‌ها بر اساس ساعت سرور به وقت ایران هستند. ساعت پایان جزو بازه نیست.</p>
                     <div class="row">
                         <div class="col-sm-4"><strong>صبحانه</strong><br />از <input type="time" name="BreakfastStartTime" value="@timing.BreakfastStartTime" required /> تا <input type="time" name="BreakfastEndTime" value="@timing.BreakfastEndTime" required /></div>
@@ -741,13 +711,12 @@
                                 <button type="button" class="btn btn-info"
                                         id="timing-bulk-apply">
                                     <i class="material-icons" style="vertical-align:middle" aria-hidden="true">done_all</i>
-                                    اعمال و ذخیره
+                                    اعمال روی روزهای انتخاب‌شده
                                 </button>
                             </div>
                             <p class="timing-bulk-help">
                                 <span id="timing-bulk-count">۷ روز انتخاب شده</span>.
-                                با «اعمال و ذخیره»، مهلت جدید فقط روی روزهای تیک‌خورده ثبت و محدودیت رزرو فعال می‌شود.
-                                روزهای دیگر بدون تغییر می‌مانند.
+                                مهلت جدید روی روزهای تیک‌خورده اعمال می‌شود. برای ثبت نهایی همه تغییرات دکمه ذخیره تنظیمات پایین فرم را بزنید.
                             </p>
                         </div>
 
@@ -843,7 +812,7 @@
                         ذخیره تنظیمات رزرو و چاپ
                     </button>
                 </div>
-            </!form>
+            </form>
             <div id="food-timing-notice" class="timing-notice" role="status"></div>
         </div>
         <section class="timing-card" id="support-chat-settings" style="scroll-margin-top:95px">
@@ -972,10 +941,9 @@
         (function () {
             var panels = Array.prototype.slice.call(document.querySelectorAll('.quota-policy-page > .quota-policy-card, .quota-policy-page > .settings-section, .quota-policy-page > .timing-card'));
             var summaries = {
-                'quota-policy-settings': 'رزرو آزاد و سهمیه فردی',
                 'general-system-settings': 'تماس، رمز عبور و امنیت حساب',
                 'initial-personnel-login': 'ساخت حساب‌های جاافتاده',
-                'food-timing-settings': 'مهلت رزرو، وعده‌ها و چاپ ژتون',
+                'food-timing-settings': 'سهمیه، مهلت رزرو، وعده‌ها و چاپ ژتون',
                 'login-page-settings': 'متن و ظاهر پیام‌های ورود',
                 'face-received-message-settings': 'پیام ژتون قبلاً دریافت‌شده در ورود با چهره',
                 'face-no-reservation-message-settings': 'پیام نبود رزرو وعده جاری در ورود با چهره',
@@ -1021,8 +989,8 @@
                     toggle.setAttribute('aria-expanded', String(expand));
                 });
             });
-            var subsectionTitles = ['ساعت چاپ ژتون', 'سقف چاپ هر ژتون', 'خروج پس از چاپ', 'پیام نتیجهٔ رزرو', 'مهلت رزرو', 'روزهای گذشته', 'وعده‌ها و اقلام قابل رزرو'];
-            var subsectionIcons = ['schedule', 'print', 'exit_to_app', 'message', 'access_time', 'date_range', 'restaurant'];
+            var subsectionTitles = ['سهمیه‌بندی و رزرو آزاد', 'فهرست سیاه رزرو', 'ساعت چاپ ژتون', 'سقف چاپ و QR', 'ساعت وعده‌ها در ورود چهره', 'رفتار چاپ و خروج', 'مدت نمایش پیام رزرو', 'مهلت رزرو', 'روزهای گذشته', 'وعده‌ها و اقلام قابل رزرو'];
+            var subsectionIcons = ['group', 'block', 'schedule', 'print', 'restaurant', 'exit_to_app', 'message', 'access_time', 'date_range', 'restaurant'];
             document.querySelectorAll('#food-timing-form > .timing-section').forEach(function (section, index) {
                 var toggle = document.createElement('button');
                 toggle.type = 'button';
@@ -1056,6 +1024,7 @@
             });
             function openSettingsHash() {
                 var id = decodeURIComponent(window.location.hash.slice(1));
+                if (!id || id === 'quota-policy-settings') id = 'food-timing-settings';
                 var panel = document.getElementById(id);
                 if (!panel || panels.indexOf(panel) < 0) panel = panels[0];
                 var toggle = panel && panel.querySelector('.settings-panel-toggle');
@@ -1107,14 +1076,6 @@
                     }
                 });
             });
-
-            const form = document.getElementById('quota-policy-form');
-            const checkbox = document.getElementById('freeReservationEnabled');
-            const button = document.getElementById('quota-policy-save');
-            const status = document.getElementById('quota-policy-status');
-            const notice = document.getElementById('quota-policy-notice');
-            let savedValue = @isEnabled.ToString().ToLowerInvariant();
-
 
             const provisionForm = document.getElementById('provision-users-form');
             const provisionButton = document.getElementById('provision-users-button');
@@ -1362,6 +1323,7 @@
                     if (!response.ok || !(result.status === true || result.Status === true))
                         throw new Error(result.message || result.Message || 'ذخیره انجام نشد.');
 
+                    timingForm.elements.namedItem('revision').value = result.revision || result.Revision;
                     timingNotice.className = 'timing-notice success';
                     timingNotice.textContent = result.message || result.Message ||
                         'محدودیت‌های زمانی با موفقیت ذخیره شدند.';
@@ -1376,7 +1338,7 @@
                 }
             }
 
-            bulkApply.addEventListener('click', async function () {
+            bulkApply.addEventListener('click', function () {
                 const selected = bulkDays
                     .filter(day => day.checked)
                     .map(day => day.dataset.weekday);
@@ -1394,13 +1356,6 @@
                     timingForm.querySelector('input[name^="Days["][name$=".DayOfWeek"][value="' +
                         dayOfWeek + '"]').closest('tr')
                 );
-                const previous = changedRows.map(row => ({
-                    row: row,
-                    daysBefore: row.querySelector('.timing-days-before').value,
-                    cutoff: row.querySelector('input[type="time"]').value
-                }));
-                const wasEnabled = reserveEnabled.checked;
-
                 changedRows.forEach(row => {
                     row.querySelector('.timing-days-before').value = bulkDaysBefore.value;
                     row.querySelector('input[type="time"]').value = bulkCutoff.value;
@@ -1408,21 +1363,8 @@
                 reserveEnabled.checked = true;
                 refreshTimingControls();
 
-                // یک کلیک برای اعمال روی روزهای تیک‌خورده و ذخیره در پایگاه داده.
-                const saved = await saveTimingSettings(false);
-                if (saved) {
-                    timingNotice.textContent =
-                        'مهلت رزرو برای ' + selected.length +
-                        ' روز انتخاب‌شده اعمال و ذخیره شد. روزهای دیگر تغییری نکردند.';
-                }
-                if (!saved) {
-                    previous.forEach(item => {
-                        item.row.querySelector('.timing-days-before').value = item.daysBefore;
-                        item.row.querySelector('input[type="time"]').value = item.cutoff;
-                    });
-                    reserveEnabled.checked = wasEnabled;
-                    refreshTimingControls();
-                }
+                timingNotice.className = 'timing-notice success';
+                timingNotice.textContent = 'مهلت روزهای انتخاب‌شده در فرم اعمال شد. برای ثبت نهایی، ذخیره تنظیمات را بزنید.';
             });
 
             timingForm.addEventListener('submit', async function (event) {
@@ -1430,58 +1372,6 @@
                 await saveTimingSettings(true);
             });
 
-            form.addEventListener('submit', async function (event) {
-                event.preventDefault();
-
-                if (checkbox.checked === savedValue) {
-                    notice.className = 'quota-policy-notice success';
-                    notice.textContent = 'تنظیمات بدون تغییر است.';
-                    return;
-                }
-
-                const message = checkbox.checked
-                    ? 'با فعال‌سازی رزرو آزاد، سهمیه فردی برای رزرو بررسی نمی‌شود. ادامه می‌دهید؟'
-                    : 'با غیرفعال‌سازی، فقط اشخاص دارای سهمیه فردی می‌توانند رزرو جدید انجام دهند. ادامه می‌دهید؟';
-
-                if (!window.confirm(message)) {
-                    checkbox.checked = savedValue;
-                    return;
-                }
-
-                button.disabled = true;
-                notice.className = 'quota-policy-notice';
-                const data = new FormData(form);
-                data.set('enabled', checkbox.checked ? 'true' : 'false');
-
-                try {
-                    const response = await fetch(form.action, {
-                        method: 'POST',
-                        credentials: 'same-origin',
-                        headers: { 'X-Requested-With': 'XMLHttpRequest' },
-                        body: data
-                    });
-                    const result = await response.json();
-
-                    if (!response.ok || !(result.status === true || result.Status === true)) {
-                        throw new Error(result.message || result.Message || 'ذخیره تنظیمات انجام نشد.');
-                    }
-
-                    savedValue = checkbox.checked;
-                    status.className = 'quota-policy-status ' + (savedValue ? 'free' : 'limited');
-                    status.textContent = savedValue
-                        ? 'حالت فعلی: رزرو آزاد برای تمام کاربران.'
-                        : 'حالت فعلی: فقط کاربران دارای سهمیه ثبت‌شده مجاز به رزرو هستند.';
-
-                    notice.className = 'quota-policy-notice success';
-                    notice.textContent = result.message || result.Message || 'تنظیمات با موفقیت ذخیره شد.';
-                } catch (error) {
-                    checkbox.checked = savedValue;
-                    notice.className = 'quota-policy-notice error';
-                    notice.textContent = error.message || 'ارتباط با سرور برقرار نشد.';
-                } finally {
-                    button.disabled = false;
-                }
-            });
         })();
     </script>
 }
