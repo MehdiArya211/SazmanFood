@@ -18,6 +18,12 @@ namespace BLL
             return TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, IranTimeZone);
         }
 
+        // شناسه هفته از شنبه تا جمعه، مستقل از ساعت روز و تنظیمات رزرو.
+        public static DateTime GetWeekStart(DateTime date)
+        {
+            return date.Date.AddDays(-((7 + (date.DayOfWeek - DayOfWeek.Saturday)) % 7));
+        }
+
         public static bool TryReadTime(string value, out TimeSpan time)
         {
             return TimeSpan.TryParseExact(

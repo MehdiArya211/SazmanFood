@@ -26,7 +26,7 @@ namespace BLL.ReserveManagment
         //Task PrintFoodReserveAsync(long userId);
         Task<BaseResult> PrintFoodReserveAsync(List<long> foodReserveDetaileIds, long UserId, string FullName, bool useMachineDefaultPrinter = false);
 
-        List<FoodReserveDetail> GetFoodReserveDetail(long userId);
+        List<FoodReserveDetail> GetFoodReserveDetail(long userId, DateTime? serviceDate = null);
 
         /// <summary>
         /// ثبت/ویرایش یک‌مرحله‌ای رزرو هفتگی بدون حذف رکوردهای قفل‌شده.

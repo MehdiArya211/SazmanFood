@@ -479,7 +479,7 @@ namespace Food.Areas.ShowReserveManagment.Controllers
             var daysFromSaturday = (7 + (now.DayOfWeek - DayOfWeek.Saturday)) % 7;
             var todayCode = daysFromSaturday + 1;
             var weekStart = now.Date.AddDays(-daysFromSaturday);
-            var details = _foodReserveManager.GetFoodReserveDetail(user.Id)
+            var details = _foodReserveManager.GetFoodReserveDetail(user.Id, now.Date)
                 .Where(detail => detail.Day != null && detail.Meal != null &&
                     detail.Day.Code == todayCode && detail.Meal.Code == mealCode)
                 .ToList();
@@ -569,7 +569,7 @@ namespace Food.Areas.ShowReserveManagment.Controllers
             var daysFromSaturday = (7 + (now.DayOfWeek - DayOfWeek.Saturday)) % 7;
             var todayCode = daysFromSaturday + 1;
             var currentMeal = mealCode;
-            return foodReserveManager.GetFoodReserveDetail(userId)
+            return foodReserveManager.GetFoodReserveDetail(userId, now.Date)
                 .Any(detail => detail.Day != null && detail.Meal != null &&
                     detail.Day.Code == todayCode && detail.Meal.Code == currentMeal);
         }

@@ -66,8 +66,7 @@ namespace BLL.ReserveManagment
             var now = FoodTimingRules.GetIranNow();
             if (model.WeekStartDate == default)
             {
-                int diff = (7 + (now.DayOfWeek - DayOfWeek.Saturday)) % 7;
-                model.WeekStartDate = now.AddDays(-diff).Date;
+                model.WeekStartDate = FoodTimingRules.GetWeekStart(now);
             }
 
             if (model.WeekEndDate == default)
@@ -100,8 +99,16 @@ namespace BLL.ReserveManagment
             if (model.Details.Count == 0)
                 return new BaseResult(false, "غذایی انتخاب نشده است؛ برای حذف رزرو از دکمه لغو استفاده کنید.");
 
+            if (model.WeekStartDate == default ||
+                model.WeekStartDate.Date != FoodTimingRules.GetWeekStart(model.WeekStartDate) ||
+                model.WeekEndDate.Date != model.WeekStartDate.Date.AddDays(6))
+                return new BaseResult(false, "بازه هفته رزرو معتبر نیست.");
+
+            var weekStart = model.WeekStartDate.Date;
+            var nextDay = weekStart.AddDays(1);
             var slots = editableSlots.ToHashSet();
-            if (model.Details.Any(x => !slots.Contains((x.DayId, x.MealId))) ||
+            if (model.Details.Any(x => x.DayId <= 0 || x.MealId <= 0 ||
+                    !x.MainFoodId.HasValue || x.MainFoodId.Value <= 0 || !slots.Contains((x.DayId, x.MealId))) ||
                 model.Details
                     .GroupBy(x => new { x.DayId, x.MealId })
                     .Any(x => x.Count() > 1))
@@ -120,9 +127,8 @@ namespace BLL.ReserveManagment
                 using var transaction = _db.Database.BeginTransaction(IsolationLevel.Serializable);
                 var existing = UOW.FoodReserve.Get(
                     x => x.UserId == model.UserId &&
-                         x.WeekStartDate == model.WeekStartDate.Date &&
-                         x.WeekEndDate == model.WeekEndDate.Date)
-                    .FirstOrDefault();
+                         x.WeekStartDate >= weekStart && x.WeekStartDate < nextDay)
+                    .OrderByDescending(x => x.Id).FirstOrDefault();
 
                 var newDetails = model.Details.Select(item => new FoodReserveDetail
                 {
@@ -155,7 +161,7 @@ namespace BLL.ReserveManagment
                     // برخلاف حذف رزرو اصلی و ایجاد مجدد آن، فقط جزئیات روزها و وعده‌های
                     // قابل‌ویرایش تغییر می‌کنند. موارد قفل‌شده همان شناسه را دارند.
                     var weekIds = _db.FoodReserves.Where(x => x.UserId == model.UserId &&
-                        x.WeekStartDate == model.WeekStartDate.Date && x.WeekEndDate == model.WeekEndDate.Date)
+                        x.WeekStartDate >= weekStart && x.WeekStartDate < nextDay)
                         .Select(x => x.Id).ToList();
                     var allExisting = UOW.FoodReserveDetail.Get(x => weekIds.Contains(x.FoodReserveId))
                         .OrderByDescending(x => x.PrintCount > 0 || x.TicketDate.HasValue)
@@ -214,7 +220,12 @@ namespace BLL.ReserveManagment
                 // همه حذف‌ها و درج‌ها در یک SaveChanges دیتابیس انجام می‌شوند.
                 // EF Core تغییرات یک SaveChanges را به صورت تراکنشی ذخیره می‌کند.
                 var success = UOW.Commit();
-                if (success) transaction.Commit();
+                if (success)
+                {
+                    transaction.Commit();
+                    _printLogger.LogInformation("Food reservation saved. UserId: {UserId}, WeekStart: {WeekStart}, Slots: {Slots}",
+                        model.UserId, weekStart, string.Join(",", newDetails.Select(d => $"{d.DayId}/{d.MealId}")));
+                }
                 return new BaseResult(
                     success,
                     success
@@ -235,7 +246,9 @@ namespace BLL.ReserveManagment
 
         public BaseResult CancelReservation(long userId, DateTime weekStartDate, long dayId, long? mealId = null)
         {
-            if (userId <= 0 || dayId <= 0 || (mealId.HasValue && mealId.Value <= 0))
+            if (userId <= 0 || dayId <= 0 || weekStartDate == default ||
+                weekStartDate.Date != FoodTimingRules.GetWeekStart(weekStartDate) ||
+                (mealId.HasValue && mealId.Value <= 0))
                 return new BaseResult(false, "اطلاعات لغو رزرو معتبر نیست.");
 
             try
@@ -246,8 +259,8 @@ namespace BLL.ReserveManagment
                     using var transaction = _db.Database.BeginTransaction(IsolationLevel.Serializable);
                     var reserveIds = _db.FoodReserves.Where(x =>
                         x.UserId == userId &&
-                        x.WeekStartDate == weekStartDate.Date &&
-                        x.WeekEndDate == weekStartDate.Date.AddDays(6)).Select(x => x.Id).ToList();
+                        x.WeekStartDate >= weekStartDate.Date &&
+                        x.WeekStartDate < weekStartDate.Date.AddDays(1)).Select(x => x.Id).ToList();
                     if (reserveIds.Count == 0)
                         return new BaseResult(false, "رزروی برای لغو پیدا نشد.");
 
@@ -281,6 +294,8 @@ namespace BLL.ReserveManagment
 
                     _db.SaveChanges();
                     transaction.Commit();
+                    _printLogger.LogInformation("Food reservation cancelled. UserId: {UserId}, WeekStart: {WeekStart}, DayId: {DayId}, MealId: {MealId}, Details: {Details}",
+                        userId, weekStartDate.Date, dayId, mealId, string.Join(",", cancelledDetailIds));
                     return new BaseResult(true, mealId.HasValue
                         ? "رزرو این وعده لغو شد."
                         : matchingDetails.Any(x => (x.PrintCount > 0 || x.TicketDate.HasValue))
@@ -297,15 +312,14 @@ namespace BLL.ReserveManagment
             }
         }
 
-        public List<FoodReserveDetail> GetFoodReserveDetail(long userId)
+        public List<FoodReserveDetail> GetFoodReserveDetail(long userId, DateTime? serviceDate = null)
         {
-            var today = FoodTimingRules.GetIranNow().Date;
-
-            var weekStart = today.AddDays(-((7 + (today.DayOfWeek - DayOfWeek.Saturday)) % 7));
+            var weekStart = FoodTimingRules.GetWeekStart(serviceDate ?? FoodTimingRules.GetIranNow());
+            var nextDay = weekStart.AddDays(1);
             return _db.FoodReserveDetails.AsNoTracking()
                 .Where(d => d.FoodReserve.UserId == userId &&
-                    d.FoodReserve.WeekStartDate == weekStart &&
-                    d.FoodReserve.WeekEndDate == weekStart.AddDays(6))
+                    d.FoodReserve.WeekStartDate >= weekStart &&
+                    d.FoodReserve.WeekStartDate < nextDay)
                 .Include(d => d.Day).Include(d => d.Meal).Include(d => d.MainFood)
                 .Include(d => d.Dessert).Include(d => d.SideDish)
                 .ToList()
@@ -317,8 +331,8 @@ namespace BLL.ReserveManagment
         public Task<List<WeeklyFoodReserveDTO>> GetWeeklyFoodReserve(long userId)
         {
             var today = FoodTimingRules.GetIranNow().Date;
-            var weekStart = today.AddDays(-((7 + (today.DayOfWeek - DayOfWeek.Saturday)) % 7));
-            return Task.FromResult(GetFoodReserveDetail(userId)
+            var weekStart = FoodTimingRules.GetWeekStart(today);
+            return Task.FromResult(GetFoodReserveDetail(userId, today)
                 .Where(d => d.Day != null)
                 .Select(d => new WeeklyFoodReserveDTO
                 {

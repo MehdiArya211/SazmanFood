@@ -113,7 +113,7 @@ namespace Food.Areas.ReserveManagment.Controllers
             var now = FoodTimingRules.GetIranNow();
             // محاسبه شروع هفته (فرض: شروع هفته از شنبه)
             int diff = (7 + (now.DayOfWeek - DayOfWeek.Saturday)) % 7;
-            DateTime weekStartDate = now.AddDays(-1 * diff + week * 7).Date;
+            DateTime weekStartDate = FoodTimingRules.GetWeekStart(now).AddDays(week * 7);
             DateTime weekEndDate = weekStartDate.AddDays(6).Date;
             var isDailyReservation = true;
             var todayCode = diff + 1;
@@ -243,8 +243,8 @@ namespace Food.Areas.ReserveManagment.Controllers
 
             // --- جستجوی رزرو قبلی کاربر در این هفته ---
             var existingHeaders = _reservationDb.FoodReserves.AsNoTracking()
-                .Where(r => r.UserId == currentUserId && r.WeekStartDate == weekStartDate &&
-                    r.WeekEndDate == weekEndDate).OrderByDescending(r => r.Id).ToList();
+                .Where(r => r.UserId == currentUserId && r.WeekStartDate >= weekStartDate &&
+                    r.WeekStartDate < weekStartDate.AddDays(1)).OrderByDescending(r => r.Id).ToList();
             var existingReserve = existingHeaders.FirstOrDefault();
 
             FoodReserve existingFoodReserve = null;
@@ -373,7 +373,7 @@ namespace Food.Areas.ReserveManagment.Controllers
             {
                 var now = FoodTimingRules.GetIranNow();
                 int diff = (7 + (now.DayOfWeek - DayOfWeek.Saturday)) % 7;
-                DateTime weekStartDate = now.AddDays(-1 * diff + week * 7).Date;
+                DateTime weekStartDate = FoodTimingRules.GetWeekStart(now).AddDays(week * 7);
                 DateTime weekEndDate = weekStartDate.AddDays(6).Date;
                 if (isDailyReservation && (selectedDay < 1 || selectedDay > 7 ||
                     (!targetUserId.HasValue && weekStartDate.AddDays(selectedDay - 1).Date < now.Date)))
@@ -472,8 +472,8 @@ namespace Food.Areas.ReserveManagment.Controllers
                     .Where(x => x.IsDeleted == false)
                     .ToList();
                 var headerIds = _reservationDb.FoodReserves.AsNoTracking()
-                    .Where(x => x.UserId == userId && x.WeekStartDate == weekStartDate &&
-                        x.WeekEndDate == weekEndDate).Select(x => x.Id).ToList();
+                    .Where(x => x.UserId == userId && x.WeekStartDate >= weekStartDate &&
+                        x.WeekStartDate < weekStartDate.AddDays(1)).Select(x => x.Id).ToList();
                 var existingDetails = _reservationDb.FoodReserveDetails.AsNoTracking()
                     .Where(x => headerIds.Contains(x.FoodReserveId)).ToList()
                     .GroupBy(x => (x.DayId, x.MealId))
@@ -667,8 +667,7 @@ namespace Food.Areas.ReserveManagment.Controllers
                 return BadRequest("روز یا وعده انتخاب‌شده معتبر نیست.");
 
             var now = FoodTimingRules.GetIranNow();
-            var daysFromSaturday = (7 + (now.DayOfWeek - DayOfWeek.Saturday)) % 7;
-            var weekStartDate = now.AddDays(-daysFromSaturday + week * 7).Date;
+            var weekStartDate = FoodTimingRules.GetWeekStart(now).AddDays(week * 7);
             if (!string.Equals(reservationWeekStart,
                 weekStartDate.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture), StringComparison.Ordinal))
             {

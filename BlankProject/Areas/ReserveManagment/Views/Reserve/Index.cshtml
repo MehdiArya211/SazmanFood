@@ -336,7 +336,7 @@
                                     var savedDetail = Model.ExistingReserveDetails?.FirstOrDefault(detail =>
                                         detail.DayId == day.Id && detail.MealId == meal.Id);
                                     var mealCanChange = allowedSlots.Contains($"{dayDate:yyyyMMdd}_{meal.Id}");
-                                    var mealEditable = mealCanChange && mainFoods.Count > 0 &&
+                                    var mealEditable = mealCanChange && (!isDailyReservation || day.Code == selectedDay) && mainFoods.Count > 0 &&
                                         (savedDetail == null || (savedDetail.PrintCount == 0 && !savedDetail.TicketDate.HasValue));
                                     <tr class="meal-row @(isDailyReservation && day.Code != selectedDay ? "kiosk-hidden" : "") @(isDailyReservation && savedDetail != null ? "has-print" : "") @(isDailyReservation && savedDetail != null && (savedDetail.PrintCount > 0 || savedDetail.TicketDate.HasValue) ? "is-printed" : "")"
                                         data-day-id="@day.Id" data-meal-id="@meal.Id" data-reserved="@(savedDetail != null ? "true" : "false")">
@@ -638,6 +638,8 @@
                     : 'رزرو این وعده لغو می‌شود و دیگر ژتون آن در دسترس نخواهد بود.';
                 var submitCancel = function () {
                     var cancelForm = document.getElementById('cancel-reservation-form');
+                    if (cancelForm.dataset.submitting === 'true') return;
+                    cancelForm.dataset.submitting = 'true';
                     cancelForm.elements.namedItem('selectedDay').value = button.dataset.dayCode;
                     cancelForm.elements.namedItem('mealId').value = isDay ? '' : button.dataset.mealId;
                     cancelForm.submit();
@@ -647,7 +649,10 @@
                         showCancelButton: true, confirmButtonText: 'بله، لغو شود',
                         cancelButtonText: 'بازگشت', confirmButtonClass: 'btn btn-danger',
                         cancelButtonClass: 'btn btn-default', buttonsStyling: false })
-                        .then(function (confirmed) { if (confirmed) submitCancel(); });
+                        .then(function (confirmed) {
+                            if (confirmed === true || (confirmed && !confirmed.dismiss &&
+                                (confirmed.isConfirmed === true || confirmed.value === true))) submitCancel();
+                        }, function () { /* انصراف یا بستن پیام: هیچ رزروی حذف نشود. */ });
                 } else if (window.confirm(message)) {
                     submitCancel();
                 }
@@ -702,6 +707,8 @@
                 var input = document.getElementById(this.htmlFor);
                 if (!input || input.disabled || !input.checked || !input.value) return;
                 event.preventDefault();
+                if (input.name.indexOf('MainFood_') === 0 &&
+                    $(input).closest('.meal-row').attr('data-reserved') === 'true') return;
                 input.checked = false;
                 clearOptionalChoices(input);
                 updateSelectionCount();
@@ -710,6 +717,8 @@
             $('.meal-row input[type="radio"]').on('keydown', function (event) {
                 if (event.key !== ' ' || !this.checked || !this.value) return;
                 event.preventDefault();
+                if (this.name.indexOf('MainFood_') === 0 &&
+                    $(this).closest('.meal-row').attr('data-reserved') === 'true') return;
                 this.checked = false;
                 clearOptionalChoices(this);
                 updateSelectionCount();
