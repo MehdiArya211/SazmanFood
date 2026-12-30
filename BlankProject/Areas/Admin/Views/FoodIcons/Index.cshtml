@@ -3,6 +3,7 @@
     Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
 }
 @section styles {
+    <link rel="stylesheet" href="~/css/settings-center.css" asp-append-version="true" />
 <style>
 .food-library { direction:rtl; max-width:1420px; margin:0 auto 50px; padding:24px 18px; color:#263547; }
 .food-library * { box-sizing:border-box; }
@@ -35,7 +36,8 @@
 </style>
 }
 <main class="food-library">
-    <header class="food-hero">
+    <a class="settings-return-link" href="@Url.Action("Index", "QuotaControl", new { area = "Admin" })#login-page-settings"><i class="material-icons" aria-hidden="true">arrow_forward</i>بازگشت به مرکز تنظیمات</a>
+    <header class="food-hero settings-tool-hero">
         <h1>کتابخانه آیکون‌های غذا و رستوران</h1>
         <p>آیکون موردنظر را پیدا کنید و روی کارت بزنید؛ نام آمادهٔ استفاده در فیلد «آیکون متریال» منو کپی می‌شود.</p>
     </header>

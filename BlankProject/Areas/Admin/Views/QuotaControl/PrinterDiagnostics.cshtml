@@ -5,6 +5,7 @@
 }
 
 @section styles {
+    <link rel="stylesheet" href="~/css/settings-center.css" asp-append-version="true" />
     <style>
         .printer-diagnostics { direction: rtl; max-width: 1000px; margin: 0 auto; padding: 15px; }
         .printer-diagnostics-card { padding: 23px; background: #fff; border-radius: 15px; box-shadow: 0 5px 24px rgba(27,44,63,.07); margin-bottom: 17px; }
@@ -24,8 +25,9 @@
 }
 
 <div class="printer-diagnostics">
+    <a class="settings-return-link" href="@Url.Action("Index", "QuotaControl", new { area = "Admin" })#food-timing-settings"><i class="material-icons" aria-hidden="true">arrow_forward</i>بازگشت به مرکز تنظیمات</a>
+    <header class="settings-tool-hero"><h1><i class="material-icons" aria-hidden="true">print</i> عیب‌یابی چاپ ژتون غذا</h1></header>
     <div class="printer-diagnostics-card">
-        <h2>عیب‌یابی چاپ ژتون غذا</h2>
         <p>
             این صفحه شرایط چاپگر را <strong>از دید خود برنامه روی سرور IIS</strong>
             نشان می‌دهد، نه از دید Administrator یا رایانه‌ای که مرورگر را باز کرده است.
@@ -82,9 +84,6 @@
             }
         }
 
-        <a class="printer-diagnostics-link" href="@Url.Action("Index", "QuotaControl", new { area = "Admin" })">
-            بازگشت به تنظیمات مدیریت
-        </a>
         <a class="printer-diagnostics-link" href="@Url.Action("PrinterDiagnostics", "QuotaControl", new { area = "Admin" })">
             بررسی دوباره وضعیت چاپگر
         </a>

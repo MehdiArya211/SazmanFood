@@ -1,0 +1,197 @@
+/* Scoped design system for the administration settings center. */
+.quota-policy-page {
+    --sc-ink: #20394c;
+    --sc-muted: #526b79;
+    --sc-accent: #087c72;
+    --sc-line: #dce7eb;
+    --sc-soft: #f3f8f8;
+    direction: rtl;
+    max-width: 1440px;
+    margin: 0 auto;
+    padding: 8px 0 32px;
+    color: var(--sc-ink);
+}
+.quota-policy-page *, .quota-policy-page *::before, .quota-policy-page *::after { box-sizing: border-box; }
+.quota-policy-page [hidden] { display: none !important; }
+.settings-hero {
+    display: flex; align-items: center; gap: 16px;
+    margin-bottom: 20px; padding: 23px 26px; border-radius: 16px;
+    background: linear-gradient(110deg, #173b4e, #126f6b);
+    color: #fff;
+}
+.settings-hero-icon {
+    display: grid; place-items: center; flex: none; width: 52px; height: 52px;
+    border-radius: 14px; background: rgba(255,255,255,.15);
+}
+.settings-hero-icon i { font-size: 30px; }
+.settings-hero h1 { font-size: 23px; font-weight: 900; color: #fff; margin: 0 0 7px; line-height: 1.5; }
+.settings-hero p { color: #e2f5f2; font-size: 13px; margin: 0; line-height: 1.9; }
+.settings-layout { display: grid; grid-template-columns: minmax(210px, 250px) minmax(0, 1fr); align-items: start; gap: 18px; }
+.settings-navigation {
+    border: 1px solid var(--sc-line); background: #fff; border-radius: 15px;
+    padding: 9px; position: sticky; top: 12px; min-width: 0; z-index: 4;
+    max-height: calc(100vh - 28px); overflow-y: auto;
+}
+.settings-nav-group { padding: 8px 0; }
+.settings-nav-group + .settings-nav-group { border-top: 1px solid #e8eef0; }
+.settings-nav-group h2 {
+    margin: 3px 9px 7px; color: var(--sc-muted); font-weight: 800;
+    font-size: 11px; line-height: 1.6;
+}
+.settings-nav-group a {
+    display: flex; gap: 10px; align-items: center; padding: 10px 9px; min-height: 43px;
+    color: #344f60; font-weight: 700; font-size: 12px; border-radius: 9px;
+    text-decoration: none; line-height: 1.65; border: 1px solid transparent;
+}
+.settings-nav-group a > .material-icons { flex: none; width: 23px; text-align: center; font-size: 20px; color: #54717e; }
+.settings-nav-group a span { min-width: 0; flex: 1; overflow-wrap: anywhere; }
+.settings-nav-group a > .settings-external-icon { font-size: 17px; width: 16px; }
+.settings-nav-group a:hover { background: var(--sc-soft); color: var(--sc-accent); }
+.settings-nav-group a.is-current { color: #076f66; background: #e4f4ef; border-color: #b9ded5; }
+.settings-nav-group a.is-current .material-icons { color: #087c72; }
+.settings-mobile-toggle { display: none; }
+.settings-content { min-width: 0; }
+.quota-policy-page [data-settings-panel] {
+    min-width: 0; margin: 0 0 16px; padding: 24px; scroll-margin-top: 18px;
+    background: #fff; border: 1px solid var(--sc-line); border-radius: 15px;
+    box-shadow: 0 5px 22px rgba(34,65,78,.055);
+}
+.quota-policy-page [data-settings-panel]:focus { outline: none; }
+.quota-policy-page .settings-section-heading {
+    display: flex; gap: 12px; align-items: center; color: var(--sc-ink);
+    font-size: 19px; line-height: 1.6; font-weight: 900; margin: 0 0 9px;
+}
+.settings-section-heading .material-icons {
+    display: grid; place-items: center; flex: none; width: 41px; height: 41px;
+    background: #e5f4f0; border-radius: 11px; color: var(--sc-accent); font-size: 23px;
+}
+.quota-policy-page .settings-section-description,
+.quota-policy-page .timing-intro { color: var(--sc-muted); font-size: 13px; line-height: 1.95; margin: 0 0 20px; }
+.quota-policy-page .timing-help { color: var(--sc-muted); font-size: 12px; line-height: 1.9; }
+.quota-policy-page .wizard-fields, .quota-policy-page .general-settings-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 13px;
+}
+.quota-policy-page .general-setting-item, .quota-policy-page .wizard-message-card, .quota-policy-page .timing-section {
+    min-width: 0; border: 1px solid var(--sc-line); border-radius: 12px; background: #f9fbfc; padding: 16px;
+}
+.quota-policy-page .general-setting-item label { display: block; color: var(--sc-ink); margin-bottom: 6px; font-weight: 800; font-size: 13px; }
+.quota-policy-page .general-setting-help { display: block; color: var(--sc-muted); line-height: 1.8; margin-bottom: 9px; font-size: 11px; }
+.quota-policy-page .general-setting-controls { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.quota-policy-page .general-setting-controls input { flex: 1 1 100px; width: 100%; min-width: 0; }
+.quota-policy-page .general-setting-controls .btn { flex: none; margin: 0; }
+.quota-policy-page input:not([type=checkbox]):not([type=hidden]):not([type=color]),
+.quota-policy-page textarea, .quota-policy-page select {
+    border: 1px solid #cddce2; border-radius: 8px; background: #fff;
+    padding: 8px 11px; min-height: 42px; max-width: 100%; color: var(--sc-ink);
+    box-shadow: none; font-size: 13px;
+}
+.quota-policy-page textarea { width: 100%; resize: vertical; }
+.quota-policy-page input[type=checkbox] {
+    appearance: auto !important; -webkit-appearance: checkbox !important;
+    position: static !important; display: inline-block !important; opacity: 1 !important;
+    visibility: visible !important; clip: auto !important; clip-path: none !important;
+    width: 19px; height: 19px; margin: 0 0 0 5px; flex: none;
+    vertical-align: middle; accent-color: var(--sc-accent); cursor: pointer;
+}
+.quota-policy-page label { color: var(--sc-ink); font-weight: 700; line-height: 1.8; }
+.quota-policy-page input:focus-visible, .quota-policy-page textarea:focus-visible,
+.quota-policy-page select:focus-visible, .quota-policy-page button:focus-visible, .quota-policy-page a:focus-visible {
+    outline: 2px solid #168d80; outline-offset: 3px;
+}
+.quota-policy-page .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    white-space: normal; border-radius: 9px; min-height: 41px; font-weight: 800;
+    text-transform: none; line-height: 1.6;
+}
+.quota-policy-page .btn-info, .quota-policy-page .btn-success {
+    background: #087c72; border-color: #087c72; color: #fff;
+}
+.quota-policy-page .btn-info:hover, .quota-policy-page .btn-success:hover,
+.quota-policy-page .btn-info:focus, .quota-policy-page .btn-success:focus { background: #096259; }
+.quota-policy-page .btn-default { background: #eef4f5; color: #375762; border: 1px solid #d6e4e6; box-shadow: none; }
+.quota-policy-page .btn .material-icons { font-size: 18px; line-height: 1; }
+.quota-policy-page .timing-tabs {
+    display: flex; flex-wrap: wrap; gap: 7px; background: #f0f5f6;
+    border: 1px solid var(--sc-line); border-radius: 11px; padding: 6px; margin: 0 0 17px;
+}
+.quota-policy-page .timing-tabs button {
+    display: flex; flex: 1 1 140px; min-width: 0; align-items: center; justify-content: center;
+    gap: 7px; padding: 9px 12px; min-height: 44px; border: 1px solid transparent;
+    border-radius: 8px; color: #4a6374; background: transparent; font: inherit; font-weight: 800; font-size: 12px;
+}
+.quota-policy-page .timing-tabs button .material-icons { font-size: 19px; }
+.quota-policy-page .timing-tabs button[aria-pressed=true] {
+    color: #076f66; background: #fff; border-color: #b9ded5; box-shadow: 0 2px 6px rgba(23,75,67,.08);
+}
+.quota-policy-page .timing-section { margin: 0 0 13px; }
+.quota-policy-page .timing-section h4, .quota-policy-page .wizard-message-card h4 { color: var(--sc-ink); font-size: 15px; font-weight: 800; }
+.quota-policy-page .timing-section-heading { font-size: 14px; }
+.quota-policy-page .timing-section .row [class^=col-] { margin-bottom: 10px; }
+.quota-policy-page .timing-section .row input[type=time] { direction: ltr; margin: 4px 0; }
+.quota-policy-page .table-responsive { max-width: 100%; overflow-x: auto; }
+.quota-policy-page .timing-save {
+    display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
+    justify-content: space-between; padding: 12px; margin: 18px 0 0;
+    border: 1px solid var(--sc-line); border-radius: 11px; background: #fff; text-align: right;
+}
+.quota-policy-page .timing-save-note { display: flex; align-items: center; gap: 7px; color: var(--sc-muted); font-size: 11px; line-height: 1.8; flex: 1 1 180px; }
+.quota-policy-page .timing-save-note i { color: var(--sc-accent); font-size: 18px; }
+.quota-policy-page .timing-save button { min-width: 0; margin: 0; }
+.quota-policy-page .timing-save .timing-notice { flex: 0 0 100%; margin: 0; }
+.quota-policy-page .timing-notice { overflow-wrap: anywhere; }
+.settings-return-link {
+    display: inline-flex; align-items: center; gap: 7px; margin: 0 0 12px;
+    color: #087c72 !important; font-weight: 700; text-decoration: none;
+    padding: 8px 12px; background: #e9f5f1; border-radius: 9px;
+}
+.settings-return-link .material-icons { font-size: 19px; }
+.settings-return-link:hover { background: #d4eee5; }
+@media (min-width: 768px) and (max-width: 1140px) {
+    .settings-layout { grid-template-columns: minmax(180px, 210px) minmax(0, 1fr); gap: 12px; }
+    .quota-policy-page [data-settings-panel] { padding: 17px; }
+}
+@media (max-width: 767px) {
+    .settings-hero { padding: 17px 15px; gap: 11px; margin-bottom: 12px; }
+    .settings-hero h1 { font-size: 19px; }
+    .settings-hero p { font-size: 12px; }
+    .settings-hero-icon { width: 42px; height: 42px; }
+    .settings-layout { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+    .settings-navigation { position: sticky; top: 8px; max-height: none; }
+    .settings-nav-list { max-height: 65vh; overflow-y: auto; }
+    .settings-mobile-toggle {
+        display: flex; width: 100%; align-items: center; gap: 9px; min-height: 45px;
+        padding: 9px 11px; border: 1px solid var(--sc-line); border-radius: 9px;
+        color: #076f66; background: #edf7f3; font: inherit; font-weight: 800; text-align: right;
+    }
+    .settings-mobile-toggle span { flex: 1; }
+    .settings-mobile-chevron { transition: transform .15s ease; }
+    .settings-mobile-toggle[aria-expanded=true] .settings-mobile-chevron { transform: rotate(180deg); }
+    .quota-policy-page [data-settings-panel] { padding: 16px 13px; border-radius: 12px; scroll-margin-top: 77px; }
+    .quota-policy-page .settings-section-heading { font-size: 16px; }
+    .quota-policy-page .settings-section-heading .material-icons { width: 34px; height: 34px; font-size: 20px; }
+    .quota-policy-page .timing-section, .quota-policy-page .wizard-message-card { padding: 13px; }
+    .quota-policy-page .timing-day-table select { min-width: 120px; }
+    .quota-policy-page .timing-time-input { min-width: 100px; }
+    .quota-policy-page .timing-tabs button { flex-basis: 110px; padding: 8px; }
+    .quota-policy-page .timing-save button { flex: 1 1 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .settings-mobile-chevron { transition: none; }
+}
+
+/* Linked tools use the same header and back-navigation, retaining their own forms. */
+.settings-tool-page { max-width: 1440px; margin: 0 auto; padding: 8px 0 24px; }
+.settings-tool-hero.settings-tool-hero {
+    padding: 23px 26px; border-radius: 16px; background: linear-gradient(110deg,#173b4e,#126f6b);
+    color: #fff; margin-bottom: 16px; box-shadow: none;
+}
+.settings-tool-hero.settings-tool-hero h1 {
+    margin: 0; color: #fff; font-size: 23px; font-weight: 900; line-height: 1.6;
+}
+.settings-tool-hero.settings-tool-hero h1 .material-icons { vertical-align: middle; margin-left: 5px; }
+.settings-tool-hero.settings-tool-hero p { color: #e2f5f2; font-size: 13px; margin: 6px 0 0; line-height: 1.9; }
+@media (max-width:767px) {
+    .settings-tool-hero.settings-tool-hero { padding: 17px 15px; }
+    .settings-tool-hero.settings-tool-hero h1 { font-size: 19px; }
+    .settings-tool-page .card { min-width: 0; }
+}

@@ -17,7 +17,7 @@
         new { DayOfWeek = 4, Title = "پنجشنبه" },
         new { DayOfWeek = 5, Title = "جمعه" }
     };
-    ViewData["Title"] = "مرکز تنظیمات سامانه";
+    ViewData["Title"] = "مرکز تنظیمات تغذیه";
     Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
     var isEnabled = ViewBag.FreeReservationEnabled == true;
     var passwordMessage = ViewBag.PasswordLoginMessage as LoginPageMessageDTO ?? new LoginPageMessageDTO();
@@ -30,19 +30,6 @@
 
 @section styles {
     <style>
-        .quota-policy-page {
-            direction: rtl;
-            margin: 0 auto;
-            max-width: 1160px;
-            padding: 12px 5px 32px;
-        }
-        .wizard-hero { padding: 24px 28px; color: #fff; border-radius: 18px; background: linear-gradient(120deg,#253a70,#147d86); margin-bottom: 14px; }
-        .wizard-hero h1 { margin: 0 0 8px; font-size: 24px; font-weight: 900; color: #fff; }
-        .wizard-hero p { margin: 0; line-height: 2; color: #e5f3fa; }
-        .wizard-nav { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px; margin-bottom: 15px; background: #fff; border-radius: 13px; box-shadow: 0 4px 18px #21314910; }
-        .wizard-nav a { color: #34516a; padding: 9px 14px; border-radius: 9px; font-weight: 800; text-decoration: none; }
-        .wizard-nav a:hover, .wizard-nav a:focus-visible { background: #edf6ff; color: #155b91; }
-        .quota-policy-card, .timing-card { margin-bottom: 16px; scroll-margin-top: 90px; }
         .wizard-fields { display: grid; grid-template-columns: repeat(auto-fit,minmax(260px,1fr)); gap: 18px; }
         .wizard-message-card { background: #fafcff; border: 1px solid #dfe9f3; border-radius: 13px; padding: 17px; }
         .wizard-message-card h4 { margin: 0 0 12px; font-weight: 800; color: #273d56; }
@@ -54,98 +41,6 @@
         .wizard-format input[type=number] { width: 80px; height: 39px; }
         .wizard-preview { white-space: pre-line; min-height: 62px; background: white; border: 1px dashed #bdd3e6; padding: 12px; border-radius: 9px; overflow-wrap: anywhere; }
         .wizard-message-card .btn { margin-top: 12px; }
-        .quota-policy-card {
-            background: #fff;
-            border-radius: 16px;
-            padding: 27px;
-            box-shadow: 0 6px 24px rgba(31, 45, 61, .08);
-        }
-        .quota-policy-title {
-            color: #26384d;
-            margin: 0 0 8px;
-            font-size: 23px;
-            font-weight: 800;
-        }
-        .quota-policy-subtitle {
-            color: #728093;
-            line-height: 2;
-            font-size: 13px;
-        }
-        .quota-policy-switch {
-            margin: 23px 0;
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            padding: 20px;
-            background: #f6f9fc;
-            border: 1px solid #e0e8f0;
-            border-radius: 12px;
-        }
-        .quota-policy-switch input {
-            width: 23px;
-            height: 23px;
-            accent-color: #1e88e5;
-            cursor: pointer;
-            margin: 0;
-            flex-shrink: 0;
-        }
-        .quota-policy-switch label {
-            font-size: 16px;
-            font-weight: 800;
-            margin: 0;
-            cursor: pointer;
-            color: #34495e;
-        }
-        .quota-policy-info {
-            color: #657587;
-            font-size: 12px;
-            font-weight: 400;
-            margin-top: 5px;
-            line-height: 2;
-        }
-        .quota-policy-status {
-            padding: 13px 16px;
-            border-radius: 10px;
-            margin: 15px 0;
-            line-height: 1.9;
-            font-weight: 700;
-        }
-        .quota-policy-status.free {
-            background: #e6f4ea;
-            color: #266a35;
-        }
-        .quota-policy-status.limited {
-            background: #f0f4fa;
-            color: #3a546e;
-        }
-        .quota-policy-actions {
-            text-align: left;
-            margin-top: 20px;
-        }
-        .quota-policy-actions button {
-            min-width: 170px;
-            padding: 11px 24px;
-            border-radius: 9px;
-            font-weight: 800;
-        }
-        .quota-policy-notice {
-            display: none;
-            border-radius: 9px;
-            padding: 12px 16px;
-            margin-top: 16px;
-            line-height: 1.9;
-            text-align: center;
-        }
-        .quota-policy-notice.success {
-            display: block;
-            background: #eaf7ef;
-            color: #23643b;
-        }
-        .quota-policy-notice.error {
-            display: block;
-            background: #fcecee;
-            color: #ab2837;
-        }
         .timing-card {
             margin-top: 24px;
             background: #fff;
@@ -355,100 +250,55 @@
         .timing-day-details summary:focus-visible,
         .timing-bulk-day:focus-within { outline: 2px solid #1e88e5; outline-offset: 2px; }
         .timing-options-inactive { opacity: .65; }
-        /* چیدمان یکپارچهٔ مرکز تنظیمات */
-        .quota-policy-page { max-width: 1280px; padding: 18px 10px 40px; }
-        .wizard-hero { position:relative; overflow:hidden; padding:28px 32px; border-radius:22px; background:linear-gradient(120deg,#173b58 0%,#176f72 55%,#4a7c69 100%); box-shadow:0 12px 30px rgba(20,59,80,.16); }
-        .wizard-hero:after { content:"tune"; font-family:"Material Icons"; position:absolute; left:28px; top:12px; font-size:86px; opacity:.12; color:#fff; }
-        .wizard-hero p { max-width:760px; }
-        .wizard-nav { position:sticky; top:8px; z-index:20; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); padding:9px; gap:7px; border:1px solid #e7edf1; border-radius:15px; box-shadow:0 8px 22px rgba(25,49,66,.08); }
-        .wizard-nav a { display:flex; align-items:center; justify-content:flex-start; min-width:0; gap:10px; padding:12px 14px; border:1px solid transparent; background:#f6f9fb; white-space:nowrap; line-height:1.6; transition:background .18s ease,border-color .18s ease,color .18s ease; }
-        .wizard-nav a .material-icons { flex:none; width:24px; text-align:center; font-size:21px; }
-        .wizard-nav a span { min-width:0; overflow:hidden; text-overflow:ellipsis; }
-        .wizard-nav a:hover,.wizard-nav a:focus-visible { background:#e9f4f1; border-color:#cde5dd; color:#176653; }
-        .settings-section { background:#fff; border:1px solid #e3eaee; border-radius:19px; padding:24px; margin:0 0 18px; box-shadow:0 8px 26px rgba(35,51,67,.055); scroll-margin-top:94px; }
-        .settings-section-heading { display:flex; align-items:center; gap:13px; margin:0 0 8px; color:#203e51; font-size:19px; font-weight:900; }
-        .settings-section-heading .material-icons { display:grid; place-items:center; width:42px; height:42px; border-radius:13px; color:#177060; background:#e8f5f0; font-size:22px; }
-        .settings-section-description { margin:0 0 20px; color:#73828d; font-size:13px; line-height:1.9; }
-        .general-settings-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:13px; }
-        .general-setting-item { min-width:0; padding:16px; border:1px solid #e7edef; border-radius:14px; background:#fbfcfc; }
-        .general-setting-item label { display:block; margin-bottom:8px; color:#385363; font-weight:800; }
-        .general-setting-help { display:block; min-height:36px; margin:0 0 9px; color:#839098; font-size:11px; line-height:1.8; }
-        .general-setting-controls { display:flex; align-items:center; gap:9px; }
-        .general-setting-controls input { height:42px; min-width:0; flex:1 1 auto; border:1px solid #dce5e8; border-radius:10px; padding:8px 11px; background:#fff; box-shadow:none; }
-        .general-setting-controls input:focus { border-color:#4d9b8b; outline:0; box-shadow:0 0 0 3px rgba(77,155,139,.13); }
-        .general-setting-controls button { display:inline-flex; align-items:center; gap:5px; min-height:40px; margin:0; border-radius:9px; white-space:nowrap; }
-        .settings-links { display:flex; flex-wrap:wrap; gap:10px; margin:16px 0 0; }
-        .settings-links .btn { display:inline-flex; align-items:center; gap:7px; border-radius:10px; }
-        .settings-section .quota-policy-card,.settings-section .timing-card { margin:0; box-shadow:none; }
-        .timing-card { border:1px solid #e4ebee; }
-        .timing-section { background:#fcfdfd; }
-        .quota-policy-card { border:1px solid #e4ebee; }
-        .wizard-message-card { box-shadow:0 4px 14px rgba(35,51,67,.035); }
-        /* کارت‌های تنظیمات: فقط بخش انتخاب‌شده باز می‌ماند. */
-        .quota-policy-page .settings-panel { padding:0; overflow:hidden; border:1px solid #dfe9ed; border-radius:17px; background:#fff; box-shadow:0 5px 20px rgba(30,55,70,.06); }
-        .settings-panel-toggle, .timing-subsection-toggle { display:flex; align-items:center; width:100%; gap:13px; padding:19px 22px; border:0; background:#fff; color:#27465a; text-align:right; cursor:pointer; font:inherit; }
-        .settings-panel-toggle { display:grid; grid-template-columns:minmax(0,1fr) 24px; grid-template-rows:auto auto; column-gap:16px; row-gap:3px; }
-        .settings-panel-toggle:hover, .settings-panel-toggle:focus-visible, .timing-subsection-toggle:hover, .timing-subsection-toggle:focus-visible { background:#f3f9f8; outline:2px solid #8cc6b9; outline-offset:-2px; }
-        .settings-panel-toggle .settings-section-heading, .settings-panel-toggle h3 { grid-column:1; grid-row:1; min-width:0; margin:0; display:flex; align-items:center; gap:12px; font-size:18px; line-height:1.6; font-weight:800; color:#24465a; }
-        .settings-panel-toggle h3 .material-icons { flex:none; display:grid; place-items:center; width:42px; height:42px; border-radius:13px; color:#177060; background:#e8f5f0; font-size:22px; }
-        .settings-panel-toggle .settings-section-heading .material-icons { flex:none; }
-        .settings-panel-toggle .material-icons:first-child { color:#18806b; }
-        .settings-panel-summary { grid-column:1; grid-row:2; padding-right:54px; color:#718391; font-size:12px; line-height:1.8; font-weight:500; }
-        .settings-panel-chevron { grid-column:2; grid-row:1 / 3; align-self:center; color:#678394; transition:transform .18s ease; }
-        .timing-subsection-chevron { margin-right:auto; color:#678394; transition:transform .18s ease; }
-        .settings-panel-toggle[aria-expanded=true] .settings-panel-chevron, .timing-subsection-toggle[aria-expanded=true] .timing-subsection-chevron { transform:rotate(180deg); }
-        .settings-panel-body { padding:0 22px 22px; border-top:1px solid #edf2f4; }
-        .settings-panel-body > :first-child { margin-top:17px; }
-        .quota-policy-page .settings-panel .quota-policy-switch { margin-top:16px; }
-        .quota-policy-page .settings-panel .timing-section { padding:0; overflow:hidden; margin:10px 0; background:#fff; }
-        .timing-subsection-toggle { min-height:54px; padding:12px 16px; background:#f8fbfb; font-weight:800; }
-        .timing-subsection-toggle .timing-subsection-icon { flex:none; color:#208274; font-size:21px; }
-        .timing-subsection-body { padding:15px 18px 17px; border-top:1px solid #e8eff1; }
-        .timing-subsection-body > :first-child { margin-top:0; }
-        .quota-policy-page [hidden] { display:none !important; }
-        .wizard-nav a.is-current { background:#e5f3ee; color:#126350; border-color:#b9dfd0; }
-        @@media (max-width: 767px) {
-            .quota-policy-page { padding:8px 0 24px; }
-            .wizard-hero { padding:22px 18px; border-radius:17px; }
-            .wizard-hero h1 { font-size:21px; }
-            .wizard-nav { position:relative; top:auto; grid-template-columns:repeat(2,minmax(0,1fr)); }
-            .wizard-nav a { min-width:0; padding:11px 9px; gap:6px; font-size:12px; }
-            .settings-section { padding:17px 14px; border-radius:15px; }
-            .general-settings-grid { grid-template-columns:minmax(0,1fr); }
-            .general-setting-help { min-height:0; }
-            .general-setting-controls { align-items:stretch; flex-direction:column; }
-            .general-setting-controls button { justify-content:center; }
-            .settings-panel-toggle { padding:14px; }
-            .settings-panel-toggle .settings-section-heading, .settings-panel-toggle h3 { font-size:15px; }
-            .settings-panel-summary { padding-right:54px; }
-            .settings-panel-body { padding:0 13px 15px; }
-        }
-        @@media (max-width: 767px) {
-            .quota-policy-card { padding: 18px; }
-            .quota-policy-title { font-size: 19px; }
-            .timing-card { padding: 15px; }
-            .timing-section { padding: 13px; }
-            .timing-day-table select { min-width: 120px; max-width: 150px; }
-            .timing-time-input { min-width: 102px; width: 104px; }
-        }
     </style>
+    <link rel="stylesheet" href="~/css/settings-center.css" asp-append-version="true" />
 }
 
 <div class="col-md-12">
     <div class="quota-policy-page">
-        <header class="wizard-hero"><h1>مرکز تنظیمات سامانه</h1><p>تنظیمات عمومی، امنیت حساب‌ها، سهمیه‌بندی، رزرو، چاپ ژتون و پیام‌های ورود را از همین صفحه مدیریت کنید.</p></header>
-        <nav class="wizard-nav" aria-label="بخش‌های تنظیمات">
-            <a href="#food-timing-settings"><i class="material-icons" aria-hidden="true">restaurant</i><span>غذا، سهمیه‌بندی و ژتون</span></a>
-            <a href="#general-system-settings"><i class="material-icons" aria-hidden="true">settings</i><span>عمومی و امنیت</span></a>
-            <a href="#initial-personnel-login"><i class="material-icons" aria-hidden="true">person</i><span>حساب پرسنل</span></a>
-            <a href="#support-chat-settings"><i class="material-icons" aria-hidden="true">support_agent</i><span>پشتیبانی آنلاین</span></a>
-            <a href="#login-page-settings"><i class="material-icons" aria-hidden="true">message</i><span>پیام‌های ورود</span></a>
-            <a href="#face-received-message-settings"><i class="material-icons" aria-hidden="true">confirmation_number</i><span>پیام ژتون</span></a>
-            <a href="#face-no-reservation-message-settings"><i class="material-icons" aria-hidden="true">no_meals</i><span>پیام بدون رزرو</span></a>
-            <a href="#data-extraction-api-settings"><i class="material-icons" aria-hidden="true">devices</i><span>نرم‌افزار تخلیه</span></a>
-            <a href="@Url.Action("PrinterDiagnostics", "QuotaControl", new { area = "Admin" })"><i class="material-icons" aria-hidden="true">print</i><span>عیب‌یابی چاپگر</span></a>
-        </nav>
-        <section class="settings-section" id="general-system-settings">
+        <header class="settings-hero">
+            <div class="settings-hero-icon"><i class="material-icons" aria-hidden="true">tune</i></div>
+            <div><h1>مرکز تنظیمات تغذیه</h1><p>مدیریت تنظیمات و ابزارهای سامانه رزرو غذا</p></div>
+        </header>
+        <div class="settings-layout">
+            <nav class="settings-navigation" aria-label="بخش‌های تنظیمات">
+                <button class="settings-mobile-toggle" type="button" aria-expanded="true" aria-controls="settings-nav-list" hidden>
+                    <i class="material-icons" aria-hidden="true">menu</i><span>بخش‌های تنظیمات</span><i class="material-icons settings-mobile-chevron" aria-hidden="true">expand_more</i>
+                </button>
+                <div id="settings-nav-list" class="settings-nav-list">
+                <div class="settings-nav-group">
+                    <h2>عمومی و امنیت</h2>
+                    <a href="#general-system-settings" data-settings-link><i class="material-icons" aria-hidden="true">settings</i><span>عمومی و امنیت</span></a>
+                    <a href="#initial-personnel-login" data-settings-link><i class="material-icons" aria-hidden="true">person_add</i><span>حساب‌های پرسنل</span></a>
+                </div>
+                <div class="settings-nav-group">
+                    <h2>رزرو و تغذیه</h2>
+                    <a href="#food-timing-settings" data-settings-link><i class="material-icons" aria-hidden="true">restaurant</i><span>رزرو، سهمیه و چاپ</span></a>
+                    <a href="@Url.Action("Index", "FoodBlacklist", new { area = "Admin" })"><i class="material-icons" aria-hidden="true">block</i><span>مدیریت فهرست سیاه</span><i class="material-icons settings-external-icon" aria-hidden="true">chevron_left</i></a>
+                </div>
+                <div class="settings-nav-group">
+                    <h2>ورود و ظاهر سامانه</h2>
+                    <a href="#login-page-settings" data-settings-link><i class="material-icons" aria-hidden="true">message</i><span>پیام‌های صفحه ورود</span></a>
+                    <a href="#face-received-message-settings" data-settings-link><i class="material-icons" aria-hidden="true">confirmation_number</i><span>پیام ژتون دریافت‌شده</span></a>
+                    <a href="#face-no-reservation-message-settings" data-settings-link><i class="material-icons" aria-hidden="true">event_busy</i><span>پیام نبود رزرو</span></a>
+                    <a href="@Url.Action("Index", "LoginGallery", new { area = "Admin" })"><i class="material-icons" aria-hidden="true">collections</i><span>تصاویر صفحه ورود</span><i class="material-icons settings-external-icon" aria-hidden="true">chevron_left</i></a>
+                    <a href="@Url.Action("Index", "FoodIcons", new { area = "Admin" })"><i class="material-icons" aria-hidden="true">palette</i><span>کتابخانه آیکون‌ها</span><i class="material-icons settings-external-icon" aria-hidden="true">chevron_left</i></a>
+                </div>
+                <div class="settings-nav-group">
+                    <h2>پشتیبانی</h2>
+                    <a href="#support-chat-settings" data-settings-link><i class="material-icons" aria-hidden="true">support_agent</i><span>تنظیمات پشتیبانی</span></a>
+                    <a href="@Url.Action("Files", "SupportChat", new { area = "Admin" })"><i class="material-icons" aria-hidden="true">folder_open</i><span>پیوست‌های پشتیبانی</span><i class="material-icons settings-external-icon" aria-hidden="true">chevron_left</i></a>
+                </div>
+                <div class="settings-nav-group">
+                    <h2>تجهیزات و اتصالات</h2>
+                    <a href="#data-extraction-api-settings" data-settings-link><i class="material-icons" aria-hidden="true">devices</i><span>نرم‌افزار تخلیه</span></a>
+                    <a href="@Url.Action("PrinterDiagnostics", "QuotaControl", new { area = "Admin" })"><i class="material-icons" aria-hidden="true">print</i><span>عیب‌یابی چاپگر</span><i class="material-icons settings-external-icon" aria-hidden="true">chevron_left</i></a>
+                    <a href="@Url.Action("Index", "TicketPrintReset", new { area = "Admin" })"><i class="material-icons" aria-hidden="true">restore</i><span>ریست شمارنده چاپ</span><i class="material-icons settings-external-icon" aria-hidden="true">chevron_left</i></a>
+                </div>
+                </div>
+            </nav>
+            <div class="settings-content" id="settings-content">
+        <section class="settings-section" id="general-system-settings" data-settings-panel tabindex="-1">
             <h2 class="settings-section-heading"><i class="material-icons" aria-hidden="true">settings</i>تنظیمات عمومی و امنیت حساب</h2>
             <p class="settings-section-description">اطلاعات تماس سامانه و قواعد امنیت رمز عبور را اینجا یک‌جا نگهداری کنید. تنظیمات رزرو، ورود چهره و پیام‌های ورود در بخش‌های جداگانهٔ همین صفحه هستند.</p>
             @if (TempData["IdleSessionSaved"] is string idleSaved)
@@ -510,11 +360,11 @@
             }
         </section>
 
-        <div class="timing-card" id="initial-personnel-login">
-            <h3>
+        <div class="timing-card" id="initial-personnel-login" data-settings-panel tabindex="-1">
+            <h2 class="settings-section-heading">
                 <i class="material-icons" aria-hidden="true">person</i>
                 آماده‌سازی ورود اولیه پرسنل
-            </h3>
+            </h2>
             <p class="timing-intro">
                 برای پرسنلی که قبلاً در سهمیه‌های غذا ثبت شده‌اند اما هنوز
                 حساب ورود ندارند، از روی رکوردهای معتبر سهمیه یک حساب ایجاد می‌شود.
@@ -541,11 +391,11 @@
             </p>
         </div>
 
-        <div id="food-timing-settings" class="timing-card">
-            <h3>
+        <div id="food-timing-settings" data-settings-panel tabindex="-1" class="timing-card">
+            <h2 class="settings-section-heading">
                 <i class="material-icons" aria-hidden="true">schedule</i>
                 تنظیمات غذا، سهمیه‌بندی و ژتون
-            </h3>
+            </h2>
             <p class="timing-intro">
                 هر یک از محدودیت‌ها مستقل است و هر زمان می‌توانید آن را فعال یا غیرفعال کنید.
                 زمان‌ها بر اساس ساعت رسمی ایران محاسبه می‌شوند.
@@ -564,7 +414,12 @@
                   action="@Url.Action("SaveTimingPolicy", "QuotaControl", new { area = "Admin" })">
                 @Html.AntiForgeryToken()
                 <input type="hidden" name="revision" value="@ViewBag.FoodSettingsRevision" />
-                <section class="timing-section">
+                <div class="timing-tabs" role="group" aria-label="دسته‌های تنظیمات رزرو" hidden>
+                    <button type="button" data-timing-tab="reservation" aria-pressed="false"><i class="material-icons" aria-hidden="true">event_available</i>رزرو و سهمیه</button>
+                    <button type="button" data-timing-tab="print" aria-pressed="false"><i class="material-icons" aria-hidden="true">print</i>چاپ و QR ژتون</button>
+                    <button type="button" data-timing-tab="face" aria-pressed="false"><i class="material-icons" aria-hidden="true">face</i>ورود چهره</button>
+                </div>
+                <section class="timing-section" data-timing-group="reservation" aria-label="رزرو آزاد">
                     <div class="timing-section-heading">
                         <input id="freeReservationEnabled" name="freeReservationEnabled" type="checkbox" value="true" checked="@isEnabled" />
                         <label for="freeReservationEnabled">رزرو آزاد بدون نیاز به سهمیه فردی</label>
@@ -572,7 +427,7 @@
                     <p class="timing-help">اگر خاموش باشد، فقط کاربران دارای سهمیه می‌توانند رزرو جدید ثبت کنند. تغییر این گزینه، رزروهای ثبت‌شده را لغو نمی‌کند.</p>
                 </section>
 
-                <section class="timing-section">
+                <section class="timing-section" data-timing-group="reservation" aria-label="فهرست سیاه رزرو">
                     <div class="timing-section-heading">
                         <input id="blacklistEnabled" name="blacklistEnabled" type="checkbox" value="true" checked="@(ViewBag.BlacklistEnabled == true)" />
                         <label for="blacklistEnabled">محدودیت ثبت رزرو جدید برای غذاهای دریافت‌نشده</label>
@@ -582,7 +437,7 @@
                     <p class="timing-help">رزروهای موجود قابل مشاهده و چاپ باقی می‌مانند.</p>
                     <a class="btn btn-default btn-sm" href="/Admin/FoodBlacklist">مدیریت افراد فهرست سیاه</a>
                 </section>
-                <section class="timing-section">
+                <section class="timing-section" data-timing-group="print" aria-label="ساعت مجاز چاپ ژتون">
                     <div class="timing-section-heading">
                         <input type="checkbox" id="printTimeEnabled"
                                name="PrintTimeEnabled" value="true"
@@ -602,7 +457,7 @@
                         </p>
                     </div>
                 </section>
-                <section class="timing-section">
+                <section class="timing-section" data-timing-group="print" aria-label="سقف چاپ و QR">
                     <h4>سقف چاپ هر ژتون</h4>
                     <label for="maxPrintCount" class="timing-help">حداکثر تعداد درخواست چاپ برای هر ژتون</label>
                     <input id="maxPrintCount" name="MaxPrintCount" type="number" min="1" max="20"
@@ -614,7 +469,7 @@
                     <label><input type="checkbox" name="QrForGuestBulkTickets" value="true" checked="@timing.QrForGuestBulkTickets" /> QR بن جمعی مهمان</label>
                     <p class="timing-help">اسکن QR هر ژتون، تحویل مربوط به همان ژتون را ثبت می‌کند. QR بن جمعی، کل تعداد درج‌شده روی آن را یک‌جا تحویل‌شده ثبت می‌کند.</p>
                 </section>
-                <section class="timing-section">
+                <section class="timing-section" data-timing-group="face" aria-label="ساعت وعده‌ها">
                     <h4>وعده جاری در ورود با چهره</h4>
                     <label><input type="checkbox" name="FaceCurrentMealEnabled" value="true" checked="@timing.FaceCurrentMealEnabled" /> محدود کردن صفحه رزرو چهره به وعده جاری</label>
                     <p class="timing-help">زمان‌ها بر اساس ساعت سرور به وقت ایران هستند. ساعت پایان جزو بازه نیست.</p>
@@ -624,7 +479,7 @@
                         <div class="col-sm-4"><strong>شام</strong><br />از <input type="time" name="DinnerStartTime" value="@timing.DinnerStartTime" required /> تا <input type="time" name="DinnerEndTime" value="@timing.DinnerEndTime" required /></div>
                     </div>
                 </section>
-                <section class="timing-section">
+                <section class="timing-section" data-timing-group="face" aria-label="رفتار چاپ و خروج">
                     <div class="timing-section-heading">
                         <input type="checkbox" id="logoutFaceUserAfterPrint"
                                name="LogoutFaceUserAfterPrint" value="true"
@@ -647,14 +502,14 @@
                         مودال پیش نمایش چاپ
                     </label>
                 </section>
-                <section class="timing-section">
+                <section class="timing-section" data-timing-group="reservation" aria-label="مدت نمایش پیام رزرو">
                     <h4>پیام نتیجهٔ رزرو</h4>
                     <label for="reservationMessageSeconds" class="timing-help">پیام ثبت یا لغو رزرو چند ثانیه نمایش داده شود؟</label>
                     <input id="reservationMessageSeconds" name="ReservationMessageSeconds" type="number" min="1" max="30"
                            class="timing-time-input" value="@timing.ReservationMessageSeconds" required />
                     <p class="timing-help">پیام بدون نیاز به تأیید کاربر، پس از این مدت بسته می‌شود. مقدار پیش‌فرض: ۱ ثانیه.</p>
                 </section>
-                <section class="timing-section">
+                <section class="timing-section" data-timing-group="reservation" aria-label="مهلت رزرو روزانه">
                     <div class="timing-section-heading">
                         <input type="checkbox" id="reservationDeadlineEnabled"
                                name="ReservationDeadlineEnabled" value="true"
@@ -773,14 +628,14 @@
                     </div>
                 </section>
 
-                <section class="timing-section">
+                <section class="timing-section" data-timing-group="reservation" aria-label="رزرو روزهای گذشته">
                     <div class="timing-section-heading">
                         <input type="checkbox" id="blockPastDays" name="BlockPastDays" value="true" checked="@timing.BlockPastDays" />
                         <label for="blockPastDays" style="margin:0;cursor:pointer">روزهای گذشته قابل رزرو و تغییر نباشند</label>
                     </div>
                 </section>
 
-                <section class="timing-section">
+                <section class="timing-section" data-timing-group="reservation" aria-label="وعده‌ها و اقلام قابل رزرو">
                     <h4>وعده‌ها و اقلام قابل رزرو</h4>
                     <p class="timing-help">«نمایش» یعنی کارمند آن مورد را در صفحه رزرو ببیند؛ «رزرو» یعنی بتواند آن را انتخاب کند. رزروهای قبلی با تغییر این گزینه‌ها حفظ می‌شوند.</p>
                     <div class="table-responsive">
@@ -807,16 +662,17 @@
                 </section>
 
                 <div class="timing-save">
+                    <div class="timing-save-note"><i class="material-icons" aria-hidden="true">info_outline</i><span>ذخیره شامل همه دسته‌های رزرو، چاپ و ورود چهره است.</span></div>
                     <button class="btn btn-info" id="food-timing-save" type="submit">
                         <i class="material-icons">save</i>
                         ذخیره تنظیمات رزرو و چاپ
                     </button>
+                    <div id="food-timing-notice" class="timing-notice" role="status" aria-live="polite"></div>
                 </div>
             </form>
-            <div id="food-timing-notice" class="timing-notice" role="status"></div>
         </div>
-        <section class="timing-card" id="support-chat-settings" style="scroll-margin-top:95px">
-            <h3><i class="material-icons" aria-hidden="true">support_agent</i> تنظیمات گفتگوی پشتیبانی</h3>
+        <section class="timing-card" id="support-chat-settings" data-settings-panel tabindex="-1">
+            <h2 class="settings-section-heading"><i class="material-icons" aria-hidden="true">support_agent</i> تنظیمات گفتگوی پشتیبانی</h2>
             <p class="timing-intro">دسترسی به صفحه گفتگو را برای نقش‌ها از بخش مدیریت نقش‌ها تعیین کنید. این کلیدها روی همه کاربران اثر می‌گذارند.</p>
             <form id="support-settings-form" action="@Url.Action("SaveSettings", "SupportChat", new { area = "Admin" })" method="post">
                 @Html.AntiForgeryToken()
@@ -837,8 +693,8 @@
                 <div id="supportSettingsNotice" class="timing-notice" role="status" aria-live="polite"></div>
             </form>
         </section>
-        <div class="timing-card" id="login-page-settings">
-            <h3><i class="material-icons" aria-hidden="true">message</i> پیام‌های صفحه ورود</h3>
+        <div class="timing-card" id="login-page-settings" data-settings-panel tabindex="-1">
+            <h2 class="settings-section-heading"><i class="material-icons" aria-hidden="true">message</i> پیام‌های صفحه ورود</h2>
             <p class="timing-intro">برای هر روش ورود پیام جداگانه بنویسید. متن به شکل امن نمایش داده می‌شود و می‌توانید رنگ، اندازه و ضخامت تمام پیام را تنظیم کنید.</p>
             <div class="wizard-fields">
                 @foreach (var entry in new[] { new { Face = false, Title = "ورود با نام کاربری و رمز", Message = passwordMessage }, new { Face = true, Title = "ورود با چهره", Message = faceMessage } })
@@ -862,8 +718,8 @@
                 }
             </div>
         </div>
-        <div class="timing-card" id="face-received-message-settings">
-            <h3><i class="material-icons" aria-hidden="true">confirmation_number</i> پیام ژتون دریافت‌شده</h3>
+        <div class="timing-card" id="face-received-message-settings" data-settings-panel tabindex="-1">
+            <h2 class="settings-section-heading"><i class="material-icons" aria-hidden="true">confirmation_number</i> پیام ژتون دریافت‌شده</h2>
             <p class="timing-intro">این متن پس از ورود با چهره نشان داده می‌شود، وقتی ژتون همان وعده قبلاً چاپ شده باشد. اندازه و رنگ نمایش ثابت است تا در سالن خوانا بماند.</p>
             <form id="face-received-message-form" method="post"
                   action="@Url.Action("SaveFaceAlreadyReceivedMessage", "QuotaControl", new { area = "Admin" })">
@@ -875,8 +731,8 @@
                 <div id="face-received-message-notice" class="timing-notice" role="status"></div>
             </form>
         </div>
-        <div class="timing-card" id="face-no-reservation-message-settings">
-            <h3><i class="material-icons" aria-hidden="true">no_meals</i> پیام نبود رزرو وعده جاری</h3>
+        <div class="timing-card" id="face-no-reservation-message-settings" data-settings-panel tabindex="-1">
+            <h2 class="settings-section-heading"><i class="material-icons" aria-hidden="true">event_busy</i> پیام نبود رزرو وعده جاری</h2>
             <p class="timing-intro">این متن پس از ورود با چهره نشان داده می‌شود، وقتی برای وعدهٔ جاری غذایی رزرو نشده باشد. در این حالت صفحهٔ رزرو ساخته نمی‌شود و پس از چند ثانیه خروج انجام می‌شود.</p>
             <form id="face-no-reservation-message-form" method="post"
                   action="@Url.Action("SaveFaceNoCurrentMealReservationMessage", "QuotaControl", new { area = "Admin" })">
@@ -888,8 +744,8 @@
                 <div id="face-no-reservation-message-notice" class="timing-notice" role="status"></div>
             </form>
         </div>
-        <div class="timing-card" id="data-extraction-api-settings">
-            <h3><i class="material-icons" aria-hidden="true">devices</i> اتصال به نرم‌افزار تخلیه</h3>
+        <div class="timing-card" id="data-extraction-api-settings" data-settings-panel tabindex="-1">
+            <h2 class="settings-section-heading"><i class="material-icons" aria-hidden="true">devices</i> اتصال به نرم‌افزار تخلیه</h2>
             <p class="timing-intro">پس از ثبت عکس پرسنل در سامانه تغذیه، مشخصات و عکس روی چارت «پرسنل تغذیه» در نرم‌افزار مدیریت یکپارچه دستگاه‌ها ثبت می‌شود. اگر چارت نباشد، ساخته می‌شود.</p>
             <form id="data-extraction-api-form" method="post"
                   action="@Url.Action("SaveDataExtractionApiSettings", "QuotaControl", new { area = "Admin" })">
@@ -916,10 +772,13 @@
                 <div id="data-extraction-api-notice" class="timing-notice" role="status"></div>
             </form>
         </div>
+            </div>
+        </div>
     </div>
 </div>
 
 @section Scripts {
+    <script src="~/js/settings-center.js" asp-append-version="true"></script>
     <script>
     (function(){
         var form=document.getElementById('support-settings-form');if(!form)return;
@@ -939,117 +798,6 @@
     </script>
     <script>
         (function () {
-            var panels = Array.prototype.slice.call(document.querySelectorAll('.quota-policy-page > .quota-policy-card, .quota-policy-page > .settings-section, .quota-policy-page > .timing-card'));
-            var summaries = {
-                'general-system-settings': 'تماس، رمز عبور و امنیت حساب',
-                'initial-personnel-login': 'ساخت حساب‌های جاافتاده',
-                'food-timing-settings': 'سهمیه، مهلت رزرو، وعده‌ها و چاپ ژتون',
-                'login-page-settings': 'متن و ظاهر پیام‌های ورود',
-                'face-received-message-settings': 'پیام ژتون قبلاً دریافت‌شده در ورود با چهره',
-                'face-no-reservation-message-settings': 'پیام نبود رزرو وعده جاری در ورود با چهره',
-                'data-extraction-api-settings': 'آدرس و حساب اتصال به نرم‌افزار تخلیه'
-            };
-            panels.forEach(function (panel) {
-                var heading = panel.querySelector('h2, h3');
-                if (!heading) return;
-                var toggle = document.createElement('button');
-                toggle.type = 'button';
-                toggle.className = 'settings-panel-toggle';
-                toggle.setAttribute('aria-expanded', 'false');
-                var body = document.createElement('div');
-                body.className = 'settings-panel-body';
-                body.id = panel.id + '-body';
-                body.hidden = true;
-                toggle.setAttribute('aria-controls', body.id);
-                while (heading.nextSibling) body.appendChild(heading.nextSibling);
-                toggle.appendChild(heading);
-                var summary = document.createElement('span');
-                summary.className = 'settings-panel-summary';
-                summary.textContent = summaries[panel.id] || '';
-                toggle.appendChild(summary);
-                var chevron = document.createElement('i');
-                chevron.className = 'material-icons settings-panel-chevron';
-                chevron.setAttribute('aria-hidden', 'true');
-                chevron.textContent = 'expand_more';
-                toggle.appendChild(chevron);
-                panel.insertBefore(toggle, panel.firstChild);
-                panel.appendChild(body);
-                panel.classList.add('settings-panel');
-                toggle.addEventListener('click', function () {
-                    var expand = body.hidden;
-                    panels.forEach(function (other) {
-                        var otherBody = other.querySelector('.settings-panel-body');
-                        var otherToggle = other.querySelector('.settings-panel-toggle');
-                        if (otherBody && otherToggle) {
-                            otherBody.hidden = true;
-                            otherToggle.setAttribute('aria-expanded', 'false');
-                        }
-                    });
-                    body.hidden = !expand;
-                    toggle.setAttribute('aria-expanded', String(expand));
-                });
-            });
-            var subsectionTitles = ['سهمیه‌بندی و رزرو آزاد', 'فهرست سیاه رزرو', 'ساعت چاپ ژتون', 'سقف چاپ و QR', 'ساعت وعده‌ها در ورود چهره', 'رفتار چاپ و خروج', 'مدت نمایش پیام رزرو', 'مهلت رزرو', 'روزهای گذشته', 'وعده‌ها و اقلام قابل رزرو'];
-            var subsectionIcons = ['group', 'block', 'schedule', 'print', 'restaurant', 'exit_to_app', 'message', 'access_time', 'date_range', 'restaurant'];
-            document.querySelectorAll('#food-timing-form > .timing-section').forEach(function (section, index) {
-                var toggle = document.createElement('button');
-                toggle.type = 'button';
-                toggle.className = 'timing-subsection-toggle';
-                toggle.setAttribute('aria-expanded', 'false');
-                toggle.setAttribute('aria-controls', 'timing-subsection-body-' + index);
-                var icon = document.createElement('i');
-                icon.className = 'material-icons timing-subsection-icon';
-                icon.setAttribute('aria-hidden', 'true');
-                icon.textContent = subsectionIcons[index] || 'settings';
-                toggle.appendChild(icon);
-                var label = document.createElement('span');
-                label.textContent = subsectionTitles[index] || 'تنظیمات';
-                toggle.appendChild(label);
-                var chevron = document.createElement('i');
-                chevron.className = 'material-icons timing-subsection-chevron';
-                chevron.setAttribute('aria-hidden', 'true');
-                chevron.textContent = 'expand_more';
-                toggle.appendChild(chevron);
-                var body = document.createElement('div');
-                body.id = 'timing-subsection-body-' + index;
-                body.className = 'timing-subsection-body';
-                body.hidden = true;
-                while (section.firstChild) body.appendChild(section.firstChild);
-                section.appendChild(toggle);
-                section.appendChild(body);
-                toggle.addEventListener('click', function () {
-                    body.hidden = !body.hidden;
-                    toggle.setAttribute('aria-expanded', String(!body.hidden));
-                });
-            });
-            function openSettingsHash() {
-                var id = decodeURIComponent(window.location.hash.slice(1));
-                if (!id || id === 'quota-policy-settings') id = 'food-timing-settings';
-                var panel = document.getElementById(id);
-                if (!panel || panels.indexOf(panel) < 0) panel = panels[0];
-                var toggle = panel && panel.querySelector('.settings-panel-toggle');
-                if (toggle && toggle.getAttribute('aria-expanded') !== 'true') toggle.click();
-                document.querySelectorAll('.wizard-nav a[href^="#"]').forEach(function (link) {
-                    link.classList.toggle('is-current', link.getAttribute('href') === '#' + panel.id);
-                });
-                if (id && panel.id === id) panel.scrollIntoView({ block: 'start' });
-            }
-            window.addEventListener('hashchange', openSettingsHash);
-            document.querySelectorAll('.wizard-nav a[href^="#"]').forEach(function (link) {
-                link.addEventListener('click', function () { window.setTimeout(openSettingsHash, 0); });
-            });
-            openSettingsHash();
-            var collapsibleTimingForm = document.getElementById('food-timing-form');
-            if (collapsibleTimingForm) collapsibleTimingForm.addEventListener('invalid', function (event) {
-                var section = event.target.closest('.timing-section');
-                if (!section) return;
-                var body = section.querySelector('.timing-subsection-body');
-                var toggle = section.querySelector('.timing-subsection-toggle');
-                if (body && toggle) {
-                    body.hidden = false;
-                    toggle.setAttribute('aria-expanded', 'true');
-                }
-            }, true);
             document.querySelectorAll('.system-setting-form').forEach(function (settingForm) {
                 settingForm.addEventListener('submit', async function (event) {
                     event.preventDefault();

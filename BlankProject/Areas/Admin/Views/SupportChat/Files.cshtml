@@ -1,8 +1,11 @@
+@using Domain.Constants
+@using Services.SessionServices
 @{
     ViewData["Title"] = "مدیریت پیوست‌های پشتیبانی";
     Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
 }
 @section styles {
+    <link rel="stylesheet" href="~/css/settings-center.css" asp-append-version="true" />
 <style>
 .support-files-page { direction:rtl; max-width:1240px; margin:18px auto; padding:0 12px 30px; font-family:Vazirmatn,IRANSans,Tahoma,sans-serif; }
 .support-files-page * { box-sizing:border-box; }
@@ -35,7 +38,11 @@
 </style>
 }
 <div class="support-files-page">
-    <header class="files-hero"><div><h1><i class="material-icons" style="vertical-align:middle" aria-hidden="true">folder_shared</i> مدیریت پیوست‌های پشتیبانی</h1><p>فایل‌ها، فرستنده و صاحب گفتگو را از یک جا بررسی کنید.</p></div>
+    @if (Context.Session.GetUser() is { IsEnabled: true, RoleId: RoleConstant.Admin })
+    {
+        <a class="settings-return-link" href="@Url.Action("Index", "QuotaControl", new { area = "Admin" })#support-chat-settings"><i class="material-icons" aria-hidden="true">arrow_forward</i>بازگشت به مرکز تنظیمات</a>
+    }
+    <header class="files-hero settings-tool-hero"><div><h1><i class="material-icons" style="vertical-align:middle" aria-hidden="true">folder_shared</i> مدیریت پیوست‌های پشتیبانی</h1><p>فایل‌ها، فرستنده و صاحب گفتگو را از یک جا بررسی کنید.</p></div>
         <a class="files-back" asp-area="Admin" asp-controller="SupportChat" asp-action="Index"><i class="material-icons" aria-hidden="true">arrow_forward</i> بازگشت به گفتگو</a></header>
     <section class="files-card"><div class="files-toolbar"><h2>فایل‌های گفتگو <span id="filesCount" style="color:#94a8a9"></span></h2>
         <div class="files-search"><i class="material-icons" aria-hidden="true">search</i><input id="fileSearch" placeholder="نام فایل، نام یا کد کاربر" autocomplete="off" /></div></div>

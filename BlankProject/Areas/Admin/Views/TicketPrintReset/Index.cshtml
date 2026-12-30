@@ -1,12 +1,24 @@
+@using Domain.Constants
+@using Services.SessionServices
 @model Food.Areas.Admin.Controllers.TicketPrintResetController.PageModel
 @using Utilities.Extentions
 @{
     Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
     ViewData["Title"] = "ریست شمارنده چاپ ژتون";
 }
+@section styles {
+    <link rel="stylesheet" href="~/css/settings-center.css" asp-append-version="true" />
+}
+<div class="settings-tool-page" dir="rtl">
+    @if (Context.Session.GetUser() is { IsEnabled: true, RoleId: RoleConstant.Admin })
+    {
+        <a class="settings-return-link" href="@Url.Action("Index", "QuotaControl", new { area = "Admin" })#food-timing-settings"><i class="material-icons" aria-hidden="true">arrow_forward</i>بازگشت به مرکز تنظیمات</a>
+    }
+    <header class="settings-tool-hero">
+        <h1><i class="material-icons" aria-hidden="true">restore</i> ریست شمارنده چاپ ژتون</h1>
+        <p>فرد را پیدا کنید و شمارندهٔ ژتون روز و وعدهٔ موردنظر را ریست کنید. شماره ژتون و رزرو حفظ می‌شوند؛ تاریخ چاپ پاک می‌شود تا چاپ مجدد مجاز باشد.</p>
+    </header>
 <div class="card" dir="rtl" style="padding:24px;border-radius:16px">
-    <h3><i class="material-icons" aria-hidden="true">restore</i> ریست شمارنده چاپ ژتون</h3>
-    <p>فرد را پیدا کنید و شمارندهٔ ژتون روز و وعدهٔ موردنظر را ریست کنید. شماره ژتون و رزرو حفظ می‌شوند؛ تاریخ چاپ پاک می‌شود تا چاپ مجدد مجاز باشد.</p>
     @if (TempData["PrintResetSuccess"] is string success) { <p class="alert alert-success" role="status">@success</p> }
     @if (TempData["PrintResetError"] is string error) { <p class="alert alert-warning" role="alert">@error</p> }
     <form method="get" action="@Url.Action("Index")" style="display:flex;gap:12px">
@@ -54,6 +66,7 @@
         </table></div>
         @if (Model.Tickets.Count == 0) { <p>ژتون چاپ‌شده‌ای برای این فرد ثبت نشده است.</p> }
     }
+</div>
 </div>
 @section Scripts {
 <script>

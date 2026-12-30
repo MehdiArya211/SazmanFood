@@ -4,6 +4,7 @@
     ViewData["Title"] = "مدیریت تصاویر صفحه ورود";
 }
 @section styles {
+    <link rel="stylesheet" href="~/css/settings-center.css" asp-append-version="true" />
 <style>
     .login-gallery { direction: rtl; max-width: 1180px; margin: 20px auto; }
     .lg-hero { padding: 26px 30px; border-radius: 20px; color: #fff; background: linear-gradient(120deg,#135b49,#168b75); box-shadow: 0 12px 30px rgba(13,78,61,.16); }
@@ -33,7 +34,8 @@
 </style>
 }
 <div class="login-gallery">
-    <header class="lg-hero"><h1><i class="material-icons" aria-hidden="true">collections</i> مدیریت تصاویر صفحه ورود</h1><p>تصاویر فعال در صفحه ورود نمایش داده می‌شوند و هر ۴ ثانیه جابه‌جا می‌شوند.</p></header>
+    <a class="settings-return-link" href="@Url.Action("Index", "QuotaControl", new { area = "Admin" })#login-page-settings"><i class="material-icons" aria-hidden="true">arrow_forward</i>بازگشت به مرکز تنظیمات</a>
+    <header class="lg-hero settings-tool-hero"><h1><i class="material-icons" aria-hidden="true">collections</i> مدیریت تصاویر صفحه ورود</h1><p>تصاویر فعال در صفحه ورود نمایش داده می‌شوند و هر ۴ ثانیه جابه‌جا می‌شوند.</p></header>
     @if (ViewBag.Error is string error) { <div class="lg-alert error" role="alert">@error</div> }
     @if (ViewBag.Success is string success) { <div class="lg-alert" role="status">@success</div> }
     <section class="lg-panel">
