@@ -17,6 +17,19 @@ public sealed class IdleSessionService(ApplicationContext db, IMemoryCache cache
     public const string ActivityKey = "IdleSession.LastActivityUtc";
     private const string CacheKey = "IdleSession.Policy";
 
+    // The login method is set by AuthenticationController after successful authentication.
+    // Unknown, password and impersonated sessions must never be expired by this policy.
+    public static bool AppliesTo(HttpContext http)
+    {
+        if (http.Session.GetUser()?.IsEnabled != true ||
+            http.Session.GetInt32("ImpersonationAdminId").HasValue)
+            return false;
+
+        var method = http.Session.GetString("LoginMethod");
+        return method == "Face" ||
+            (string.IsNullOrEmpty(method) && http.Session.GetString("VerifiedFaceLogin") == "true");
+    }
+
     public async Task<IdleSessionPolicy> Policy(CancellationToken ct)
     {
         if (cache.TryGetValue(CacheKey, out IdleSessionPolicy? cached) && cached != null) return cached;

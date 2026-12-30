@@ -16,6 +16,8 @@ public sealed class IdleSessionController(IdleSessionService service) : Controll
     public async Task<IActionResult> Status()
     {
         if (HttpContext.Session.GetUser()?.IsEnabled != true) return Unauthorized();
+        if (!IdleSessionService.AppliesTo(HttpContext))
+            return Json(new { enabled = false, seconds = 0, remainingMs = 0L });
         var policy = await service.Policy(HttpContext.RequestAborted);
         var remaining = Math.Max(0, policy.Seconds * 1000L -
             (DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() - service.LastActivity(HttpContext)));
@@ -26,6 +28,8 @@ public sealed class IdleSessionController(IdleSessionService service) : Controll
     public async Task<IActionResult> Activity()
     {
         if (HttpContext.Session.GetUser()?.IsEnabled != true) return Unauthorized();
+        if (!IdleSessionService.AppliesTo(HttpContext))
+            return Json(new { enabled = false, seconds = 0, remainingMs = 0L });
         service.Touch(HttpContext);
         var policy = await service.Policy(HttpContext.RequestAborted);
         return Json(new { enabled = policy.Enabled, seconds = policy.Seconds, remainingMs = policy.Seconds * 1000L });
@@ -40,8 +44,8 @@ public sealed class IdleSessionController(IdleSessionService service) : Controll
         if (!ModelState.IsValid || seconds < 10 || seconds > 86400)
             return BadRequest("زمان خروج باید بین ۱۰ تا ۸۶۴۰۰ ثانیه باشد.");
         await service.Save(enabled, seconds, HttpContext.RequestAborted);
-        service.Touch(HttpContext);
-        TempData["IdleSessionSaved"] = "تنظیمات خروج خودکار ذخیره شد.";
+        if (IdleSessionService.AppliesTo(HttpContext)) service.Touch(HttpContext);
+        TempData["IdleSessionSaved"] = "تنظیمات خروج خودکار ورود با چهره ذخیره شد.";
         return Redirect(Url.Action("Index", "QuotaControl", new { area = "Admin" }) + "#general-system-settings");
     }
 }

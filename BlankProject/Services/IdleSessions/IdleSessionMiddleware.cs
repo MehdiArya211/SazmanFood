@@ -1,12 +1,10 @@
-using Services.SessionServices;
-
 namespace Food.Services.IdleSessions;
 
 public sealed class IdleSessionMiddleware(RequestDelegate next)
 {
     public async Task InvokeAsync(HttpContext http, IdleSessionService service)
     {
-        if (http.Session.GetUser() != null &&
+        if (IdleSessionService.AppliesTo(http) &&
             !http.Request.Path.Equals("/Authentication/Logout", StringComparison.OrdinalIgnoreCase))
         {
             var policy = await service.Policy(http.RequestAborted);

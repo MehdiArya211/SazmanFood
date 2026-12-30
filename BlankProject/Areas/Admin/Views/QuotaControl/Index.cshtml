@@ -306,15 +306,15 @@
             <form method="post" action="@Url.Action("Save", "IdleSession", new { area = "Admin" })"
                   class="wizard-message-card" style="margin-bottom:18px">
                 @Html.AntiForgeryToken()
-                <h4>خروج خودکار پس از بی‌فعالیتی</h4>
+                <h4>خروج خودکار ورود با چهره پس از بی‌فعالیتی</h4>
                 <label for="idleLogoutEnabled">
                     <input id="idleLogoutEnabled" type="checkbox" name="enabled" value="true" checked="@idlePolicy.Enabled" />
-                    خروج خودکار کاربر فعال باشد
+                    خروج خودکار فقط برای ورود با چهره فعال باشد
                 </label>
                 <label for="idleLogoutSeconds">مدت بی‌فعالیتی (ثانیه)</label>
                 <input id="idleLogoutSeconds" name="seconds" type="number" min="10" max="86400"
                        value="@idlePolicy.Seconds" class="form-control" style="max-width:180px" required />
-                <p class="timing-help">پیش‌فرض ۶۰ ثانیه؛ مقدار مجاز ۱۰ تا ۸۶۴۰۰ ثانیه. کلیک، لمس یا تایپ نشانهٔ فعالیت است. حرکت ماوس و دریافت خودکار پیام‌ها زمان را تمدید نمی‌کند.</p>
+                <p class="timing-help">این تنظیم فقط برای نشست ورود با چهره اعمال می‌شود و ورود با نام کاربری و رمز عبور را تحت تأثیر قرار نمی‌دهد. پیش‌فرض ۶۰ ثانیه؛ مقدار مجاز ۱۰ تا ۸۶۴۰۰ ثانیه. کلیک، لمس یا تایپ نشانهٔ فعالیت است. حرکت ماوس و دریافت خودکار پیام‌ها زمان را تمدید نمی‌کند.</p>
                 <button type="submit" class="btn btn-success">ذخیره تنظیمات خروج خودکار</button>
             </form>
             @if (systemSettings.Any())

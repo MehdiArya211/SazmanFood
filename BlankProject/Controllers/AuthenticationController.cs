@@ -375,6 +375,7 @@ public class AuthenticationController : Controller
         {
             ClearFacePrintState();
             HttpContext.Session.SetString("LoginMethod", "Password");
+            HttpContext.Session.Remove(Food.Services.IdleSessions.IdleSessionService.ActivityKey);
         }
 
         // کاربری که با کد پرسنلی ساخته شده، پیش از دسترسی به سامانه
@@ -911,6 +912,8 @@ public class AuthenticationController : Controller
             HttpContext.Session.SetUser(user);
             HttpContext.Session.SetString("VerifiedFaceLogin", "true");
             HttpContext.Session.SetString("LoginMethod", "Face");
+            // Even a new face login by the same user gets its own inactivity timer.
+            HttpContext.Session.Remove(Food.Services.IdleSessions.IdleSessionService.ActivityKey);
             if (!autoPrintAfterLogin)
                 HttpContext.Session.SetString("FaceMealInitialVisit", "1");
         }

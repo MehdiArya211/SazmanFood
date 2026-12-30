@@ -474,7 +474,7 @@
     }
 
 
-    @if (User != null)
+    @if (Food.Services.IdleSessions.IdleSessionService.AppliesTo(Context))
     {
         <div id="idle-session-monitor" hidden
              data-status-url="@Url.Action("Status", "IdleSession", new { area = "Admin" })"
