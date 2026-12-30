@@ -173,6 +173,7 @@ public sealed class PersonnelPhotosController : Controller
             }
             return RedirectToAction(nameof(Index));
         }
+        catch (PersonnelPhotoQualityException ex) { ModelState.AddModelError("Photo", ex.Message); }
         catch (InvalidOperationException ex) { ModelState.AddModelError("", ex.Message); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {

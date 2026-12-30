@@ -36,6 +36,8 @@
 
 	<ItemGroup>
 		<PackageReference Include="ClosedXML" Version="0.105.0" />
+		<PackageReference Include="OpenCvSharp4" Version="4.14.0.20261127" />
+		<PackageReference Include="OpenCvSharp4.runtime.win" Version="4.14.0.20261127" />
 		<PackageReference Include="Microsoft.AspNet.SignalR.Client" Version="2.4.3" />
 		<PackageReference Include="Microsoft.AspNetCore.Http.Connections.Client" Version="10.0.12" />
 		<PackageReference Include="Microsoft.AspNetCore.Mvc.NewtonsoftJson" Version="10.0.16" />
@@ -61,6 +63,11 @@
 		<PackageReference Include="StackExchange.Redis.Extensions.Utf8Json" Version="8.0.5" />
 		<PackageReference Include="Stimulsoft.Reports.Web.NetCore" Version="2019.2.1" />
 		<PackageReference Include="System.Data.SqlClient" Version="4.9.1" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<None Remove="Models\FaceQuality\**" />
+		<Content Include="Models\FaceQuality\**" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
 	</ItemGroup>
 
 	<ItemGroup>

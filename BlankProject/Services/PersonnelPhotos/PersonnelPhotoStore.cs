@@ -8,6 +8,7 @@ public sealed class PersonnelPhotoStore
     public const long MinPhotoBytes = 30L * 1024;
     public const long MaxPhotoBytes = 800L * 1024;
     private readonly string _root;
+    private readonly string _faceQualityModel;
     private readonly SemaphoreSlim _gate = new(1, 1);
     private readonly ILogger<PersonnelPhotoStore> _logger;
 
@@ -20,6 +21,7 @@ public sealed class PersonnelPhotoStore
             _root.StartsWith(webRoot + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
             throw new InvalidOperationException("محل نگهداری عکس پرسنل باید بیرون از wwwroot باشد.");
         _logger = logger;
+        _faceQualityModel = Path.Combine(environment.ContentRootPath, "Models", "FaceQuality", PersonnelPhotoFaceQuality.ModelFile);
     }
 
     private string DirectoryFor(Guid id) => Path.Combine(_root, id.ToString("N"));
@@ -116,6 +118,7 @@ public sealed class PersonnelPhotoStore
                 throw new InvalidOperationException("عکس به‌طور کامل دریافت نشده است؛ دوباره تلاش کنید.");
             var (extension, contentType) = DetectPhoto(temporary, form.Photo.FileName);
             EnsurePortraitOrientation(temporary);
+            PersonnelPhotoFaceQuality.EnsureFrontal(temporary, _faceQualityModel, _logger);
             var record = new PersonnelPhoto(id, firstName, lastName, code, code + extension,
                 contentType, form.Photo.Length, DateTime.UtcNow, userId);
             File.Move(temporary, Path.Combine(staging, record.PhotoName));
@@ -153,6 +156,7 @@ public sealed class PersonnelPhotoStore
                 throw new InvalidOperationException("عکس به‌طور کامل دریافت نشده است؛ دوباره تلاش کنید.");
             var (extension, contentType) = DetectPhoto(temporary, form.Photo.FileName);
             EnsurePortraitOrientation(temporary);
+            PersonnelPhotoFaceQuality.EnsureFrontal(temporary, _faceQualityModel, _logger);
             var photoName = code + extension;
             var finalPhoto = Path.Combine(directory, photoName);
             if (File.Exists(PhotoPath(existing)) &&
@@ -205,6 +209,9 @@ public sealed class PersonnelPhotoStore
             using var image = System.Drawing.Image.FromFile(path);
             var width = image.Width;
             var height = image.Height;
+            // Protect the native image decoder from disproportionately large compressed photos.
+            if (width > 6000 || height > 6000 || (long)width * height > 20_000_000)
+                throw new InvalidOperationException("ابعاد عکس بیش از حد بزرگ است؛ لطفاً عکس با وضوح کمتری انتخاب کنید.");
             // EXIF 0x0112: values 5–8 mean the displayed photo is rotated 90°/270°.
             const int orientationId = 0x0112;
             if (Array.IndexOf(image.PropertyIdList, orientationId) >= 0)

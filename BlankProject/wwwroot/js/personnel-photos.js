@@ -64,7 +64,7 @@
             if (currentUrl !== objectUrl) return;
             if (!preview.naturalWidth || !preview.naturalHeight) { resetPhoto('عکس قابل نمایش نیست.'); return; }
             ready = true; preview.hidden = false; placeholder.hidden = true;
-            setPhotoStatus('عکس جدید آمادهٔ ثبت است؛ پیش‌نمایش و نام فایل را بررسی کنید.', false);
+            setPhotoStatus('پیش‌نمایش آماده است؛ جهت چهره هنگام ثبت روی سرور بررسی می‌شود.', false);
             updateName();
         };
         preview.onerror = function () { if (currentUrl === objectUrl) resetPhoto('فایل انتخاب‌شده یک عکس قابل نمایش نیست.'); };
@@ -139,7 +139,7 @@
         submitting = true;
         var button = document.getElementById('pp-submit');
         button.disabled = true; button.textContent = 'در حال ثبت…';
-        document.getElementById('pp-save-status').textContent = 'لطفاً تا پایان ثبت صبر کنید.';
+        document.getElementById('pp-save-status').textContent = 'در حال بررسی جهت چهره و ثبت عکس؛ لطفاً صبر کنید.';
     });
     if (existingSrc) {
         preview.hidden = false;

@@ -51,7 +51,8 @@
                         <input id="pp-photo" name="Photo" type="file" accept="image/jpeg,image/png,image/webp" @(Model.CurrentPhoto == null ? "required" : null) aria-describedby="pp-photo-help pp-photo-status" />
                     </label>
                     <label for="pp-photo" class="pp-change-photo"><i class="fa fa-camera" aria-hidden="true"></i> @(Model.CurrentPhoto != null ? "تغییر عکس" : "انتخاب / تغییر عکس")</label>
-                    <small id="pp-photo-help">JPG، PNG یا WebP · حجم ۳۰ تا ۸۰۰ کیلوبایت · فقط عمودی (غیر افقی)@(Model.CurrentPhoto != null ? " · می‌توانید همین عکس را نگه دارید یا عکس جدید انتخاب کنید" : "")</small>
+                    <small id="pp-photo-help">JPG، PNG یا WebP · حجم ۳۰ تا ۸۰۰ کیلوبایت · فقط عمودی (غیر افقی) · یک چهره، صاف و روبه‌رو@(Model.CurrentPhoto != null ? " · می‌توانید همین عکس را نگه دارید یا عکس جدید انتخاب کنید" : "")</small>
+                    <p class="pp-help"><i class="fa fa-info-circle" aria-hidden="true"></i> روبه‌روی دوربین بایستید؛ سر را کج نکنید، بالا یا پایین نگیرید و از عکس گروهی استفاده نکنید. جهت چهره پیش از ذخیره روی سرور بررسی می‌شود.</p>
                     <span id="pp-photo-status" role="status" aria-live="polite">@(Model.CurrentPhoto != null ? "عکس فعلی شما نمایش داده شده است." : "")</span>
                     @Html.ValidationMessage("Photo")
                 </div>
