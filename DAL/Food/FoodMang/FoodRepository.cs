@@ -2,12 +2,8 @@
 using Domain.Entities.FoodManage;
 using DTO.DataTable;
 using DTO.Entities.FoodMang;
-using LinqKit;
 using Microsoft.EntityFrameworkCore;
-using System;
-using System.Collections.Generic;
 using System.Linq;
-using System.Text;
 using Z.EntityFramework.Plus;
 using System.Linq.Dynamic.Core;
 
@@ -24,43 +20,32 @@ namespace DAL
         {
             var model = new DataTableResponseDTO<FoodDTO>();
 
-            var recordTotal = Entities.DeferredCount().FutureValue();
+            // تعداد کل باید فقط شامل غذاهای حذف‌نشده باشد.
+            var activeFoods = Entities.Where(d => d.IsDeleted == false);
+            var recordTotal = activeFoods.DeferredCount().FutureValue();
 
-            #region شرط ها
-
-            var filter = PredicateBuilder.New<Foods>(true).And(d => d.IsDeleted == false);
-
-
-
-            //// نام کاربری
-            //if (!string.IsNullOrEmpty(filters.Username))
-            //    filter.And(x => x.Username.Contains(filters.Username));
-
-            ////فعال
-            //if (filters.IsEnabled != null)
-            //    filter.And(x => x.IsEnabled == filters.IsEnabled);
-
-
-            //search
-            if (!string.IsNullOrEmpty(searchData.searchValue))
+            // جستجوی سراسری DataTables بر اساس بخشی از نام غذا.
+            // یکسان‌سازی ی و ک فارسی/عربی مانع از جا افتادن نام‌های قدیمی می‌شود.
+            var matchingFoods = activeFoods;
+            var searchValue = searchData.searchValue?.Trim();
+            if (!string.IsNullOrEmpty(searchValue))
             {
-                var srch = searchData.searchValue;
-                filter.And(s => s.Title.Contains(srch));
+                var srch = searchValue.Replace("ي", "ی").Replace("ك", "ک");
+                matchingFoods = matchingFoods.Where(s => s.Title != null &&
+                    s.Title.Replace("ي", "ی").Replace("ك", "ک").Contains(srch));
             }
 
+            var recordsFiltered = matchingFoods.DeferredCount().FutureValue();
 
-            #endregion
-
-            var recordsFiltered = Entities.DeferredCount(filter).FutureValue();
-
-            //sorting and paging
+            // مرتب‌سازی و صفحه‌بندی پس از اعمال فیلتر نام غذا.
             var sortCol = searchData.sortColumnName;
-            var selectedModel = Entities.Where(filter)
-                                        .OrderBy(sortCol + " " + searchData.sortDirection)
-                                        .Skip(searchData.start)
-                                        .Take(searchData.length)
-                                        .Select(FoodDTO.Selector)
-                                        .Future();
+            var selectedQuery = matchingFoods.OrderBy(sortCol + " " + searchData.sortDirection)
+                                             .Skip(searchData.start);
+            // DataTables برای گزینه «همه» مقدار -1 ارسال می‌کند.
+            if (searchData.length != -1)
+                selectedQuery = selectedQuery.Take(searchData.length);
+
+            var selectedModel = selectedQuery.Select(FoodDTO.Selector).Future();
 
             model.data = selectedModel.ToList();
             model.recordsTotal = recordTotal.Value;
