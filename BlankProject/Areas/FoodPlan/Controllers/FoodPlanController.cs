@@ -315,7 +315,7 @@ namespace Food.Areas.FoodPlan.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public IActionResult UpdateFoodPlanDayFood(long foodPlanId, long foodPlanDayId, long foodId, long previousFoodId)
+        public IActionResult UpdateFoodPlanDayFood(long foodPlanId, long foodPlanDayId, long foodId, string title, string previousTitle, bool confirmSharedTitleChange)
         {
             try
             {
@@ -326,11 +326,12 @@ namespace Food.Areas.FoodPlan.Controllers
                 if (!ModelState.IsValid)
                     return Json(new { Status = false, Message = "اطلاعات غذا معتبر نیست." });
 
-                var result = foodPlanDayManager.UpdateFoodPlanDayFood(foodPlanId, foodPlanDayId, foodId, previousFoodId, user.Id);
+                var result = foodPlanDayManager.UpdateFoodPlanDayFood(foodPlanId, foodPlanDayId, foodId, title, previousTitle, confirmSharedTitleChange, user.Id);
                 return Json(new
                 {
                     Status = result.Status,
-                    Message = result.Status ? "غذای این ردیف با موفقیت تغییر کرد." : result.Message
+                    Message = result.Message,
+                    FoodTitle = result.Status ? (string)result.Model : null
                 });
             }
             catch

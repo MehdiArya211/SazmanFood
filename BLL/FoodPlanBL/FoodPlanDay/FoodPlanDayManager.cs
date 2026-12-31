@@ -104,6 +104,14 @@ public class FoodPlanDayManager : Manager<FoodPlanDay, ApplicationContext>, IFoo
             x.Id == model.FoodPlanDayId && x.FoodPlanId == model.FoodPlanId && x.IsDeleted != true);
         if (FPDEdit == null)
             return new BaseResult(false, "غذای مورد نظر در این برنامه یافت نشد یا حذف شده است.");
+        // تغییر شناسه غذای اصلی برای وعده‌ای که رزرو جاری یا آینده دارد، ارتباط رزرو و برنامه را مختل می‌کند.
+        // جزئیات رزرو شناسه برنامه ندارد، پس تطابق غذا/روز/وعده را محافظه‌کارانه بررسی می‌کنیم.
+        if (FPDEdit.FoodId != model.FoodId &&
+            UOW.FoodReserveDetail.Any(x => x.MainFoodId == FPDEdit.FoodId &&
+                x.DayId == FPDEdit.DayId && x.MealId == FPDEdit.MealId &&
+                x.FoodReserve.WeekEndDate >= DateTime.Today))
+            return new BaseResult(false, "برای این غذا رزرو جاری یا آینده وجود دارد. از ویرایش درجا برای تغییر عنوان با حفظ رزرو استفاده کنید.");
+
         FPDEdit.DayId = model.DayId;
         FPDEdit.MealId = model.MealId;
         FPDEdit.FoodId = model.FoodId;
@@ -116,31 +124,44 @@ public class FoodPlanDayManager : Manager<FoodPlanDay, ApplicationContext>, IFoo
         return base.Update(FPDEdit);
     }
 
-    public BaseResult UpdateFoodPlanDayFood(long foodPlanId, long foodPlanDayId, long foodId, long previousFoodId, long userId)
+    public BaseResult UpdateFoodPlanDayFood(long foodPlanId, long foodPlanDayId, long foodId,
+        string title, string previousTitle, bool confirmSharedTitleChange, long userId)
     {
-        if (foodPlanId <= 0 || foodPlanDayId <= 0 || foodId <= 0 || previousFoodId <= 0 ||
+        title = title?.Trim();
+        if (foodPlanId <= 0 || foodPlanDayId <= 0 || foodId <= 0 ||
             !UOW.FoodPlan.Any(x => x.Id == foodPlanId && x.IsDeleted != true))
             return new BaseResult(false, "شناسه برنامه یا غذا معتبر نیست.");
 
+        if (string.IsNullOrWhiteSpace(title) || title.Length > 150)
+            return new BaseResult(false, "عنوان غذا را وارد کنید (حداکثر ۱۵۰ کاراکتر).");
+
         var row = UOW.FoodPlanDay.FirstOrDefault(x =>
             x.Id == foodPlanDayId && x.FoodPlanId == foodPlanId && x.IsDeleted != true);
-        if (row == null)
-            return new BaseResult(false, "این ردیف در برنامه غذایی یافت نشد.");
+        if (row == null || row.FoodId != foodId)
+            return new BaseResult(false, "ردیف غذا تغییر کرده یا یافت نشد؛ برنامه را دوباره باز کنید.");
 
-        if (row.FoodId != previousFoodId)
-            return new BaseResult(false, "غذای این ردیف قبلاً تغییر کرده است؛ برنامه را دوباره باز کنید.");
+        var food = UOW.Food.FirstOrDefault(x => x.Id == foodId && x.IsDeleted != true && x.FoodTypesId == 3);
+        if (food == null)
+            return new BaseResult(false, "غذای اصلی معتبر نیست.");
 
-        if (!UOW.Food.Any(x => x.Id == foodId && x.IsDeleted != true && x.FoodTypesId == 3))
-            return new BaseResult(false, "غذای اصلی معتبر را انتخاب کنید.");
+        if (!string.Equals(food.Title, previousTitle, StringComparison.Ordinal))
+            return new BaseResult(false, "عنوان غذا قبلاً تغییر کرده است؛ برنامه را دوباره باز کنید.");
 
-        if (row.FoodId == foodId)
-            return new BaseResult(true, "غذا بدون تغییر باقی ماند.");
+        if (string.Equals(food.Title, title, StringComparison.Ordinal))
+            return new BaseResult(true, "عنوان غذا بدون تغییر باقی ماند.", title);
 
-        // فقط غذای اصلی همین ردیف تغییر می‌کند؛ سایر اطلاعات و شناسه ردیف حفظ می‌شوند.
-        row.FoodId = foodId;
-        row.LastEditUserId = userId;
-        row.LastEditDate = DateTime.Now;
-        return base.Update(row, x => x.FoodId, x => x.LastEditUserId, x => x.LastEditDate);
+        if (!confirmSharedTitleChange)
+            return new BaseResult(false, "تغییر عنوان در همه محل‌های استفاده از این غذا را تأیید کنید.");
+
+        // فقط عنوان موجودیت غذا را تغییر بده؛ شناسه برنامه، غذا، رزرو و ژتون ثابت می‌مانند.
+        // نام مشترک در همه برنامه‌ها، رزروها و گزارش‌های وابسته به این شناسه به‌روز می‌شود.
+        food.Title = title;
+        food.LastEditUserId = userId;
+        food.LastEditDate = DateTime.Now;
+        UOW.Food.Update(food, x => x.Title, x => x.LastEditUserId, x => x.LastEditDate);
+        return UOW.Commit()
+            ? new BaseResult(true, "عنوان غذا با حفظ شناسه و رزروها تغییر کرد.", title)
+            : new BaseResult(false, "ذخیره عنوان غذا انجام نشد.");
     }
 
     private string ValidateFoodPlanDay(FoodPlanDayDataTableDTO model)
