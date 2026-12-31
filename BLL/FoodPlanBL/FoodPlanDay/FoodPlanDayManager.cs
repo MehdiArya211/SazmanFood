@@ -116,6 +116,33 @@ public class FoodPlanDayManager : Manager<FoodPlanDay, ApplicationContext>, IFoo
         return base.Update(FPDEdit);
     }
 
+    public BaseResult UpdateFoodPlanDayFood(long foodPlanId, long foodPlanDayId, long foodId, long previousFoodId, long userId)
+    {
+        if (foodPlanId <= 0 || foodPlanDayId <= 0 || foodId <= 0 || previousFoodId <= 0 ||
+            !UOW.FoodPlan.Any(x => x.Id == foodPlanId && x.IsDeleted != true))
+            return new BaseResult(false, "شناسه برنامه یا غذا معتبر نیست.");
+
+        var row = UOW.FoodPlanDay.FirstOrDefault(x =>
+            x.Id == foodPlanDayId && x.FoodPlanId == foodPlanId && x.IsDeleted != true);
+        if (row == null)
+            return new BaseResult(false, "این ردیف در برنامه غذایی یافت نشد.");
+
+        if (row.FoodId != previousFoodId)
+            return new BaseResult(false, "غذای این ردیف قبلاً تغییر کرده است؛ برنامه را دوباره باز کنید.");
+
+        if (!UOW.Food.Any(x => x.Id == foodId && x.IsDeleted != true && x.FoodTypesId == 3))
+            return new BaseResult(false, "غذای اصلی معتبر را انتخاب کنید.");
+
+        if (row.FoodId == foodId)
+            return new BaseResult(true, "غذا بدون تغییر باقی ماند.");
+
+        // فقط غذای اصلی همین ردیف تغییر می‌کند؛ سایر اطلاعات و شناسه ردیف حفظ می‌شوند.
+        row.FoodId = foodId;
+        row.LastEditUserId = userId;
+        row.LastEditDate = DateTime.Now;
+        return base.Update(row, x => x.FoodId, x => x.LastEditUserId, x => x.LastEditDate);
+    }
+
     private string ValidateFoodPlanDay(FoodPlanDayDataTableDTO model)
     {
         if (model == null || model.FoodPlanId <= 0 ||

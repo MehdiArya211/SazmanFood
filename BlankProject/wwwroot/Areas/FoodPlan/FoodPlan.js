@@ -19,6 +19,7 @@ var foodPlan = {
         getListFoodPlanDay: "/FoodPlan/FoodPlan/GetListFoodPlanDay/",
         getMealPlanOverview: "/FoodPlan/FoodPlan/GetMealPlanOverview",
         quickCreateFood: "/FoodPlan/FoodPlan/QuickCreateFood",
+        updateFoodPlanDayFood: "/FoodPlan/FoodPlan/UpdateFoodPlanDayFood",
         loadCreateFormAddFood: "/FoodPlan/FoodPlan/LoadCreateFormAddFood",
         loadEditFoodPlanDay: "/FoodPlan/FoodPlan/LoadEditFoodPlanDay",
         createAddFood: "/FoodPlan/FoodPlan/CreateAddFood",
@@ -377,6 +378,19 @@ var foodPlan = {
                 foodPlan.foodPlanDay.renderOverview();
             });
 
+            $("#meal-overview-grid").off(".inlineFood")
+                .on("click.inlineFood", ".meal-inline-edit-button", function () {
+                    foodPlan.foodPlanDay.openInlineEditor($(this).closest(".meal-slot-food"));
+                })
+                .on("click.inlineFood", ".meal-inline-cancel", function () {
+                    var $row = $(this).closest(".meal-slot-food");
+                    foodPlan.foodPlanDay.closeInlineEditor($row);
+                })
+                .on("submit.inlineFood", ".meal-inline-editor", function (e) {
+                    e.preventDefault();
+                    foodPlan.foodPlanDay.saveInlineEditor($(this));
+                });
+
             $("#quick-food-form").off("submit").on("submit", function (e) {
                 e.preventDefault();
                 foodPlan.foodPlanDay.createQuickFood($(this));
@@ -458,11 +472,13 @@ var foodPlan = {
                     if (food.dessertTitle && food.dessertTitle !== "-") extras.push("دسر: " + food.dessertTitle);
                     if (food.sideDishTitle && food.sideDishTitle !== "-") extras.push("دورچین: " + food.sideDishTitle);
                     if (food.count !== null && food.count !== undefined) extras.push("تعداد پخت: " + food.count);
-                    return '<div class="meal-slot-food">' +
-                        '<div><strong>' + foodPlan.foodPlanDay.escapeHtml(food.foodTitle || "نامشخص") + '</strong>' +
+                    return '<div class="meal-slot-food" data-row-id="' + (/^[1-9]\d*$/.test(String(food.id)) ? String(food.id) : "") +
+                        '" data-food-id="' + (/^[1-9]\d*$/.test(String(food.foodId)) ? String(food.foodId) : "") + '">' +
+                        '<div class="meal-slot-details"><strong class="meal-food-title">' + foodPlan.foodPlanDay.escapeHtml(food.foodTitle || "نامشخص") + '</strong>' +
                         (extras.length ? '<small>' + foodPlan.foodPlanDay.escapeHtml(extras.join(" · ")) + '</small>' : '') +
                         '</div><div class="meal-slot-actions">' +
-                        '<button type="button" class="btn btn-simple btn-info btn-icon" title="تغییر غذا" onclick="foodPlan.foodPlanDay.loadFormEdit(' + food.id + ')"><i class="material-icons">edit</i></button>' +
+                        '<button type="button" class="btn btn-simple meal-inline-edit-button" title="ویرایش درجا نام غذا"><i class="material-icons">edit</i> ویرایش درجا</button>' +
+                        '<button type="button" class="btn btn-simple btn-info btn-icon" title="ویرایش کامل ردیف" onclick="foodPlan.foodPlanDay.loadFormEdit(' + food.id + ')"><i class="material-icons">edit</i></button>' +
                         '<button type="button" class="btn btn-simple btn-danger btn-icon" title="حذف از برنامه" onclick="foodPlan.foodPlanDay.delete.loadForm(' + food.id + ')"><i class="material-icons">delete</i></button>' +
                         '</div></div>';
                 }).join("");
@@ -475,6 +491,122 @@ var foodPlan = {
             }).join("");
 
             $("#meal-overview-grid").html(html);
+        },
+
+        openInlineEditor: function ($row) {
+            if ($row.find(".meal-inline-editor").length) return;
+            var rowId = $row.attr("data-row-id");
+            var currentFoodId = $row.attr("data-food-id");
+            if (!/^[1-9]\d*$/.test(rowId || "") || !/^[1-9]\d*$/.test(currentFoodId || "")) {
+                showNotification("شناسه غذا معتبر نیست؛ برنامه را دوباره باز کنید.", "danger");
+                return;
+            }
+
+            // فهرست همان غذاهای اصلی معتبر فرم بالا، شامل غذاهای تازه تعریف‌شده.
+            var $editor = $('<form class="meal-inline-editor"></form>');
+            var selectId = "inline-food-" + rowId;
+            var $select = $('<select class="form-control" required></select>').attr("id", selectId);
+            $select.append($("#FoodId > option").clone());
+            $select.val(currentFoodId);
+            var $search = $('<input type="search" class="form-control" placeholder="جستجوی نام غذا" aria-label="جستجوی نام غذا" autocomplete="off">');
+            var options = $select.find("option").clone();
+            $search.on("input", function () {
+                var query = $(this).val().trim().replace(/ي/g, "ی").replace(/ك/g, "ک").toLowerCase();
+                var selected = $select.val();
+                $select.empty();
+                options.each(function () {
+                    var title = $(this).text().replace(/ي/g, "ی").replace(/ك/g, "ک").toLowerCase();
+                    if (!this.value || this.value === selected || title.indexOf(query) !== -1)
+                        $select.append($(this).clone());
+                });
+                $select.val(selected || "");
+            });
+
+            $editor.append($('<label></label>').attr("for", selectId).text("غذای اصلی"), $search, $select,
+                '<div class="meal-inline-actions"><button type="submit" class="btn btn-success btn-sm">ذخیره</button>' +
+                '<button type="button" class="btn btn-default btn-sm meal-inline-cancel">انصراف</button></div>' +
+                '<div class="meal-inline-error text-danger" role="alert"></div>');
+            $row.find(".meal-slot-actions").hide();
+            $row.append($editor);
+            $search.trigger("focus");
+        },
+
+        closeInlineEditor: function ($row) {
+            $row.find(".meal-inline-editor").remove();
+            $row.find(".meal-slot-actions").show();
+        },
+
+        saveInlineEditor: function ($editor) {
+            if ($editor.data("saving")) return;
+            var $row = $editor.closest(".meal-slot-food");
+            var $planForm = $(".food-plan-day-form");
+            var planId = $planForm.find("[name=FoodPlanId]").val();
+            var rowId = $row.attr("data-row-id");
+            var previousFoodId = $row.attr("data-food-id");
+            var $select = $editor.find("select");
+            var foodId = $select.val();
+            var title = $select.find("option:selected").text();
+            var $error = $editor.find(".meal-inline-error");
+            var token = foodPlan.helpers.getAntiForgeryToken();
+
+            if (![planId, rowId, previousFoodId, foodId].every(function (id) {
+                return /^[1-9]\d*$/.test(String(id || ""));
+            }) || !token) {
+                $error.text("غذای اصلی معتبر را انتخاب کنید؛ در صورت تداوم خطا برنامه را دوباره باز کنید.");
+                return;
+            }
+
+            if (foodId === previousFoodId) {
+                foodPlan.foodPlanDay.closeInlineEditor($row);
+                return;
+            }
+
+            $editor.data("saving", true);
+            $editor.find("button, input, select").prop("disabled", true);
+            $error.empty();
+            $.post(foodPlan.urls.updateFoodPlanDayFood, {
+                foodPlanId: planId,
+                foodPlanDayId: rowId,
+                foodId: foodId,
+                previousFoodId: previousFoodId,
+                __RequestVerificationToken: token
+            }, function (res) {
+                if (!foodPlan.helpers.getStatus(res || {})) {
+                    $error.text(foodPlan.helpers.getMessage(res || {}) || "ویرایش غذا انجام نشد.");
+                    return;
+                }
+                // اگر در این فاصله پنجره دیگری باز شده است، اطلاعات آن را تغییر نده.
+                if ($(".food-plan-day-form")[0] !== $planForm[0]) return;
+
+                foodPlan.foodPlanDay.overview.forEach(function (slot) {
+                    slot.foods.forEach(function (food) {
+                        if (String(food.id) === rowId) {
+                            food.foodId = foodId;
+                            food.foodTitle = title;
+                        }
+                    });
+                });
+                if ($.contains(document, $row[0])) {
+                    $row.attr("data-food-id", foodId);
+                    $row.find(".meal-food-title").text(title);
+                    foodPlan.foodPlanDay.closeInlineEditor($row);
+                } else {
+                    // تغییر فیلتر در حین ذخیره نباید نمای برنامه را قدیمی نگه دارد.
+                    foodPlan.foodPlanDay.renderOverview();
+                }
+
+                // اگر فرم کامل همین ردیف باز است، انتخاب قبلی آن به‌روزرسانی شود.
+                if (String($("#FoodPlanDayId").val()) === rowId &&
+                    String($("#FoodId").val()) === previousFoodId) {
+                    $("#FoodId").selectpicker("val", foodId);
+                }
+                showNotification(foodPlan.helpers.getMessage(res) || "غذا با موفقیت تغییر کرد.", "success");
+            }).fail(function (xhr) {
+                $error.text(foodPlan.helpers.getMessage(xhr.responseJSON || {}) || "ارتباط با سرور برقرار نشد؛ دوباره تلاش کنید.");
+            }).always(function () {
+                $editor.data("saving", false);
+                $editor.find("button, input, select").prop("disabled", false);
+            });
         },
 
         escapeHtml: function (value) {

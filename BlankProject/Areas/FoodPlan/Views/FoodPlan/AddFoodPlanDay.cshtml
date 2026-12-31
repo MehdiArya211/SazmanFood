@@ -114,7 +114,7 @@
         <div class="section-title overview-heading">
             <div>
                 <h5><i class="material-icons">view_week</i> نمای وعده‌ها و غذاها</h5>
-                <span>تعداد کنار هر روز و وعده، تعداد گزینه‌های غذای ثبت‌شده است.</span>
+                <span>برای تغییر غذای اصلی، از «ویرایش درجا» کنار همان غذا استفاده کن.</span>
             </div>
             <div class="overview-filters">
                 <select id="overview-day-filter" class="form-control">
@@ -166,7 +166,16 @@
     .meal-slot-food { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:11px 13px; border-top:1px solid #e9edf3; }
     .meal-slot-food strong { display:block; color:#33465e; font-size:13px; }
     .meal-slot-food small { color:#8290a2; display:block; margin-top:4px; }
-    .meal-slot-actions { display:flex; flex-shrink:0; gap:3px; }
+    .meal-slot-food { flex-wrap:wrap; }
+    .meal-slot-details { flex:1; min-width:0; overflow-wrap:anywhere; }
+    .meal-slot-actions { display:flex; flex-shrink:0; gap:3px; align-items:center; }
+    .meal-inline-edit-button { font-size:11px; color:#17624f !important; }
+    .meal-inline-editor { flex:0 0 100%; min-width:0; padding:10px; border:1px solid #d6e7e2; border-radius:8px; background:#f3faf7; }
+    .meal-inline-editor .form-control { width:100%; min-height:36px; margin:0 0 8px; padding:5px 8px; border:1px solid #d5e0e8; border-radius:6px; background:#fff; }
+    .meal-inline-editor label { display:block; font-size:12px; color:#33465e; }
+    .meal-inline-actions { display:flex; flex-wrap:wrap; gap:6px; }
+    .meal-inline-actions .btn { margin:0; padding:6px 12px; }
+    .meal-inline-error { font-size:12px; margin-top:6px; }
     .meal-slot-actions .btn { padding:5px; margin:0; }
     .meal-slot-actions .material-icons { font-size:18px; }
     .meal-empty { color:#8a96a6; text-align:center; padding:20px; background:#fff; border:1px dashed #d8e0ea; border-radius:10px; }

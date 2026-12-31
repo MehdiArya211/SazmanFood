@@ -291,6 +291,7 @@ namespace Food.Areas.FoodPlan.Controllers
                     .Select(x => new
                     {
                         id = x.Id,
+                        foodId = x.FoodId,
                         foodTitle = x.FoodTitle,
                         dessertTitle = x.FoodDesserTitle,
                         sideDishTitle = x.FoodDorchinTitle,
@@ -310,6 +311,32 @@ namespace Food.Areas.FoodPlan.Controllers
             }));
 
             return Json(slots);
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public IActionResult UpdateFoodPlanDayFood(long foodPlanId, long foodPlanDayId, long foodId, long previousFoodId)
+        {
+            try
+            {
+                var user = Session.GetUser();
+                if (user == null || user.Id <= 0)
+                    return Json(new { Status = false, Message = "نشست کاربری معتبر نیست؛ دوباره وارد شوید." });
+
+                if (!ModelState.IsValid)
+                    return Json(new { Status = false, Message = "اطلاعات غذا معتبر نیست." });
+
+                var result = foodPlanDayManager.UpdateFoodPlanDayFood(foodPlanId, foodPlanDayId, foodId, previousFoodId, user.Id);
+                return Json(new
+                {
+                    Status = result.Status,
+                    Message = result.Status ? "غذای این ردیف با موفقیت تغییر کرد." : result.Message
+                });
+            }
+            catch
+            {
+                return Json(new { Status = false, Message = "ویرایش غذا انجام نشد؛ دوباره تلاش کنید." });
+            }
         }
 
         [HttpPost]
