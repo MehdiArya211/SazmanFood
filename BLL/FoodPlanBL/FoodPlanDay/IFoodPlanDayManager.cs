@@ -28,6 +28,7 @@ namespace BLL.Interface
         BaseResult AddFoodPlanDay(FoodPlanDayDataTableDTO model);
         FoodPlanDayDataTableDTO GetFoodPlanDayEditDTO(long id);
         BaseResult UpdateFoodPlanDay(FoodPlanDayDataTableDTO model);
+        BaseResult UpdateFoodPlanDayFood(long foodPlanId, long foodPlanDayId, long foodId, string title, string previousTitle, bool confirmSharedTitleChange, long userId);
         BaseResult GetAllDay();
         /// <summary>
         /// نمایش تمام غذاهای روزانه هر یگان براساس سهمیه بندی و روز و وعده ی غذایی
