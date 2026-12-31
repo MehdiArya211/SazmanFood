@@ -10,6 +10,8 @@ using Services.SessionServices;
 using FajrLog.Enum;
 using DTO.Base;
 using Utilities.Extentions;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 
 namespace Food.Areas.Admin.Controllers
 {
@@ -113,62 +115,98 @@ namespace Food.Areas.Admin.Controllers
         public IActionResult ChangePassword()
         {
             var user = session.GetUser();
-            ViewBag.FullName = user.FullName;
-            ViewBag.PasswordAllowedSameCharacters = constantManager.GetPasswordAllowedSameCharacters() ?? 4;
-            var model = new UserProfileChangePasswordDTO() { Id = user.Id, PasswordIsChanged = user.PasswordIsChanged };
-            return View(model);
+            if (user == null)
+                return RedirectToAction("Index", "Authentication", new { area = "" });
+            return PasswordChangeView(user.Id, user.PasswordIsChanged, user.Username, user.FullName);
         }
-
 
         [HttpPost]
         [ValidateAntiForgeryToken]
         public IActionResult ChangePassword(UserProfileChangePasswordDTO model, string Captcha)
         {
-            // شناسه صاحب حساب فقط از نشست احراز هویت‌شده خوانده می‌شود؛
-            // کاربر نباید بتواند شناسه حساب دیگری را از فرم ارسال کند.
             var currentUser = session.GetUser();
+            var ajax = string.Equals(Request.Headers["X-Requested-With"].ToString(),
+                "XMLHttpRequest", StringComparison.OrdinalIgnoreCase);
             if (currentUser == null)
-                return Unauthorized(new { Status = false, Message = "نشست کاربری منقضی شده است." });
+                return ajax ? Unauthorized(new { Status = false, Message = "نشست کاربری منقضی شده است." })
+                    : RedirectToAction("Index", "Authentication", new { area = "" });
 
-            if (model == null)
-                return BadRequest(new { Status = false, Message = "اطلاعات تغییر رمز معتبر نیست." });
+            IActionResult Failure(string message)
+            {
+                try
+                {
+                    _ = Redis.db.SetLog(Redis.ContextAccessor, ActionType.ChangePassword, MenuType.Profile,
+                        false, "درخواست تغییر رمز ناموفق بود.", currentUser.Id, FajrActionType.changePassword).Result;
+                }
+                catch (Exception ex)
+                {
+                    HttpContext.RequestServices.GetService<ILogger<ProfileController>>()?.LogWarning(ex,
+                        "Password change failure audit could not be saved for UserId {UserId}", currentUser.Id);
+                }
+                if (ajax) return Json(new { Status = false, Message = message });
+                return PasswordChangeView(currentUser.Id, currentUser.PasswordIsChanged,
+                    currentUser.Username, currentUser.FullName, message);
+            }
 
+            if (model == null) return Failure("اطلاعات تغییر رمز معتبر نیست.");
+
+            // شناسه صاحب حساب از نشست خوانده می‌شود، نه از فرم.
             model.Id = currentUser.Id;
             var captcha = HttpContext.Session.GetString("Captcha")?.Trim().ToEnglishNumber();
             Captcha = Captcha?.Trim().ToEnglishNumber();
+            HttpContext.Session.Remove("Captcha");
             if (string.IsNullOrWhiteSpace(captcha) || captcha != Captcha)
-            {
-                _ = Redis.db.SetLog(Redis.ContextAccessor, ActionType.ChangePassword, MenuType.Profile, false, $"کاربر با آیدی {model.Id} : " + "کد امنیتی صحیح نیست!", model.Id, FajrActionType.changePassword).Result;
-                return Json(new { Status = false, Message = "کد امنیتی صحیح نیست!" });
-            }
+                return Failure("کد امنیتی صحیح نیست!");
 
-            // ورودی رمز با همان روالی نرمال شود که موقع ذخیره و ورود استفاده می‌شود؛
-            // این کار مقایسهٔ تکرار رمز و اعتبارسنجی ارقام فارسی/عربی را هماهنگ می‌کند.
-            model.OldPassword = model.OldPassword?.Trim().ToEnglishNumber();
-            model.Password = model.Password?.Trim().ToEnglishNumber();
-            model.RePassword = model.RePassword?.Trim().ToEnglishNumber();
+            // رمز قبلی باید بدون دستکاری به اعتبارسنجی سازگار با هش‌های قدیمی برسد.
+            model.Password = Utilities.PasswordCredential.Normalize(model.Password);
+            model.RePassword = Utilities.PasswordCredential.Normalize(model.RePassword);
             ModelState.Clear();
             TryValidateModel(model);
+            if (!ModelState.IsValid)
+                return Failure(string.Join(" / ", ModelState.Values.SelectMany(v => v.Errors).Select(e => e.ErrorMessage)));
 
-            if (ModelState.IsValid)
+            var res = userManager.ProfileChangePassword(model);
+            if (!res.Status) return Failure(res.Message ?? "ذخیره رمز انجام نشد.");
+
+            // شکست تاریخچه یا لاگ پس از ثبت موفق نباید پیام شکست تغییر رمز نشان دهد.
+            try
             {
-                var res = userManager.ProfileChangePassword(model);
-                if (res.Status)
-                    PasswordHistoryManager.CheckPasswordHistory(model.Id, model.Password, true);
-                 
-                _ = Redis.db.SetLog(Redis.ContextAccessor, ActionType.ChangePassword, MenuType.Profile, res.Status, $"کاربر با آیدی {model.Id} : " + res.Message, model.Id, FajrActionType.changePassword).Result;
-                return Json(res);
+                PasswordHistoryManager.CheckPasswordHistory(model.Id, model.Password, true);
             }
-            else
+            catch (Exception ex)
             {
-                var errors = ModelState.Values.SelectMany(v => v.Errors).Select(e => e.ErrorMessage);
-                _ = Redis.db.SetLog(Redis.ContextAccessor, ActionType.Update, MenuType.Profile, false, $"کاربر با آیدی {model.Id} : " + string.Join("/", errors), model.Id, FajrActionType.changePassword).Result;
-                return Json(new
-                {
-                    Status = false,
-                    Message = string.Join("</br>", errors)
-                });
+                HttpContext.RequestServices.GetService<ILogger<ProfileController>>()?.LogWarning(ex, "Password history record failed for UserId {UserId}", model.Id);
             }
+            try
+            {
+                _ = Redis.db.SetLog(Redis.ContextAccessor, ActionType.ChangePassword, MenuType.Profile,
+                    true, "کلمه عبور با موفقیت تغییر یافت.", model.Id, FajrActionType.changePassword).Result;
+            }
+            catch (Exception ex)
+            {
+                HttpContext.RequestServices.GetService<ILogger<ProfileController>>()?.LogWarning(ex, "Password change audit failed for UserId {UserId}", model.Id);
+            }
+
+            if (ajax) return Json(res);
+
+            // ارسال معمولی فرم و Redirect به Password Manager مرورگر اجازه تشخیص رمز جدید را می‌دهد.
+            if (res.Model is bool forcedChange && forcedChange)
+                return RedirectToAction("Index", "Reserve", new { area = "ReserveManagment" });
+            TempData["PasswordChangeSuccess"] = "کلمه عبور با موفقیت تغییر یافت. در صورت نمایش پیام مرورگر، رمز ذخیره‌شده را به‌روزرسانی کنید.";
+            return RedirectToAction(nameof(ChangePassword));
+        }
+
+        private IActionResult PasswordChangeView(long id, bool passwordIsChanged, string username, string fullName, string error = null)
+        {
+            // مقادیر رمز هرگز به HTML پاسخ بازگردانده نشوند.
+            ModelState.Clear();
+            ViewBag.FullName = fullName;
+            ViewBag.Username = username;
+            ViewBag.PasswordAllowedSameCharacters = constantManager.GetPasswordAllowedSameCharacters() ?? 4;
+            ViewBag.Error = error;
+            ViewBag.Success = TempData["PasswordChangeSuccess"];
+            return View("ChangePassword", new UserProfileChangePasswordDTO { Id = id, PasswordIsChanged = passwordIsChanged });
         }
         #endregion
 

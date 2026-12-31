@@ -39,17 +39,14 @@ namespace BLL
         public BaseResult Login0(string Username = null, string Password = null, int? UserId = null)
         {
             Username = Username?.Trim().ToLower().ToEnglishNumber().ToPersianCharacter();
-            string HashPassword = Password?.GetHash();
+            if (UserId == null && (string.IsNullOrWhiteSpace(Username) || string.IsNullOrWhiteSpace(Password)))
+                return new BaseResult(false, "نام کاربری و کلمه عبور را وارد کنید.");
 
-            if (string.IsNullOrEmpty(Username) && string.IsNullOrEmpty(Password) && UserId == null)
-                return new BaseResult { Status = false, Message = "نام کاربری و کلمه عبور را وارد کنید" };
-
+            var authenticatedId = UserId.HasValue ? (long?)UserId.Value : VerifyPasswordAccount(Username, Password);
+            if (!authenticatedId.HasValue)
+                return new BaseResult(false, "نام کاربری یا کلمه عبور صحیح نیست.");
             #region گرفتن اطلاعات کاربر و اعتبار سنجی
-            var filter = PredicateBuilder.New<User>(true);
-            if (UserId != null)
-                filter.And(x => x.Id == UserId);
-            else
-                filter.And(x => x.Username == Username && x.Password == HashPassword);
+            var filter = PredicateBuilder.New<User>(x => x.Id == authenticatedId.Value && x.IsDeleted == false);
 
             var user = UOW.Users.GetOneDTO<UserSessionDTO>(UserSessionDTO.Selector, filter);
 
@@ -100,28 +97,18 @@ namespace BLL
         public BaseResult Login(string Username = null, string Password = null, int? UserId = null)
         {
             Username = Username?.Trim().ToLower().ToEnglishNumber().ToPersianCharacter();
-            string HashPassword = Password?.GetHash();
-
             if (UserId == null &&
                 (string.IsNullOrWhiteSpace(Username) || string.IsNullOrWhiteSpace(Password)))
                 return new BaseResult(false, "نام کاربری و کلمه عبور را وارد کنید.");
 
+            // ابتدا حساب را با نام کاربری پیدا می‌کنیم و رمز را در حافظه اعتبارسنجی می‌کنیم.
+            // هیچ رمز یا هش ورودی به شرط SQL فرستاده نمی‌شود.
+            var authenticatedId = UserId.HasValue ? (long?)UserId.Value : VerifyPasswordAccount(Username, Password);
+            if (!authenticatedId.HasValue)
+                return new BaseResult(false, "نام کاربری یا کلمه عبور صحیح نیست.");
+
             #region گرفتن اطلاعات کاربر و اعتبار سنجی
-            var filter = PredicateBuilder.New<User>(true);
-            if (UserId != null)
-            {
-                // ✅ ورود با چهره یا ورود مستقیم با UserId
-                //اینجا باید بشه کدپرسنلی
-                filter.And(x => x.Id == UserId);
-            }
-            else
-            {
-                // ✅ ورود با یوزرنیم و پسورد
-                filter.And(x => x.Username == Username &&
-                                x.Password == HashPassword &&
-                               x.IsDeleted == false);
-              //  filter.And(x => x.Username == Username && x.Password == HashPassword && x.IsDeleted == false);
-            }
+            var filter = PredicateBuilder.New<User>(x => x.Id == authenticatedId.Value && x.IsDeleted == false);
 
             var user = UOW.Users.GetOneDTO<UserSessionDTO>(UserSessionDTO.Selector, filter);
 
@@ -153,6 +140,48 @@ namespace BLL
         }
 
 
+
+        private long? VerifyPasswordAccount(string username, string password)
+        {
+            var account = UOW.Users.FirstOrDefault(x => x.Username == username && x.IsDeleted == false);
+
+            // اکسل‌های قبلی صفر ابتدایی را حذف می‌کردند. فقط اگر نام کاربری دقیق وجود ندارد،
+            // حساب رزروکننده عددی با همان کد دست‌نخورده را به عنوان نام مستعار بررسی کن.
+            if (account == null && username.Length <= 20 && username.All(char.IsAsciiDigit))
+            {
+                var canonical = username.TrimStart('0');
+                if (canonical.Length > 0)
+                {
+                    int? numericCode = int.TryParse(canonical, out var personCode) && personCode > 0
+                        ? personCode : null;
+                    var candidates = UOW.Users.Get(x =>
+                            (x.Username == canonical || (numericCode.HasValue && x.PersonCode == numericCode)) &&
+                            x.RoleId == RoleConstant.MealBooker && x.IsDeleted == false)
+                        .Where(x => !string.IsNullOrEmpty(x.Username) && x.Username.All(char.IsAsciiDigit) &&
+                            x.Username.TrimStart('0') == canonical).Take(2).ToList();
+                    if (candidates.Count == 1) account = candidates[0];
+                }
+            }
+
+            if (account == null)
+                return null;
+            if (PasswordCredential.Verify(account.Password, password))
+                return account.Id;
+
+            // فقط رمز اولیه کد پرسنلی که قبلاً بدون صفر ذخیره شده، با شکل دارای صفر هم پذیرفته شود.
+            // این شاخه برای رمز تغییر یافته هرگز اجرا نمی‌شود و همچنان هش ذخیره‌شده بررسی می‌شود.
+            if (!account.PasswordIsChanged && account.RoleId == RoleConstant.MealBooker &&
+                account.Username.All(char.IsAsciiDigit))
+            {
+                var normalized = PasswordCredential.Normalize(password);
+                if (!string.IsNullOrEmpty(normalized) && normalized.All(char.IsAsciiDigit) &&
+                    normalized.TrimStart('0') == account.Username.TrimStart('0') &&
+                    username.TrimStart('0') == account.Username.TrimStart('0') &&
+                    PasswordCredential.Verify(account.Password, account.Username))
+                    return account.Id;
+            }
+            return null;
+        }
 
         public UserSessionDTO LoginWithFaceZP(long enrollId)
         {

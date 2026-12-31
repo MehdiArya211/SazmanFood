@@ -157,7 +157,7 @@ public class ReservationUserProvisioningManager
         {
             Name = normalizedName,
             Username = personCode,
-            Password = personCode.GetHash(),
+            Password = PasswordCredential.Create(personCode),
             Mobile = null,
             RoleId = RoleConstant.MealBooker,
             Type = UserType.Other,

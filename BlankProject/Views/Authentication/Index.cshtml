@@ -58,6 +58,7 @@
                   method="post"
                   asp-antiforgery="true"
                   id="loginForm"
+                  autocomplete="on"
                   onsubmit="return Validate();"
                   novalidate>
                 <div class="auth-field">
@@ -69,6 +70,7 @@
                                type="text"
                                class="auth-input"
                                autocomplete="username"
+                               autocapitalize="none" spellcheck="false"
                                inputmode="text"
                                autofocus
                                required
@@ -85,6 +87,7 @@
                                type="password"
                                class="auth-input"
                                autocomplete="current-password"
+                               autocapitalize="none" spellcheck="false"
                                required
                                aria-required="true" />
                         <button type="button"
