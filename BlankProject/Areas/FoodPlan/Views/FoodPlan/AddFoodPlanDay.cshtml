@@ -1,5 +1,6 @@
 @model DTO.Entities.FoodPlanDayDataTableDTO
 @using Microsoft.AspNetCore.Mvc.Rendering
+@{ var editing = Model.FoodPlanDayId > 0; }
 
 <div class="modal-header meal-plan-modal-header">
     <button type="button" class="close" data-dismiss="modal" aria-label="بستن پنجره"><span aria-hidden="true">&times;</span></button>
@@ -8,9 +9,6 @@
 </div>
 
 <div class="modal-body meal-plan-modal-body">
-    <input asp-for="FoodPlanId" id="FoodPlanId" type="hidden" />
-    <input asp-for="FoodPlanDayId" id="FoodPlanDayId" type="hidden" />
-
     <section class="quick-food-card">
         <div class="quick-food-heading">
             <div>
@@ -47,14 +45,16 @@
     <section class="meal-entry-card">
         <div class="section-title">
             <div>
-                <h5 id="meal-entry-title">افزودن غذا به برنامه</h5>
+                <h5 id="meal-entry-title">@(editing ? "ویرایش غذا در برنامه" : "افزودن غذا به برنامه")</h5>
                 <span>برای یک روز و وعده می‌توانی چند غذای قابل انتخاب ثبت کنی.</span>
             </div>
-            <span class="entry-mode-badge" id="entry-mode-badge">افزودن</span>
+            <span class="entry-mode-badge" id="entry-mode-badge">@(editing ? "ویرایش" : "افزودن")</span>
         </div>
 
         <form asp-action="CreateAddFood" class="food-plan-day-form" method="post" onsubmit="return foodPlan.foodPlanDay.save(event)">
             @Html.AntiForgeryToken()
+            <input asp-for="FoodPlanId" id="FoodPlanId" type="hidden" />
+            <input asp-for="FoodPlanDayId" id="FoodPlanDayId" type="hidden" />
             <div asp-validation-summary="ModelOnly" class="text-danger"></div>
             <div class="error text-center text-danger" role="alert">@ViewBag.Error</div>
 
@@ -103,9 +103,9 @@
 
             <div class="meal-entry-actions">
                 <button type="submit" class="btn btn-success" id="meal-entry-submit">
-                    <i class="material-icons">add_circle</i><span>افزودن به برنامه</span>
+                    <i class="material-icons">@(editing ? "save" : "add_circle")</i><span>@(editing ? "ذخیره ویرایش" : "افزودن به برنامه")</span>
                 </button>
-                <button type="button" class="btn btn-default" id="meal-entry-cancel" style="display:none">لغو ویرایش</button>
+                <button type="button" class="btn btn-default" id="meal-entry-cancel" style="display:@(editing ? "inline-block" : "none")">لغو ویرایش</button>
             </div>
         </form>
     </section>

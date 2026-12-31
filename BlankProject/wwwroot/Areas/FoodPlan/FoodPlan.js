@@ -317,12 +317,12 @@ var foodPlan = {
         overview: [],
 
         loadForm: function (foodPlanId, selectedDayId, selectedMealId) {
-            if (!foodPlanId) {
-                showNotification("شناسه برنامه غذایی نامعتبر است!", "danger");
+            if (!/^[1-9]\d*$/.test(String(foodPlanId || ""))) {
+                showNotification("شناسه برنامه غذایی نامعتبر است؛ برنامه را دوباره انتخاب کنید.", "danger");
                 return;
             }
 
-            $.get(foodPlan.urls.loadCreateFormAddFood + "?foodPlanId=" + foodPlanId, function (res) {
+            $.get(foodPlan.urls.loadCreateFormAddFood, { foodPlanId: foodPlanId }, function (res) {
                 $("#modal-form").html(res);
                 foodPlan.form.initial();
 
@@ -333,27 +333,27 @@ var foodPlan = {
                 foodPlan.helpers.parseValidation(".food-plan-day-form");
                 foodPlan.foodPlanDay.bindForm();
                 foodPlan.foodPlanDay.loadOverview();
-            }).fail(function () {
-                showNotification("فرم برنامه غذایی بارگذاری نشد. دوباره تلاش کنید.", "danger");
+            }).fail(function (xhr) {
+                showNotification(foodPlan.helpers.getMessage(xhr.responseJSON || {}) || "فرم برنامه غذایی بارگذاری نشد. دوباره تلاش کنید.", "danger");
             });
         },
 
         loadFormEdit: function (foodPlanDayId) {
-            var foodPlanId = $("#FoodPlanId").val();
-            if (!foodPlanId || !foodPlanDayId) {
+            var foodPlanId = $(".food-plan-day-form").find("[name=FoodPlanId]").val();
+            if (!/^[1-9]\d*$/.test(String(foodPlanId || "")) || !/^[1-9]\d*$/.test(String(foodPlanDayId || ""))) {
                 showNotification("اطلاعات وعده غذایی نامعتبر است!", "danger");
                 return;
             }
 
-            $.get(foodPlan.urls.loadEditFoodPlanDay + "?foodPlanDayId=" + foodPlanDayId + "&foodPlanId=" + foodPlanId, function (res) {
+            $.get(foodPlan.urls.loadEditFoodPlanDay, { foodPlanDayId: foodPlanDayId, foodPlanId: foodPlanId }, function (res) {
                 $("#modal-form").html(res);
                 foodPlan.form.initial();
                 modal.open();
                 foodPlan.helpers.parseValidation(".food-plan-day-form");
                 foodPlan.foodPlanDay.bindForm();
                 foodPlan.foodPlanDay.loadOverview();
-            }).fail(function () {
-                showNotification("اطلاعات غذا برای ویرایش بارگذاری نشد.", "danger");
+            }).fail(function (xhr) {
+                showNotification(foodPlan.helpers.getMessage(xhr.responseJSON || {}) || "اطلاعات غذا برای ویرایش بارگذاری نشد.", "danger");
             });
         },
 
@@ -489,7 +489,7 @@ var foodPlan = {
             $.post($form.attr("action"), $form.serialize(), function (res) {
                 $button.prop("disabled", false).html(original);
                 var status = foodPlan.helpers.getStatus(res);
-                if (!status || !res.food) {
+                if (!status) {
                     $form.find(".quick-food-message").css("color", "#c0392b").text(
                         foodPlan.helpers.getMessage(res) || "غذا ذخیره نشد."
                     );
@@ -530,15 +530,21 @@ var foodPlan = {
             e.preventDefault();
             if (startSubmition) return false;
 
-            var $form = $(".food-plan-day-form");
+            var $form = $(e.currentTarget);
             $form.validate();
             if (!$form.valid()) return false;
 
+            var dayId = $form.find("[name=DayId]").val();
+            var mealId = $form.find("[name=MealId]").val();
+            var planId = $form.find("[name=FoodPlanId]").val();
+            var rowId = $form.find("[name=FoodPlanDayId]").val();
+            if (!/^[1-9]\d*$/.test(String(planId || "")) ||
+                !/^(0|[1-9]\d*)$/.test(String(rowId == null ? "" : rowId))) {
+                $form.find(".error").text("شناسه برنامه یا ردیف غذا دریافت نشد؛ پنجره را دوباره باز کنید.");
+                return false;
+            }
             startSubmition = true;
-            var dayId = $("#DayId").val();
-            var mealId = $("#MealId").val();
-            var planId = $("#FoodPlanId").val();
-            var $button = $("#meal-entry-submit");
+            var $button = $form.find("#meal-entry-submit");
             $button.prop("disabled", true);
 
             $.post($form.attr("action"), $form.serialize(), function (res) {
@@ -551,10 +557,10 @@ var foodPlan = {
                 } else {
                     $form.find(".error").text(foodPlan.helpers.getMessage(res) || "ثبت غذا انجام نشد.");
                 }
-            }).fail(function () {
+            }).fail(function (xhr) {
                 startSubmition = false;
                 $button.prop("disabled", false);
-                $form.find(".error").text("ذخیره غذا ناموفق بود. اطلاعات را بررسی و دوباره تلاش کن.");
+                $form.find(".error").text(foodPlan.helpers.getMessage(xhr.responseJSON || {}) || "ذخیره غذا ناموفق بود. اطلاعات را بررسی و دوباره تلاش کن.");
             });
 
             return false;

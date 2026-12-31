@@ -51,20 +51,24 @@ public class FoodPlanDayManager : Manager<FoodPlanDay, ApplicationContext>, IFoo
     }
     public IList<SelectListDTO> GetSelectListFoodDTO()
     {
-        return UOW.Food.GetDTO<SelectListDTO>(SelectListDTO.FoodsSelector, x => x.FoodTypesId.Value == 3).ToList();
+        return UOW.Food.GetDTO<SelectListDTO>(SelectListDTO.FoodsSelector, x => x.IsDeleted != true && x.FoodTypesId == 3).ToList();
     }
     public IList<SelectListDTO> GetSelectListFoodDesserDTO()
     {
-        return UOW.Food.GetDTO<SelectListDTO>(SelectListDTO.FoodsSelector, x => x.FoodTypesId.Value == 2).ToList();
+        return UOW.Food.GetDTO<SelectListDTO>(SelectListDTO.FoodsSelector, x => x.IsDeleted != true && x.FoodTypesId == 2).ToList();
     }
     public IList<SelectListDTO> GetSelectListFoodDorchinDTO()
     {
-        return UOW.Food.GetDTO<SelectListDTO>(SelectListDTO.FoodsSelector, x => x.FoodTypesId.Value == 1).ToList();
+        return UOW.Food.GetDTO<SelectListDTO>(SelectListDTO.FoodsSelector, x => x.IsDeleted != true && x.FoodTypesId == 1).ToList();
     }
 
     public BaseResult AddFoodPlanDay(FoodPlanDayDataTableDTO model)
     {
-        var res = new BaseResult();
+        var error = ValidateFoodPlanDay(model);
+        if (error != null)
+            return new BaseResult(false, error);
+        if (model.FoodPlanDayId != 0)
+            return new BaseResult(false, "شناسه ردیف جدید معتبر نیست؛ فرم را دوباره باز کنید.");
 
         var fPday = new FoodPlanDay()
         {
@@ -85,14 +89,21 @@ public class FoodPlanDayManager : Manager<FoodPlanDay, ApplicationContext>, IFoo
 
     public FoodPlanDayDataTableDTO GetFoodPlanDayEditDTO(long id)
     {
-        if (id == null) return null;
-        return UOW.FoodPlanDay.GetOneDTO<FoodPlanDayDataTableDTO>(FoodPlanDayDataTableDTO.Selector, x => x.Id == id);
+        if (id <= 0) return null;
+        return UOW.FoodPlanDay.GetOneDTO<FoodPlanDayDataTableDTO>(FoodPlanDayDataTableDTO.Selector, x => x.Id == id && x.IsDeleted != true);
     }
 
     public BaseResult UpdateFoodPlanDay(FoodPlanDayDataTableDTO model)
     {
-        var FPDEdit = UOW.FoodPlanDay.FirstOrDefault(x => x.Id == model.FoodPlanDayId);
-        FPDEdit.FoodPlanId = model.FoodPlanId;
+        var error = ValidateFoodPlanDay(model);
+        if (error != null)
+            return new BaseResult(false, error);
+
+        // غذا فقط در همان برنامه‌ای که به آن تعلق دارد ویرایش می‌شود.
+        var FPDEdit = UOW.FoodPlanDay.FirstOrDefault(x =>
+            x.Id == model.FoodPlanDayId && x.FoodPlanId == model.FoodPlanId && x.IsDeleted != true);
+        if (FPDEdit == null)
+            return new BaseResult(false, "غذای مورد نظر در این برنامه یافت نشد یا حذف شده است.");
         FPDEdit.DayId = model.DayId;
         FPDEdit.MealId = model.MealId;
         FPDEdit.FoodId = model.FoodId;
@@ -103,6 +114,30 @@ public class FoodPlanDayManager : Manager<FoodPlanDay, ApplicationContext>, IFoo
         FPDEdit.LastEditDate = DateTime.Now;
 
         return base.Update(FPDEdit);
+    }
+
+    private string ValidateFoodPlanDay(FoodPlanDayDataTableDTO model)
+    {
+        if (model == null || model.FoodPlanId <= 0 ||
+            !UOW.FoodPlan.Any(x => x.Id == model.FoodPlanId && x.IsDeleted != true))
+            return "برنامه غذایی مورد نظر یافت نشد یا حذف شده است.";
+
+        if (model.DayId <= 0 || !UOW.Days.Any(x => x.Id == model.DayId))
+            return "روز معتبر را انتخاب کنید.";
+        if (model.MealId <= 0 || !UOW.Meal.Any(x => x.Id == model.MealId))
+            return "وعده غذایی معتبر را انتخاب کنید.";
+        if (model.FoodId <= 0 ||
+            !UOW.Food.Any(x => x.Id == model.FoodId && x.IsDeleted != true && x.FoodTypesId == 3))
+            return "غذای اصلی معتبر را انتخاب کنید.";
+        if (model.FoodDesserId.HasValue &&
+            !UOW.Food.Any(x => x.Id == model.FoodDesserId.Value && x.IsDeleted != true && x.FoodTypesId == 2))
+            return "دسر انتخاب‌شده معتبر نیست؛ دسر دیگری انتخاب کنید یا آن را خالی بگذارید.";
+        if (model.FoodDorchinId.HasValue &&
+            !UOW.Food.Any(x => x.Id == model.FoodDorchinId.Value && x.IsDeleted != true && x.FoodTypesId == 1))
+            return "دورچین انتخاب‌شده معتبر نیست؛ دورچین دیگری انتخاب کنید یا آن را خالی بگذارید.";
+        if (model.Count < 0)
+            return "تعداد پخت نمی‌تواند منفی باشد.";
+        return null;
     }
 
     public BaseResult GetAllDay()

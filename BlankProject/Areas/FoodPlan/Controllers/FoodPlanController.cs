@@ -276,8 +276,9 @@ namespace Food.Areas.FoodPlan.Controllers
         [HttpGet]
         public IActionResult GetMealPlanOverview(long id)
         {
-            if (id <= 0)
-                return BadRequest(new { Status = false, Message = "شناسه برنامه نامعتبر است." });
+            var plan = id > 0 ? foodPlanManager.GetEditDTO(id) : null;
+            if (plan == null || plan.IsDeleted == true)
+                return BadRequest(new { Status = false, Message = "برنامه غذایی مورد نظر یافت نشد یا حذف شده است." });
 
             var rows = foodPlanDayManager.GetFoodPlanDayListForPlan(id);
             var days = foodPlanDayManager.GetSelectListDaysDTO().OrderBy(x => x.Id).ToList();
@@ -319,7 +320,7 @@ namespace Food.Areas.FoodPlan.Controllers
                 return Json(new { Status = false, Message = "نام غذا را وارد کنید." });
 
             model.Title = model.Title?.Trim();
-            if (string.IsNullOrWhiteSpace(model.Title) ||
+            if (string.IsNullOrWhiteSpace(model.Title) || model.Title.Length > 150 ||
                 (model.FoodTypesId != 1 && model.FoodTypesId != 2 && model.FoodTypesId != 3))
             {
                 return Json(new
@@ -329,8 +330,8 @@ namespace Food.Areas.FoodPlan.Controllers
                 });
             }
 
-            var existing = foodManager.GetAllFood()
-                .FirstOrDefault(x => x.FoodTypesId == model.FoodTypesId &&
+            var existing = foodManager.GetAll()
+                .FirstOrDefault(x => x.IsDeleted != true && x.FoodTypesId == model.FoodTypesId &&
                     string.Equals(x.Title?.Trim(), model.Title, StringComparison.OrdinalIgnoreCase));
             if (existing != null)
                 return Json(new
@@ -344,8 +345,8 @@ namespace Food.Areas.FoodPlan.Controllers
             if (!result.Status)
                 return Json(new { Status = false, Message = result.Message ?? "تعریف غذا انجام نشد." });
 
-            var created = foodManager.GetAllFood()
-                .Where(x => x.FoodTypesId == model.FoodTypesId)
+            var created = foodManager.GetAll()
+                .Where(x => x.IsDeleted != true && x.FoodTypesId == model.FoodTypesId)
                 .OrderByDescending(x => x.Id)
                 .FirstOrDefault(x => string.Equals(
                     x.Title?.Trim(), model.Title, StringComparison.OrdinalIgnoreCase));
@@ -365,30 +366,37 @@ namespace Food.Areas.FoodPlan.Controllers
             });
         }
 
+        [HttpGet]
         public IActionResult LoadCreateFormAddFood(long foodPlanId)
         {
+            var plan = foodPlanId > 0 ? foodPlanManager.GetEditDTO(foodPlanId) : null;
+            if (plan == null || plan.IsDeleted == true)
+                return NotFound(new { Status = false, Message = "برنامه غذایی مورد نظر یافت نشد یا حذف شده است." });
+
             FillFoodPlanDayViewData(foodPlanId, null);
 
             var model = new FoodPlanDayDataTableDTO
             {
-                FoodPlanId = foodPlanId
+                FoodPlanId = foodPlanId,
+                FoodPlanDayId = 0
             };
 
             return PartialView("AddFoodPlanDay", model);
         }
 
+        [HttpGet]
         public IActionResult LoadEditFoodPlanDay(long foodPlanDayId, long foodPlanId)
         {
-            FillFoodPlanDayViewData(foodPlanId, foodPlanDayId);
+            var plan = foodPlanId > 0 ? foodPlanManager.GetEditDTO(foodPlanId) : null;
+            if (plan == null || plan.IsDeleted == true)
+                return NotFound(new { Status = false, Message = "برنامه غذایی مورد نظر یافت نشد یا حذف شده است." });
 
-            var model = foodPlanDayManager.GetFoodPlanDayEditDTO(foodPlanDayId);
+            var model = foodPlanDayId > 0 ? foodPlanDayManager.GetFoodPlanDayEditDTO(foodPlanDayId) : null;
+            if (model == null || model.IsDeleted == true || model.FoodPlanId != foodPlanId)
+                return NotFound(new { Status = false, Message = "غذای مورد نظر در این برنامه غذایی یافت نشد." });
 
-            if (model == null)
-                return NotFound();
-
-            model.FoodPlanId = foodPlanId;
-            model.FoodPlanDayId = foodPlanDayId;
-
+            // شناسه‌های فرم ویرایش از رکورد واقعی خوانده می‌شوند، نه از مقادیر ارسالی مرورگر.
+            FillFoodPlanDayViewData(model.FoodPlanId, model.FoodPlanDayId);
             return PartialView("AddFoodPlanDay", model);
         }
 
@@ -414,12 +422,17 @@ namespace Food.Areas.FoodPlan.Controllers
                     });
                 }
 
-                if (model.FoodPlanId <= 0)
+                // هر دو شناسه باید صریحاً ارسال شوند؛ صفر فقط برای افزودن ردیف جدید مجاز است.
+                // اگر شناسه ویرایش ارسال نشود، نباید ناخواسته به مسیر ایجاد برود.
+                if (!Request.HasFormContentType ||
+                    !Request.Form.ContainsKey(nameof(FoodPlanDayDataTableDTO.FoodPlanId)) ||
+                    !Request.Form.ContainsKey(nameof(FoodPlanDayDataTableDTO.FoodPlanDayId)) ||
+                    model.FoodPlanId <= 0 || model.FoodPlanDayId < 0)
                 {
                     return Json(new
                     {
                         Status = false,
-                        Message = "شناسه برنامه غذایی نامعتبر است"
+                        Message = "اطلاعات برنامه یا ردیف غذا کامل نیست؛ پنجره مدیریت غذاها را دوباره باز کنید."
                     });
                 }
 
