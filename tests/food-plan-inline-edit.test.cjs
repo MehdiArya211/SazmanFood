@@ -35,7 +35,7 @@ function harness({ title = 'new', rowId = '15', planId = '9', confirmed = true, 
     vm.runInNewContext(source,ctx);
     const target = {id:15, foodId:11, foodTitle:'old',count:7,dessertTitle:'dessert'};
     const sameFood = {id:16, foodId:11, foodTitle:'old'};
-    const otherFood = {id:17, foodId:12, foodTitle:'other'};
+    const otherFood = {id:17, foodId:12, foodTitle:'old'};
     ctx.foodPlan.foodPlanDay.overview = [{foods:[target,sameFood,otherFood]}];
     ctx.foodPlan.helpers.getAntiForgeryToken = ()=> 'token';
     ctx.foodPlan.foodPlanDay.closeInlineEditor = ()=> {closed=true;};
@@ -54,9 +54,9 @@ test('inline rename sends original food ID, title, confirmation and antiforgery 
     assert.equal(h.target.dessertTitle,'dessert');
     assert.equal(h.sameFood.foodTitle,'new');
     assert.equal(h.sameFood.foodId,11);
-    assert.equal(h.otherFood.foodTitle,'other');
+    assert.equal(h.otherFood.foodTitle,'old');
     assert.equal(h.shown,'new');
-    assert.equal(h.optionTitle,'new');
+    assert.equal(h.optionTitle,'new (شناسه 11)');
     assert.equal(h.closed,true);
     assert.equal(h.disabled,false);
 });
@@ -90,4 +90,20 @@ test('full edit refuses food ID replacement for an existing current or future re
     assert.match(manager,/FPDEdit\.FoodId != model\.FoodId &&\s*UOW\.FoodReserveDetail\.Any\(x => x\.MainFoodId == FPDEdit\.FoodId/);
     assert.match(manager,/x\.DayId == FPDEdit\.DayId && x\.MealId == FPDEdit\.MealId/);
     assert.match(manager,/x\.FoodReserve\.WeekEndDate >= DateTime\.Today/);
+});
+
+test('duplicate titles use distinct identifiers in plans and reports without merging reservations', ()=>{
+    const operational = read('BlankProject/Areas/FoodPlan/Controllers/OperationalReportsController.cs');
+    const reservations = read('BlankProject/Areas/FoodPlan/Controllers/ReservationReportsController.cs');
+    const reportView = read('BlankProject/Areas/FoodPlan/Views/ReservationReports/Index.cshtml');
+    assert.match(controller,/if \(matches\.Count > 1\)/);
+    assert.match(controller,/var existing = matches\.SingleOrDefault\(\)/);
+    assert.match(controller,/x\.Title \+ " \(شناسه " \+ x\.Id \+ "\)"/);
+    assert.match(source,/foodOptionLabel\(savedTitle, foodId\)/);
+    assert.match(operational,/FoodId = item\.detail\.MainFoodId/);
+    assert.match(operational,/dated\.GroupBy\(x => new \{ x\.Date, x\.MealId, x\.Meal, x\.FoodId, x\.Food \}\)/);
+    assert.match(operational,/FormatFoodTitle\(x\.Key\.Food, x\.Key\.FoodId\), PrintCount = x\.Count\(\)/);
+    assert.match(reservations,/detail\.MainFoodId == foodId\.Value/);
+    assert.match(reservations,/x\.FoodId, x\.Food, x\.MealId/);
+    assert.match(reportView,/شناسه @option\.Id/);
 });

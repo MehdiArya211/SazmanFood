@@ -358,9 +358,21 @@ namespace Food.Areas.FoodPlan.Controllers
                 });
             }
 
-            var existing = foodManager.GetAll()
-                .FirstOrDefault(x => x.IsDeleted != true && x.FoodTypesId == model.FoodTypesId &&
-                    string.Equals(x.Title?.Trim(), model.Title, StringComparison.OrdinalIgnoreCase));
+            var matches = foodManager.GetAll()
+                .Where(x => x.IsDeleted != true && x.FoodTypesId == model.FoodTypesId &&
+                    string.Equals(x.Title?.Trim(), model.Title, StringComparison.OrdinalIgnoreCase))
+                .OrderBy(x => x.Id)
+                .ToList();
+            if (matches.Count > 1)
+                return Json(new
+                {
+                    Status = false,
+                    Message = "چند غذا با این عنوان وجود دارد (شناسه‌ها: " +
+                        string.Join("، ", matches.Select(x => x.Id)) +
+                        "). از فهرست انتخاب غذا، شناسه مورد نظر را انتخاب کنید."
+                });
+
+            var existing = matches.SingleOrDefault();
             if (existing != null)
                 return Json(new
                 {
@@ -539,9 +551,15 @@ namespace Food.Areas.FoodPlan.Controllers
         {
             ViewData["Meals"] = new SelectList(foodPlanDayManager.GetSelectListMealDTO(), "Id", "Title");
             ViewData["Days"] = new SelectList(foodPlanDayManager.GetSelectListDaysDTO(), "Id", "Title");
-            ViewData["Foods"] = new SelectList(foodPlanDayManager.GetSelectListFoodDTO(), "Id", "Title");
-            ViewData["FoodDesser"] = new SelectList(foodPlanDayManager.GetSelectListFoodDesserDTO(), "Id", "Title");
-            ViewData["FoodDorchin"] = new SelectList(foodPlanDayManager.GetSelectListFoodDorchinDTO(), "Id", "Title");
+            ViewData["Foods"] = new SelectList(foodPlanDayManager.GetSelectListFoodDTO()
+                .OrderBy(x => x.Title).ThenBy(x => x.Id)
+                .Select(x => new { x.Id, Title = x.Title + " (شناسه " + x.Id + ")" }).ToList(), "Id", "Title");
+            ViewData["FoodDesser"] = new SelectList(foodPlanDayManager.GetSelectListFoodDesserDTO()
+                .OrderBy(x => x.Title).ThenBy(x => x.Id)
+                .Select(x => new { x.Id, Title = x.Title + " (شناسه " + x.Id + ")" }).ToList(), "Id", "Title");
+            ViewData["FoodDorchin"] = new SelectList(foodPlanDayManager.GetSelectListFoodDorchinDTO()
+                .OrderBy(x => x.Title).ThenBy(x => x.Id)
+                .Select(x => new { x.Id, Title = x.Title + " (شناسه " + x.Id + ")" }).ToList(), "Id", "Title");
             ViewData["FoodPlanId"] = foodPlanId;
             ViewData["FoodPlanDayId"] = foodPlanDayId;
         }

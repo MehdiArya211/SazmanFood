@@ -80,7 +80,7 @@
                         <option value="">همه غذاها</option>
                         @foreach (var option in Model.Foods)
                         {
-                            <option value="@option.Id" selected="@(Model.FoodId == option.Id ? "selected" : null)">@option.Title</option>
+                            <option value="@option.Id" selected="@(Model.FoodId == option.Id ? "selected" : null)">@option.Title (شناسه @option.Id)</option>
                         }
                     </select>
                 </label>
