@@ -134,6 +134,8 @@ namespace Food.Areas.FoodPlan.Controllers
                     item.reserve.WeekStartDate,
                     DayCode = item.detail.Day.Code,
                     item.detail.PrintCount,
+                    item.detail.MealId,
+                    FoodId = item.detail.MainFoodId,
                     Meal = item.detail.Meal.Title,
                     Food = item.detail.MainFood != null ? item.detail.MainFood.Title : null,
                     Name = item.account != null ? item.account.Name : null,
@@ -146,7 +148,7 @@ namespace Food.Areas.FoodPlan.Controllers
                 Date = x.DayCode >= 1 && x.DayCode <= 7
                     ? x.WeekStartDate.Date.AddDays(x.DayCode - 1)
                     : DateTime.MinValue,
-                x.DayCode, x.PrintCount, x.Meal, x.Food, x.Name, x.PersonCode
+                x.DayCode, x.PrintCount, x.MealId, x.FoodId, x.Meal, x.Food, x.Name, x.PersonCode
             }).Where(x => x.Date >= from && x.Date <= to).ToList();
 
             var fromUtc = IranLocalToUtc(from);
@@ -165,6 +167,7 @@ namespace Food.Areas.FoodPlan.Controllers
                     token.FName,
                     token.LName,
                     token.PersonalCode,
+                    FoodId = token.MainFoodId,
                     FoodTitle = token.MainFood != null ? token.MainFood.Title : null,
                     token.IsDelivered,
                     token.DeliveredDate
@@ -191,7 +194,7 @@ namespace Food.Areas.FoodPlan.Controllers
                     Name = x.Name ?? "نامشخص",
                     PersonCode = x.PersonCode?.ToString() ?? "ندارد",
                     Meal = x.Meal ?? "نامشخص",
-                    Food = x.Food ?? "بدون غذای اصلی",
+                    Food = FormatFoodTitle(x.Food, x.FoodId),
                     PrintCount = x.PrintCount
                 }).ToList());
 
@@ -201,7 +204,7 @@ namespace Food.Areas.FoodPlan.Controllers
                     {
                         Date = x.Date, Name = x.Name ?? "حساب کاربری پیدا نشد",
                         PersonCode = x.PersonCode?.ToString() ?? "ندارد", Meal = x.Meal ?? "نامشخص",
-                        Food = x.Food ?? "بدون غذای اصلی"
+                        Food = FormatFoodTitle(x.Food, x.FoodId)
                     }).ToList());
 
             if (kind == "deliveries")
@@ -213,7 +216,7 @@ namespace Food.Areas.FoodPlan.Controllers
                         Name = (x.FName + " " + x.LName).Trim(),
                         PersonCode = x.PersonalCode ?? "ندارد",
                         Meal = x.MealTitle ?? "نامشخص",
-                        Food = x.FoodTitle ?? "بدون غذای اصلی",
+                        Food = FormatFoodTitle(x.FoodTitle, x.FoodId),
                         Message = x.IsDelivered
                             ? "تحویل‌شده" + (x.DeliveredDate.HasValue ? " - " + x.DeliveredDate.Value.ToString("HH:mm") : "")
                             : "تحویل‌نشده"
@@ -238,16 +241,19 @@ namespace Food.Areas.FoodPlan.Controllers
             }
 
             if (kind == "dashboard")
-                model = CopyWithRows(model, dated.GroupBy(x => new { x.Date, x.Meal, x.Food })
-                    .OrderBy(x => x.Key.Date).ThenBy(x => x.Key.Meal)
+                model = CopyWithRows(model, dated.GroupBy(x => new { x.Date, x.MealId, x.Meal, x.FoodId, x.Food })
+                    .OrderBy(x => x.Key.Date).ThenBy(x => x.Key.Meal).ThenBy(x => x.Key.Food).ThenBy(x => x.Key.FoodId)
                     .Select(x => new ReportRow
                     {
                         Date = x.Key.Date, Meal = x.Key.Meal ?? "نامشخص",
-                        Food = x.Key.Food ?? "بدون غذای اصلی", PrintCount = x.Count()
+                        Food = FormatFoodTitle(x.Key.Food, x.Key.FoodId), PrintCount = x.Count()
                     }).ToList());
 
             return View("Index", model);
         }
+
+        private static string FormatFoodTitle(string? title, long? foodId)
+            => (title ?? "بدون غذای اصلی") + (foodId.HasValue ? " (شناسه " + foodId.Value + ")" : "");
 
         private static ReportModel CopyWithRows(ReportModel m, List<ReportRow> rows) => new()
         {

@@ -88,7 +88,7 @@ namespace Food.Areas.FoodPlan.Controllers
                 Meals = _db.Meal.AsNoTracking().OrderBy(x => x.SortName)
                     .Select(x => new ReservationReportOptionDTO { Id = x.Id, Title = x.Title }).ToList(),
                 Foods = _db.Foods.AsNoTracking().Where(x => x.IsDeleted != true)
-                    .OrderBy(x => x.Title)
+                    .OrderBy(x => x.Title).ThenBy(x => x.Id)
                     .Select(x => new ReservationReportOptionDTO { Id = x.Id, Title = x.Title }).ToList()
             };
 
@@ -152,8 +152,9 @@ namespace Food.Areas.FoodPlan.Controllers
                     {
                         Period = PeriodStart(x.Date, groupBy), x.FoodId, x.Food, x.MealId, x.Meal
                     })
-                    .OrderBy(x => x.Key.Period).ThenBy(x => x.Key.Food).ThenBy(x => x.Key.MealId)
-                    .Select(x => MakeRow(PeriodLabel(x.Key.Period, groupBy), x.Key.Meal, x.Key.Food, x))
+                    .OrderBy(x => x.Key.Period).ThenBy(x => x.Key.Food).ThenBy(x => x.Key.FoodId).ThenBy(x => x.Key.MealId)
+                    .Select(x => MakeRow(PeriodLabel(x.Key.Period, groupBy), x.Key.Meal,
+                        x.Key.Food + (x.Key.FoodId.HasValue ? " (شناسه " + x.Key.FoodId.Value + ")" : ""), x))
                     .ToList();
 
             return View("Index", model);

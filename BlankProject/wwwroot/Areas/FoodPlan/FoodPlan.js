@@ -469,6 +469,7 @@ var foodPlan = {
             var html = visibleSlots.map(function (slot) {
                 var foods = slot.foods.map(function (food) {
                     var extras = [];
+                    if (food.foodId) extras.push("شناسه غذا: " + food.foodId);
                     if (food.dessertTitle && food.dessertTitle !== "-") extras.push("دسر: " + food.dessertTitle);
                     if (food.sideDishTitle && food.sideDishTitle !== "-") extras.push("دورچین: " + food.sideDishTitle);
                     if (food.count !== null && food.count !== undefined) extras.push("تعداد پخت: " + food.count);
@@ -509,6 +510,7 @@ var foodPlan = {
                 .attr("id", inputId).val(previousTitle);
             $editor.data("previousTitle", previousTitle);
             $editor.append($('<label></label>').attr("for", inputId).text("عنوان غذا"), $input,
+                $('<div class="meal-inline-warning"></div>').text("شناسه غذای در حال ویرایش: " + foodId + "؛ غذاهای هم‌نام با شناسه دیگر تغییر نمی‌کنند."),
                 '<div class="meal-inline-warning">شناسه غذا و رزروها تغییر نمی‌کند. عنوان جدید در همه برنامه‌ها، رزروها و گزارش‌های قبلی و آینده که از همین غذا استفاده می‌کنند نمایش داده می‌شود.</div>' +
                 '<label class="meal-inline-confirm-label"><input type="checkbox" class="meal-inline-confirm"> تغییر عنوان در همه محل‌های استفاده از این غذا را تأیید می‌کنم.</label>' +
                 '<div class="meal-inline-actions"><button type="submit" class="btn btn-success btn-sm">ذخیره عنوان</button>' +
@@ -590,7 +592,7 @@ var foodPlan = {
                 var $select = $("#FoodId");
                 $select.find("option").filter(function () {
                     return String(this.value) === foodId;
-                }).text(savedTitle);
+                }).text(foodPlan.foodPlanDay.foodOptionLabel(savedTitle, foodId));
                 $select.selectpicker("refresh");
                 showNotification(foodPlan.helpers.getMessage(res) || "عنوان غذا با حفظ رزروها تغییر کرد.", "success");
             }).fail(function (xhr) {
@@ -599,6 +601,10 @@ var foodPlan = {
                 $editor.data("saving", false);
                 $editor.find("button, input").prop("disabled", false);
             });
+        },
+
+        foodOptionLabel: function (title, foodId) {
+            return String(title || "") + " (شناسه " + String(foodId) + ")";
         },
 
         escapeHtml: function (value) {
@@ -635,7 +641,7 @@ var foodPlan = {
                 }).length > 0;
 
                 if (!optionExists)
-                    $select.append(new Option(foodTitle, foodId, true, true));
+                    $select.append(new Option(foodPlan.foodPlanDay.foodOptionLabel(foodTitle, foodId), foodId, true, true));
 
                 $select.selectpicker("refresh");
                 $select.selectpicker("val", String(foodId));
