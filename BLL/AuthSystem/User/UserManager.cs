@@ -109,6 +109,11 @@ namespace BLL
 
             var initialPassword = model.PersonCode.Value
                 .ToString(System.Globalization.CultureInfo.InvariantCulture);
+            var usernameCode = model.Username?.Trim().ToEnglishNumber();
+            if (!string.IsNullOrEmpty(usernameCode) && usernameCode.All(char.IsAsciiDigit) &&
+                usernameCode.TrimStart('0') == initialPassword)
+                initialPassword = usernameCode;
+
             var User = Session.GetUser();
 
             var user = new User()
@@ -116,7 +121,7 @@ namespace BLL
                 Name = model.Name?.Trim().ToLower().ToPersianCharacter(),
                 Username = model.Username?.Trim().ToLower().ToEnglishNumber(),
                 RoleId = model.RoleId,
-                Password = initialPassword.GetHash(),
+                Password = PasswordCredential.Create(initialPassword),
                 PasswordIsChanged = false,
                 Mobile = string.IsNullOrWhiteSpace(model.Mobile)
                     ? string.Empty
@@ -240,11 +245,12 @@ namespace BLL
             if (User == null)
                 return new BaseResult { Status = false, Message = "کاربر یافت نشد" };
 
-            User.Password = model.Password.GetHash();
+            User.Password = PasswordCredential.Create(model.Password);
             User.PasswordIsChanged = false;
             User.RegisteredIpAddress = null;
             User.RegisteredIpDate = null;
-            var res = Update(User);
+            var res = base.Update(User, x => x.Password, x => x.PasswordIsChanged,
+                x => x.RegisteredIpAddress, x => x.RegisteredIpDate);
             if (res.Status)
                 res.Message = "کلمه عبور با موفقیت تغییر یافت.";
             return res;
@@ -266,12 +272,9 @@ namespace BLL
                 personnelCodeValue = UOW.Person.GetById(user.PersonId.Value)?.PersonCode;
 
             var usernameCode = user.Username?.Trim().ToEnglishNumber();
-            var parsedUsernameCode = 0;
             var usernameIsPersonnelCode = !string.IsNullOrWhiteSpace(usernameCode) &&
-                usernameCode.Length <= 10 && usernameCode.All(char.IsAsciiDigit) &&
-                int.TryParse(usernameCode, System.Globalization.NumberStyles.None,
-                    System.Globalization.CultureInfo.InvariantCulture, out parsedUsernameCode) &&
-                parsedUsernameCode > 0;
+                usernameCode.Length <= 19 && usernameCode.All(char.IsAsciiDigit) &&
+                usernameCode.TrimStart('0').Length > 0;
 
             var personnelCode = string.Empty;
             if ((!personnelCodeValue.HasValue || personnelCodeValue.Value <= 0) && usernameIsPersonnelCode)
@@ -281,8 +284,8 @@ namespace BLL
             else if (personnelCodeValue.HasValue && personnelCodeValue.Value > 0)
             {
                 personnelCode = personnelCodeValue.Value.ToString(System.Globalization.CultureInfo.InvariantCulture);
-                // کد پرسنلی از نوع عددی است؛ اگر نام کاربری همان کد باشد، صفرهای ابتدایی را حفظ می‌کنیم.
-                if (usernameIsPersonnelCode && parsedUsernameCode == personnelCodeValue.Value)
+                // کد پرسنلی عددی است؛ صفر ابتدایی موجود در نام کاربری حذف نشود.
+                if (usernameIsPersonnelCode && usernameCode.TrimStart('0') == personnelCode)
                     personnelCode = usernameCode;
             }
             else
@@ -290,11 +293,12 @@ namespace BLL
                 return new BaseResult(false, "برای این کاربر کد پرسنلی معتبری پیدا نشد؛ کد کاربر یا نام کاربری را بررسی کنید.");
             }
 
-            user.Password = personnelCode.GetHash();
+            user.Password = PasswordCredential.Create(personnelCode);
             user.PasswordIsChanged = false;
             user.RegisteredIpAddress = null;
             user.RegisteredIpDate = null;
-            var result = base.Update(user);
+            var result = base.Update(user, x => x.Password, x => x.PasswordIsChanged,
+                x => x.RegisteredIpAddress, x => x.RegisteredIpDate);
             if (result.Status)
                 result.Message = "رمز کاربر به کد پرسنلی بازنشانی شد؛ در ورود بعدی باید رمز جدید انتخاب کند.";
             return result;
@@ -352,7 +356,8 @@ namespace BLL
 
             // ورود با رمز، ارقام فارسی و عربی را به انگلیسی تبدیل می‌کند.
             // ساخت رمز و بررسی رمز فعلی باید دقیقاً همین قاعده را رعایت کنند.
-            model.OldPassword = model.OldPassword?.Trim().ToEnglishNumber();
+            var enteredOldPassword = model.OldPassword;
+            model.OldPassword = PasswordCredential.Normalize(model.OldPassword);
             model.Password = model.Password?.Trim().ToEnglishNumber();
             model.RePassword = model.RePassword?.Trim().ToEnglishNumber();
 
@@ -361,7 +366,12 @@ namespace BLL
                 string.IsNullOrWhiteSpace(model.RePassword))
                 return new BaseResult(false, "کلمه عبور فعلی، جدید و تکرار آن الزامی هستند.");
 
-            if (user.Password != model.OldPassword.GetHash())
+            if (!PasswordCredential.Verify(user.Password, enteredOldPassword) &&
+                !(user.PasswordIsChanged == false && user.RoleId == RoleConstant.MealBooker &&
+                  !string.IsNullOrEmpty(user.Username) && user.Username.All(char.IsAsciiDigit) &&
+                  model.OldPassword.All(char.IsAsciiDigit) &&
+                  model.OldPassword.TrimStart('0') == user.Username.TrimStart('0') &&
+                  PasswordCredential.Verify(user.Password, user.Username)))
                 return new BaseResult(false, "کلمه عبور فعلی صحیح نمی باشد.");
 
             if (model.RePassword != model.Password)
@@ -376,11 +386,12 @@ namespace BLL
             if (commonChars > passwordAllowedSameCharacters)
                 return new BaseResult { Status = false, Message = $"کلمه عبور جدید نباید بیشتر از {passwordAllowedSameCharacters} کاراکتر با کلمه عبور فعلی مشترک باشد." };
 
-            user.Password = model.Password.GetHash();
+            user.Password = PasswordCredential.Create(model.Password);
             user.PasswordIsChanged = true;
             user.RegisteredIpAddress = GetClientIpAddress();
             user.RegisteredIpDate = DateTime.Now;
-            var res = base.Update(user);
+            var res = base.Update(user, x => x.Password, x => x.PasswordIsChanged,
+                x => x.RegisteredIpAddress, x => x.RegisteredIpDate);
             if (res.Status)
             {
                 var sessionUser = Session.GetUser();
@@ -549,7 +560,7 @@ namespace BLL
             {
                 Name = string.IsNullOrWhiteSpace(fullName) ? personCode : fullName,
                 Username = personCode,
-                Password = personCode.GetHash(),
+                Password = PasswordCredential.Create(personCode),
                 Mobile = mobile,
                 RoleId = RoleConstant.MealBooker,
                 IsEnabled = true,

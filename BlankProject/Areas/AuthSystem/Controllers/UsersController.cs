@@ -75,10 +75,13 @@ namespace Food.Areas.AuthSystem.Controllers
                 return "";
 
             var normalized = value.Trim().ToEnglishNumber();
-            // Excel numeric cells may be formatted like 099013084.0.
-            if (decimal.TryParse(normalized, System.Globalization.NumberStyles.Number,
-                    System.Globalization.CultureInfo.InvariantCulture, out var number))
-                normalized = decimal.Truncate(number).ToString(System.Globalization.CultureInfo.InvariantCulture);
+            // کد پرسنلی رشته است، نه عدد اعشاری. فقط پسوند نمایشی .0 را حذف کن؛
+            // صفر ابتدایی باید حفظ شود و عدد اعشاری غیرصفر نباید به حساب دیگری تبدیل شود.
+            var dot = normalized.IndexOf('.');
+            if (dot > 0 && dot < normalized.Length - 1 &&
+                normalized[..dot].All(char.IsAsciiDigit) &&
+                normalized[(dot + 1)..].All(c => c == '0'))
+                normalized = normalized[..dot];
 
             return normalized;
         }
@@ -273,18 +276,16 @@ namespace Food.Areas.AuthSystem.Controllers
                             throw new ArgumentException("استفاده از فرمول در ستون‌های اطلاعات پرسنل مجاز نیست.");
 
                         personCode = NormalizePersonCode(row.Cell(codeColumn).GetFormattedString());
-                        // صفرهای ابتداییِ واردشده در فایل اکسل را حذف می‌کنیم؛
-                        // سرویس پرسنلی کد را بدون صفر ابتدایی می‌پذیرد.
-                        personCode = personCode.TrimStart('0');
-                        if (personCode.Length == 0)
-                            personCode = "0";
+                        // کد متنی اکسل (از جمله صفر ابتدایی) باید همان نام کاربری و رمز اولیه باشد.
+                        // برای تشخیص تکرار، نسخه بدون صفر را جداگانه استفاده می‌کنیم.
+                        var canonicalCode = personCode.TrimStart('0');
                         var firstOrFullName = row.Cell(nameColumn).GetFormattedString()?.Trim() ?? "";
                         var lastName = combinedName ? "" : row.Cell(familyColumn).GetFormattedString()?.Trim() ?? "";
                         fullName = combinedName
                             ? firstOrFullName
                             : $"{firstOrFullName} {lastName}".Trim();
 
-                        if (personCode.Length < 6 || personCode.Length > 19 ||
+                        if (personCode.Length < 6 || personCode.Length > 19 || canonicalCode.Length == 0 ||
                             personCode.Any(c => c < '0' || c > '9'))
                             throw new ArgumentException("کد پرسنلی باید ۶ تا ۱۹ رقم باشد. ستون کد را در اکسل از نوع Text قرار دهید.");
                         if (string.IsNullOrWhiteSpace(firstOrFullName))
@@ -295,7 +296,7 @@ namespace Food.Areas.AuthSystem.Controllers
                             throw new ArgumentException("نام خانوادگی در ستون انتخاب‌شده خالی است.");
                         if (fullName.Length > 50)
                             throw new ArgumentException("نام کامل نباید بیشتر از ۵۰ کاراکتر باشد.");
-                        if (!seen.Add(personCode))
+                        if (!seen.Add(canonicalCode))
                             throw new ArgumentException("این کد پرسنلی در همین فایل تکرار شده است.");
 
                         // Each row gets a fresh DbContext: a failed SaveChanges must
@@ -306,8 +307,9 @@ namespace Food.Areas.AuthSystem.Controllers
                             ? parsedCode : null;
                         var conflictingAccount = context.Users.FirstOrDefault(x =>
                             x.IsDeleted == false &&
-                            numericCode.HasValue && x.PersonCode == numericCode &&
-                            x.Username != personCode);
+                            x.Username != personCode &&
+                            ((numericCode.HasValue && x.PersonCode == numericCode) ||
+                             x.Username == canonicalCode));
                         if (conflictingAccount != null)
                         {
                             failed++;

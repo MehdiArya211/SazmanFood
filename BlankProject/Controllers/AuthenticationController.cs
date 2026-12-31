@@ -235,9 +235,8 @@ public class AuthenticationController : Controller
         // هر ورود با رمز، مجوز استثنای ورود چهره قبلی را حذف می‌کند.
         HttpContext.Session.Remove("VerifiedFaceLogin");
 
+        // اعتبارسنجی هر دو فرمت قدیمی و جدید در یک مسیر واحد انجام می‌شود.
         var res = AuthManager.Login(Mobile, enteredPassword);
-        if (!res.Status && !string.Equals(enteredPassword, Password, StringComparison.Ordinal))
-            res = AuthManager.Login(Mobile, Password);
         var User = res.Model as UserSessionDTO;
 
         // برای فردی که حساب سامانه ندارد، فقط برابر بودن رمز و نام کاربری

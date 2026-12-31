@@ -8,6 +8,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using Utilities.Extentions;
+using Utilities;
 
 namespace BLL
 {
@@ -42,7 +43,7 @@ namespace BLL
                 UserId = UserId,
                 StatusSave = StatusSave,
                 ExpPassword = false,
-                Password = normalizedPassword.EncodePasswordMd5(),
+                Password = PasswordCredential.Create(normalizedPassword),
                 ChangDate = DateTime.Now,
             };
             base.Create(entry);
@@ -64,7 +65,9 @@ namespace BLL
                 .Where(x => x.UserId == UserId)
                 .OrderByDescending(x => x.Id)
                 .Take(limit)
-                .Any(x => x.Password == passwordHash);
+                .Any(x => PasswordCredential.IsModern(x.Password)
+                    ? PasswordCredential.Verify(x.Password, normalizedPassword)
+                    : string.Equals(x.Password, passwordHash, StringComparison.Ordinal));
         }
 
     }
